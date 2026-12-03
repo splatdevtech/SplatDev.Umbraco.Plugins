@@ -123,6 +123,10 @@ public class DatabaseMaintenanceJob(
 
 ## Changelog
 
+### 1.0.4 — 2026-12-03
+
+Microsoft.Data.SqlClient moves from 5.2.1 to 5.2.3, which brings in patched Azure.Identity (1.11.4) and Microsoft.Identity.Client (4.61.3) in place of versions with a published advisory. No code changes.
+
 ### 1.0.3 — 2026-10-28
 
 Documentation only: the README now carries a bug-report link. No code changes.

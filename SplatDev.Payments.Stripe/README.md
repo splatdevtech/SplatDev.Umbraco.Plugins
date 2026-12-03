@@ -172,6 +172,10 @@ MIT — SplatDev Ltda
 
 ## Changelog
 
+### 1.1.2 — 2026-12-03
+
+System.Security.Cryptography.Pkcs is now pinned to 9.0.21. The SQL Server provider brought in 9.0.4, which carries a published high-severity advisory. No code changes.
+
 ### 1.1.1 — 2026-10-28
 
 Documentation only: the README now carries a bug-report link. No code changes.
