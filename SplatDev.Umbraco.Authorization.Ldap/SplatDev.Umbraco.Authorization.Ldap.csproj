@@ -7,7 +7,7 @@
 		<ImplicitUsings>enable</ImplicitUsings>
 		<PackageId>SplatDev.Umbraco.Authorization.Ldap</PackageId>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
-		<Version>2.0.6</Version>
+		<Version>2.1.0</Version>
 		<Authors>SplatDev</Authors>
 		<Title>SplatDev.Umbraco.Authorization.Ldap</Title>
 		<Description>LDAP/Active Directory SSO authentication for Umbraco 13 (net8.0) and Umbraco 17 (net10.0)</Description>
@@ -29,8 +29,8 @@
 		<PackageReference Include="System.DirectoryServices" Version="8.0.1" />
 		<PackageReference Include="System.DirectoryServices.AccountManagement" Version="8.0.1" />
 		<PackageReference Include="System.DirectoryServices.Protocols" Version="8.0.1" />
-		<PackageReference Include="Umbraco.Cms.Web.Website" Version="13.12.0" />
-		<PackageReference Include="Umbraco.Cms.Web.BackOffice" Version="13.12.0" />
+		<PackageReference Include="Umbraco.Cms.Web.Website" Version="13.16.5" />
+		<PackageReference Include="Umbraco.Cms.Web.BackOffice" Version="13.16.5" />
 	</ItemGroup>
 
 	<ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
@@ -38,8 +38,8 @@
 		<PackageReference Include="System.DirectoryServices" Version="10.0.5" />
 		<PackageReference Include="System.DirectoryServices.AccountManagement" Version="10.0.5" />
 		<PackageReference Include="System.DirectoryServices.Protocols" Version="10.0.5" />
-		<PackageReference Include="Umbraco.Cms.Web.Website" Version="17.3.4" />
-		<PackageReference Include="Umbraco.Cms.Api.Management" Version="17.3.4" />
+		<PackageReference Include="Umbraco.Cms.Web.Website" Version="17.8.2" />
+		<PackageReference Include="Umbraco.Cms.Api.Management" Version="17.8.2" />
 	</ItemGroup>
 
 	<!-- AzureSSO files need Microsoft.Identity.Web + OpenIdConnect packages — exclude until properly integrated -->

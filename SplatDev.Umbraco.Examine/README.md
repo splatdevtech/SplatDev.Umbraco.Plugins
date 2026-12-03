@@ -12,8 +12,8 @@ Enhanced Examine/Lucene search library for Umbraco — extends the built-in Exam
 
 | .NET | Umbraco | Package Version |
 |------|---------|-----------------|
-| 8.0  | 13.12.0 | 2.0.6           |
-| 10.0 | 17.3.4  | 2.0.6           |
+| 8.0  | 13.16.5 | 2.1.0           |
+| 10.0 | 17.8.2  | 2.1.0           |
 
 ## Installation
 
@@ -150,21 +150,25 @@ Both this package and [`SplatDev.Search.*`](/SplatDev.Search) coexist in the Spl
 
 | Package | Purpose |
 |---------|---------|
-| `Umbraco.Cms.Core` (v13.12.0 / v17.3.4) | Umbraco core + Examine |
-| `Umbraco.Cms.Infrastructure` (v13.12.0 / v17.3.4) | Examine infrastructure |
-| `Umbraco.Cms.Examine` (v13.12.0 / v17.3.4) | Examine index/search APIs |
+| `Umbraco.Cms.Core` (v13.16.5 / v17.8.2) | Umbraco core + Examine |
+| `Umbraco.Cms.Infrastructure` (v13.16.5 / v17.8.2) | Examine infrastructure |
+| `Umbraco.Cms.Examine` (v13.16.5 / v17.8.2) | Examine index/search APIs |
 | `SplatDev.Umbraco.Pagination` | PagedResults<T> and pagination utilities |
 
 ## Target Frameworks
 
-- `net8.0` — for Umbraco 13 applications (v13.12.0)
-- `net10.0` — for Umbraco 17 applications (v17.3.4)
+- `net8.0` — for Umbraco 13 applications (v13.16.5)
+- `net10.0` — for Umbraco 17 applications (v17.8.2)
 
 ---
 
 **SplatDev.Umbraco.Examine** — part of the [SplatDev.Umbraco.Plugins](https://github.com/SplatDev-Ltda/SplatDev.Umbraco.Plugins) suite. Licensed under MIT. © SplatDev Ltda.
 
 ## Changelog
+
+### 2.1.0 — 2026-12-03
+
+Built against the latest minor releases of Umbraco: Umbraco 13.16.5 (up from 13.12.0) and Umbraco 17.8.2 (up from 17.3.4). These are now the minimum supported versions, so a site on an earlier 13.x or 17.x release must upgrade Umbraco before installing this version. No functional changes.
 
 ### 2.0.6 — 2026-10-28
 

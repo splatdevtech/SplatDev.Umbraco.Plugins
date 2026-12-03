@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `SplatDev.Umbraco.Core` — a monorepo (~153 `.csproj`) of Umbraco plugins, themes, tools and standalone .NET libraries published as NuGet packages by SplatDev Ltda. Remote is `splatdevtech/SplatDev.Umbraco.Plugins`.
 
-Everything multi-targets **`net8.0;net10.0`** in a single project: `net8.0` → Umbraco 13 (AngularJS backoffice), `net10.0` → Umbraco 17 (Lit 3 / web-components backoffice). There is no per-version project split — one `.csproj` with two conditional `<ItemGroup>`s pinning `Umbraco.Cms.*` 13.12.0 vs 17.3.4, and ~46 `.cs` files use `#if NET10_0_OR_GREATER` to fork the API surface. Umbraco 13 and 17 differ substantially (e.g. `Umbraco.Cms.Web.BackOffice` only exists on net8.0; `Umbraco.Cms.Api.Management` only on net10.0), so **any change to a backoffice controller, composer or migration must be checked against both targets.**
+Everything multi-targets **`net8.0;net10.0`** in a single project: `net8.0` → Umbraco 13 (AngularJS backoffice), `net10.0` → Umbraco 17 (Lit 3 / web-components backoffice). There is no per-version project split — one `.csproj` with two conditional `<ItemGroup>`s pinning `Umbraco.Cms.*` 13.16.5 vs 17.8.2, and ~46 `.cs` files use `#if NET10_0_OR_GREATER` to fork the API surface. Umbraco 13 and 17 differ substantially (e.g. `Umbraco.Cms.Web.BackOffice` only exists on net8.0; `Umbraco.Cms.Api.Management` only on net10.0), so **any change to a backoffice controller, composer or migration must be checked against both targets.**
 
 ## Commands
 

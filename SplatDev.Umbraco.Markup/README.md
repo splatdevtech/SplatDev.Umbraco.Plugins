@@ -160,12 +160,12 @@ public async Task<IActionResult> Invoice(int orderId)
 
 | Package | Version | Purpose |
 |---------|---------|---------|
-| `Umbraco.Cms.Core` | 13.12.0 / 17.3.4 | Core Umbraco APIs (IPublishedContent, grid, media) |
-| `Umbraco.Cms.Infrastructure` | 13.12.0 / 17.3.4 | Umbraco infrastructure services |
-| `Umbraco.Cms.Web.Common` | 13.12.0 / 17.3.4 | Web-layer helpers and Razor integration |
-| `Umbraco.Cms.Web.Website` | 13.12.0 / 17.3.4 | Website rendering pipeline |
-| `Umbraco.Cms.Web.BackOffice` | 13.12.0 | Backoffice helpers (net8.0 only) |
-| `Umbraco.Cms.Api.Management` | 17.3.4 | Management API (net10.0 only) |
+| `Umbraco.Cms.Core` | 13.16.5 / 17.8.2 | Core Umbraco APIs (IPublishedContent, grid, media) |
+| `Umbraco.Cms.Infrastructure` | 13.16.5 / 17.8.2 | Umbraco infrastructure services |
+| `Umbraco.Cms.Web.Common` | 13.16.5 / 17.8.2 | Web-layer helpers and Razor integration |
+| `Umbraco.Cms.Web.Website` | 13.16.5 / 17.8.2 | Website rendering pipeline |
+| `Umbraco.Cms.Web.BackOffice` | 13.16.5 | Backoffice helpers (net8.0 only) |
+| `Umbraco.Cms.Api.Management` | 17.8.2 | Management API (net10.0 only) |
 | `Newtonsoft.Json` | 13.0.3 | JSON serialization for grid and block data |
 | `Microsoft.AspNetCore.App` | — | Framework reference for Razor and MVC |
 
@@ -174,6 +174,10 @@ public async Task<IActionResult> Invoice(int orderId)
 **SplatDev.Umbraco.Markup** — part of the [SplatDev.Umbraco.Plugins](https://github.com/SplatDev-Ltda/SplatDev.Umbraco.Plugins) suite. Licensed under MIT. &copy; SplatDev Ltda.
 
 ## Changelog
+
+### 2.1.0 — 2026-12-03
+
+Built against the latest minor releases of Umbraco: Umbraco 13.16.5 (up from 13.12.0) and Umbraco 17.8.2 (up from 17.3.4). These are now the minimum supported versions, so a site on an earlier 13.x or 17.x release must upgrade Umbraco before installing this version. No functional changes.
 
 ### 2.0.4 — 2026-10-28
 

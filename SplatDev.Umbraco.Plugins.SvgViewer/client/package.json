@@ -7,8 +7,12 @@
     "dev": "vite build --watch"
   },
   "devDependencies": {
-    "@umbraco-cms/backoffice": "^17.3.4",
+    "@umbraco-cms/backoffice": "^17.5.3",
     "typescript": "^5.8.3",
     "vite": "^6.4.5"
+  },
+  "overrides": {
+    "cross-spawn": "^7.1.2",
+    "js-yaml": "^4.3.2"
   }
 }

@@ -28,8 +28,8 @@ A full-featured survey builder plugin for Umbraco 13 and Umbraco 17.
 
 | Framework | Umbraco | EF Core |
 |-----------|---------|---------|
-| net8.0    | 13.12.0 | 2.4.4   |
-| net10.0   | 17.3.4  | 2.4.4   |
+| net8.0    | 13.16.5 | 2.5.0   |
+| net10.0   | 17.8.2  | 2.5.0   |
 
 ## API Endpoints
 
@@ -79,6 +79,10 @@ it is configured with — SQL Server or SQLite. There is nothing to scaffold and
 to run by hand.
 
 ## Changelog
+
+### 2.5.0 — 2026-12-03
+
+Built against the latest minor releases of Umbraco: Umbraco 13.16.5 (up from 13.12.0) and Umbraco 17.8.2 (up from 17.3.4). These are now the minimum supported versions, so a site on an earlier 13.x or 17.x release must upgrade Umbraco before installing this version. No functional changes.
 
 ### 2.4.4 — 2026-10-28
 

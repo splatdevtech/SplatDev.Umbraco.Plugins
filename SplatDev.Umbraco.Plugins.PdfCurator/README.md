@@ -157,6 +157,10 @@ Localized in English (`en`) and Spanish (`es`).
 
 ## Changelog
 
+### 3.1.0 — 2026-12-03
+
+Built against the latest minor releases of Umbraco: Umbraco 13.16.5 (up from 13.12.0) and Umbraco 17.8.2 (up from 17.3.4). These are now the minimum supported versions, so a site on an earlier 13.x or 17.x release must upgrade Umbraco before installing this version. The backoffice client's build toolchain was also brought up to date (Vite 6.4.6, with patched transitive dependencies), closing published npm security advisories; the shipped JavaScript is unchanged. No functional changes.
+
 ### 3.0.1 — 2026-08-27
 
 The Book Library section works. Its four views rendered an empty card because a lit template cannot interpolate a tag name, and behind that its data calls answered 404 because the PdfCurator.Web API was never mapped into Umbraco - so every figure read zero whatever the library held. The API is now mapped under the configured ApiBase and requires backoffice access.

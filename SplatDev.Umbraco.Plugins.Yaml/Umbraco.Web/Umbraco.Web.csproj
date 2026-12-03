@@ -7,8 +7,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Umbraco.Cms" Version="17.3.4" />
-    <PackageReference Include="Umbraco.Cms.DevelopmentMode.Backoffice" Version="17.3.4" />
+    <PackageReference Include="Umbraco.Cms" Version="17.8.2" />
+    <PackageReference Include="Umbraco.Cms.DevelopmentMode.Backoffice" Version="17.8.2" />
     <PackageReference Include="Umbraco.TheStarterKit" Version="17.0.0" />
   </ItemGroup>
 
