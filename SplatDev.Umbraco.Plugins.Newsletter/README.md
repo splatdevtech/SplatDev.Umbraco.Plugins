@@ -14,7 +14,7 @@ Newsletter subscriber lists, campaigns, Mailgun bulk send, and stats tracking fo
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 17.x    | 10.0 | 1.3.9           |
+| 17.x    | 10.0 | 1.4.0           |
 
 ## Installation
 

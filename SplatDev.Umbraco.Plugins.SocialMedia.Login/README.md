@@ -15,8 +15,8 @@ Umbraco social login integration plugin — configure OAuth providers (Facebook,
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 2.2.4           |
-| 17.x    | 10.0 | 2.2.4           |
+| 13.x    | 8.0  | 2.3.0           |
+| 17.x    | 10.0 | 2.3.0           |
 
 ## Installation
 

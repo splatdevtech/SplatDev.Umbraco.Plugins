@@ -2,10 +2,7 @@
   "name": "@splatdev/umbracocms-plugins-payments-getnet",
   "version": "1.0.0",
   "type": "module",
-  "scripts": {
-    "build": "vite build",
-    "dev": "vite build --watch"
-  },
+  "scripts": { "build": "vite build", "dev": "vite build --watch" },
   "devDependencies": {
     "@umbraco-cms/backoffice": "^17.0.0",
     "typescript": "^5.5.0",
@@ -13,6 +10,7 @@
   },
   "overrides": {
     "cross-spawn": "^7.1.2",
-    "js-yaml": "^4.3.2"
+    "js-yaml": "^4.3.2",
+    "dompurify": "^3.4.18"
   }
 }

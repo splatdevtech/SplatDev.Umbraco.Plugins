@@ -15,8 +15,8 @@ GDPR compliance plugin for Umbraco — cookie consent banner, data export, and r
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 2.4.6           |
-| 17.x    | 10.0 | 2.4.6           |
+| 13.x    | 8.0  | 2.5.0           |
+| 17.x    | 10.0 | 2.5.0           |
 
 ## Installation
 

@@ -16,8 +16,8 @@ Built on top of the `SplatDev.DigitalBookCurator.Core` library which handles PDF
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 3.0.1           |
-| 17.x    | 10.0 | 3.0.1           |
+| 13.x    | 8.0  | 3.1.0           |
+| 17.x    | 10.0 | 3.1.0           |
 
 ## Installation
 

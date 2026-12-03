@@ -15,8 +15,8 @@ Simple shopping cart for Umbraco — add/remove items, quantity management, and 
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 2.3.5           |
-| 17.x    | 10.0 | 2.3.5           |
+| 13.x    | 8.0  | 2.4.0           |
+| 17.x    | 10.0 | 2.4.0           |
 
 ## Installation
 

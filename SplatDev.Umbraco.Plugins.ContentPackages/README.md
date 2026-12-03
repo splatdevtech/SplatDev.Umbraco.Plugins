@@ -119,6 +119,10 @@ created at startup. The Umbraco database is never touched. Override with
 
 ## Changelog
 
+### 0.1.5 — 2026-12-03
+
+Built against Umbraco 13.16.5 and 17.8.2, up from 13.12.0 and 17.3.4. No functional changes.
+
 ### 0.1.4 — 2026-10-28
 
 Documentation only: the README now carries a bug-report link. No code changes.
