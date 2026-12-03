@@ -12,8 +12,8 @@ Meilisearch adapter for `SplatDev.Search` abstractions — lightweight, typo-tol
 
 | .NET | Umbraco | Package Version |
 |------|---------|-----------------|
-| 8.0  | 13      | 1.0.4           |
-| 10.0 | 17      | 1.0.4           |
+| 8.0  | 13      | 1.0.5           |
+| 10.0 | 17      | 1.0.5           |
 
 ## Installation
 
@@ -66,6 +66,10 @@ var result = await _search.SearchAsync<Product>("products", new SearchRequest
 **SplatDev.Search.Meilisearch** — part of the [SplatDev.Umbraco.Plugins](https://github.com/SplatDev-Ltda/SplatDev.Umbraco.Plugins) suite. Licensed under MIT. &copy; SplatDev Ltda.
 
 ## Changelog
+
+### 1.0.5 — 2026-12-03
+
+System.IdentityModel.Tokens.Jwt and Microsoft.IdentityModel.JsonWebTokens are now pinned to 7.1.2. The Meilisearch client brought in 7.0.0, which carries a published moderate-severity advisory. No code changes.
 
 ### 1.0.4 — 2026-10-28
 

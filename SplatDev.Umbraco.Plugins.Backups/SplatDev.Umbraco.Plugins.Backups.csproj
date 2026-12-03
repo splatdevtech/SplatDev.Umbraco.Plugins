@@ -42,7 +42,7 @@
     <PackageReference Include="Dropbox.Api" Version="5.5.0" />
     <PackageReference Include="MegaApiClient" Version="1.10.5" />
     <PackageReference Include="AWSSDK.S3" Version="3.7.303" />
-    <PackageReference Include="SSH.NET" Version="2025.1.0" />
+    <PackageReference Include="SSH.NET" Version="2026.0.1" />
   </ItemGroup>
 
   <ItemGroup>

@@ -13,6 +13,9 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.13.*" />
     <PackageReference Include="WireMock.Net" Version="1.7.*" />
+    <!-- WireMock.Net 1.x pulls Scriban.Signed 5.5.0 and Microsoft.OpenApi.Readers 1.2.3, both with published advisories. -->
+    <PackageReference Include="Scriban.Signed" Version="7.2.1" />
+    <PackageReference Include="Microsoft.OpenApi.Readers" Version="1.6.30" />
     <PackageReference Include="xunit" Version="2.9.*" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.*">
       <PrivateAssets>all</PrivateAssets>

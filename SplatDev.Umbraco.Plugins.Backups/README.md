@@ -174,7 +174,7 @@ Issues and PRs welcome at [github.com/SplatDev-Ltda/SplatDev.Umbraco.Plugins](ht
 
 ### 3.4.0 — 2026-12-03
 
-Built against the latest minor releases of Umbraco: Umbraco 13.16.5 (up from 13.12.0) and Umbraco 17.8.2 (up from 17.3.4). These are now the minimum supported versions, so a site on an earlier 13.x or 17.x release must upgrade Umbraco before installing this version. No functional changes.
+Built against the latest minor releases of Umbraco: Umbraco 13.16.5 (up from 13.12.0) and Umbraco 17.8.2 (up from 17.3.4). These are now the minimum supported versions, so a site on an earlier 13.x or 17.x release must upgrade Umbraco before installing this version. SSH.NET also moves from 2025.1.0 to 2026.0.1, closing published high-severity advisories. No functional changes.
 
 ### 3.3.6 — 2026-10-28
 

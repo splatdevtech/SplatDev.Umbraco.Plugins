@@ -101,7 +101,7 @@ You can now use the guid format for the Group Id like: `"xxxxxxxxx-xxxx-xxxx-xxx
 
 ### 2.1.0 — 2026-12-03
 
-Built against the latest minor releases of Umbraco: Umbraco 13.16.5 (up from 13.12.0) and Umbraco 17.8.2 (up from 17.3.4). These are now the minimum supported versions, so a site on an earlier 13.x or 17.x release must upgrade Umbraco before installing this version. No functional changes.
+Built against the latest minor releases of Umbraco: Umbraco 13.16.5 (up from 13.12.0) and Umbraco 17.8.2 (up from 17.3.4). These are now the minimum supported versions, so a site on an earlier 13.x or 17.x release must upgrade Umbraco before installing this version. Microsoft.AspNetCore.Authentication.Negotiate also moves to 8.0.32 / 10.0.13, with System.DirectoryServices.Protocols at 8.0.2 / 10.0.13, closing published high-severity advisories against the previous versions. No functional changes.
 
 ### 2.0.6 — 2026-10-28
 
