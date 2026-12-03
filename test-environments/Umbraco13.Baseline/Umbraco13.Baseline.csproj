@@ -5,7 +5,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Umbraco.Cms" Version="13.12.1" />
+    <PackageReference Include="Umbraco.Cms" Version="13.16.5" />
   </ItemGroup>
   <ItemGroup>
     <!-- Multi-target plugins (net8.0;net10.0) -->

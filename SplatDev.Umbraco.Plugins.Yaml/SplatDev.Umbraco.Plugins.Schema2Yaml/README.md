@@ -15,8 +15,8 @@ Export Umbraco document types to YAML format — reverse operation of Yaml2Schem
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 2.1.5           |
-| 17.x    | 10.0 | 2.1.5           |
+| 13.x    | 8.0  | 2.1.6           |
+| 17.x    | 10.0 | 2.1.6           |
 
 ## Installation
 
@@ -63,6 +63,10 @@ Access the Schema2Yaml dashboard from the Umbraco Settings section. Select the e
 - No incremental/delta export; always exports the full schema
 
 ## Changelog
+
+### 2.1.6 — 2026-12-03
+
+Maintenance release. The backoffice client's build toolchain was brought up to date (Vite 6.4.6, with patched transitive dependencies), closing published npm security advisories; the shipped JavaScript is unchanged. The package's Umbraco version ranges are unchanged. No functional changes.
 
 ### 2.1.5 — 2026-10-28
 

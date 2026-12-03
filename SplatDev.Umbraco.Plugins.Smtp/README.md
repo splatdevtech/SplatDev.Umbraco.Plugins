@@ -15,8 +15,8 @@ SMTP email configuration UI for Umbraco backoffice — configure, test, and mana
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 2.4.6           |
-| 17.x    | 10.0 | 2.4.6           |
+| 13.x    | 8.0  | 2.5.0           |
+| 17.x    | 10.0 | 2.5.0           |
 
 ## Installation
 
@@ -68,6 +68,10 @@ After registration, the Smtp dashboard appears in the Umbraco backoffice. Naviga
 - No built-in email queue or retry mechanism; email delivery depends on the configured SMTP server
 
 ## Changelog
+
+### 2.5.0 — 2026-12-03
+
+Built against the latest minor releases of Umbraco: Umbraco 13.16.5 (up from 13.12.0) and Umbraco 17.8.2 (up from 17.3.4). These are now the minimum supported versions, so a site on an earlier 13.x or 17.x release must upgrade Umbraco before installing this version. No functional changes.
 
 ### 2.4.6 — 2026-10-28
 

@@ -15,8 +15,8 @@ Examine search extensions for Umbraco — query helpers, index inspection, and r
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 1.2.7           |
-| 17.x    | 10.0 | 1.2.7           |
+| 13.x    | 8.0  | 1.3.0           |
+| 17.x    | 10.0 | 1.3.0           |
 
 ## Installation
 
@@ -70,6 +70,10 @@ The dashboard provides a UI for browsing indexes, running searches, and triggeri
 - No authorization on API endpoints
 
 ## Changelog
+
+### 1.3.0 — 2026-12-03
+
+Built against the latest minor releases of Umbraco: Umbraco 13.16.5 (up from 13.12.0) and Umbraco 17.8.2 (up from 17.3.4). These are now the minimum supported versions, so a site on an earlier 13.x or 17.x release must upgrade Umbraco before installing this version. The backoffice client's build toolchain was also brought up to date (Vite 6.4.6, with patched transitive dependencies), closing published npm security advisories; the shipped JavaScript is unchanged. No functional changes.
 
 ### 1.2.7 — 2026-10-28
 

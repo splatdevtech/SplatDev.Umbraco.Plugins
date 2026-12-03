@@ -15,8 +15,8 @@ Simple shopping cart for Umbraco — add/remove items, quantity management, and 
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 2.3.5           |
-| 17.x    | 10.0 | 2.3.5           |
+| 13.x    | 8.0  | 2.4.0           |
+| 17.x    | 10.0 | 2.4.0           |
 
 ## Installation
 
@@ -75,6 +75,10 @@ The plugin includes a `ProductDocumentType` scaffolding class for creating Umbra
 - No auto-install mechanism for the Product document type scaffolding
 
 ## Changelog
+
+### 2.4.0 — 2026-12-03
+
+Built against the latest minor releases of Umbraco: Umbraco 13.16.5 (up from 13.12.0) and Umbraco 17.8.2 (up from 17.3.4). These are now the minimum supported versions, so a site on an earlier 13.x or 17.x release must upgrade Umbraco before installing this version. No functional changes.
 
 ### 2.3.5 — 2026-10-28
 

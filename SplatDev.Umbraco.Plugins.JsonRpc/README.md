@@ -15,8 +15,8 @@ JSON-RPC 2.0 API endpoint for Umbraco — expose content as JSON-RPC with API ke
 
 | Umbraco | .NET | Package Version | Dashboard |
 |---------|------|-----------------|-----------|
-| 13.x    | 8.0  | 2.2.8           | AngularJS |
-| 17.x    | 10.0 | 2.2.8           | Lit (Bellissima) |
+| 13.x    | 8.0  | 2.3.0           | AngularJS |
+| 17.x    | 10.0 | 2.3.0           | Lit (Bellissima) |
 
 ## Installation
 
@@ -64,6 +64,10 @@ The build output is placed at `App_Plugins/JsonRpc/dist/jsonrpc-dashboard.elemen
 - `Services/` — API key management and request logging
 
 ## Changelog
+
+### 2.3.0 — 2026-12-03
+
+Built against the latest minor releases of Umbraco: Umbraco 13.16.5 (up from 13.12.0) and Umbraco 17.8.2 (up from 17.3.4). These are now the minimum supported versions, so a site on an earlier 13.x or 17.x release must upgrade Umbraco before installing this version. No functional changes.
 
 ### 2.2.8 — 2026-10-28
 

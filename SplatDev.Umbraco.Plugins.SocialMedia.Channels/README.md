@@ -15,8 +15,8 @@ Umbraco social media channel management plugin — manage connected accounts and
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 2.3.3           |
-| 17.x    | 10.0 | 2.3.3           |
+| 13.x    | 8.0  | 2.4.0           |
+| 17.x    | 10.0 | 2.4.0           |
 
 ## Installation
 
@@ -76,6 +76,10 @@ fetch('/umbraco/api/SocialChannelsApi/SchedulePost', {
 - Uses Umbraco's own database connection string (no separate DB support)
 
 ## Changelog
+
+### 2.4.0 — 2026-12-03
+
+Built against the latest minor releases of Umbraco: Umbraco 13.16.5 (up from 13.12.0) and Umbraco 17.8.2 (up from 17.3.4). These are now the minimum supported versions, so a site on an earlier 13.x or 17.x release must upgrade Umbraco before installing this version. No functional changes.
 
 ### 2.3.3 — 2026-10-28
 

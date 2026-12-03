@@ -4,7 +4,7 @@
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>
 		<PackageId>SplatDev.Umbraco.Plugins.IspServices</PackageId>
-		<Version>2.0.5</Version>
+		<Version>2.1.0</Version>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>icon.png</PackageIcon>
 		<Authors>SplatDev</Authors>
@@ -22,11 +22,11 @@
 	</ItemGroup>
 
 	<ItemGroup Condition="'$(TargetFramework)' == 'net8.0'">
-		<PackageReference Include="Umbraco.Cms.Core" Version="13.12.0" />
+		<PackageReference Include="Umbraco.Cms.Core" Version="13.16.5" />
 	</ItemGroup>
 
 	<ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
-		<PackageReference Include="Umbraco.Cms.Core" Version="17.3.4" />
+		<PackageReference Include="Umbraco.Cms.Core" Version="17.8.2" />
 	</ItemGroup>
 
 

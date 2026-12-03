@@ -3,7 +3,7 @@
     <RootNamespace>SplatDev.Umbraco.Workflow.Persistence</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Umbraco.Cms.Infrastructure" Version="13.13.1" />
+    <PackageReference Include="Umbraco.Cms.Infrastructure" Version="13.16.5" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\SplatDev.Umbraco.Workflow.Core\SplatDev.Umbraco.Workflow.Core.csproj" />

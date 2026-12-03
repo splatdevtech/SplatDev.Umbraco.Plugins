@@ -53,6 +53,10 @@ Implement `IPackageAction` for custom setup logic, or use the built-in actions i
 
 ## Changelog
 
+### 1.1.0 — 2026-12-03
+
+Built against the latest minor releases of Umbraco: Umbraco 13.16.5 (up from 13.12.0) and Umbraco 17.8.2 (up from 17.3.4). These are now the minimum supported versions, so a site on an earlier 13.x or 17.x release must upgrade Umbraco before installing this version. No functional changes.
+
 ### 1.0.5 — 2026-10-28
 
 Documentation only: the README now carries a bug-report link. No code changes.

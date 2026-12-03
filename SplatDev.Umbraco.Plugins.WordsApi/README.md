@@ -11,8 +11,8 @@ Umbraco Words API plugin — validate English word classification (noun detectio
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 2.0.6           |
-| 17.x    | 10.0 | 2.0.6           |
+| 13.x    | 8.0  | 2.1.0           |
+| 17.x    | 10.0 | 2.1.0           |
 
 ## Installation
 
@@ -83,6 +83,10 @@ if (!memoryCache.TryGetValue(cacheKey, out bool isNoun))
 | `DefinitionDetails` | `Definition` (string), `PartOfSpeech` (string) — e.g. "noun", "verb" |
 
 ## Changelog
+
+### 2.1.0 — 2026-12-03
+
+Built against the latest minor releases of Umbraco: Umbraco 13.16.5 (up from 13.12.0) and Umbraco 17.8.2 (up from 17.3.4). These are now the minimum supported versions, so a site on an earlier 13.x or 17.x release must upgrade Umbraco before installing this version. No functional changes.
 
 ### 2.0.6 — 2026-10-28
 

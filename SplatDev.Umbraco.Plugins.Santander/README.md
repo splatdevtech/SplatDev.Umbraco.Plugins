@@ -15,7 +15,7 @@ Umbraco 17 (net10.0) plugin for the **Santander Open Banking** suite. Wires up
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 17.x    | 10.0 | 1.3.7           |
+| 17.x    | 10.0 | 1.4.0           |
 
 ## Installation
 
@@ -47,6 +47,10 @@ dotnet add package SplatDev.Umbraco.Plugins.Santander
 `ApiKey`, `WorkspaceId`, `CovenantCode`, `BankId`, `AccountId`, `PixKey`, and per-product path overrides.
 
 ## Changelog
+
+### 1.4.0 — 2026-12-03
+
+Built against the latest minor releases of Umbraco: Umbraco 13.16.5 (up from 13.12.0) and Umbraco 17.8.2 (up from 17.4.2). These are now the minimum supported versions, so a site on an earlier 13.x or 17.x release must upgrade Umbraco before installing this version. The backoffice client's build toolchain was also brought up to date (Vite 6.4.6, with patched transitive dependencies), closing published npm security advisories; the shipped JavaScript is unchanged. No functional changes.
 
 ### 1.3.7 — 2026-10-28
 

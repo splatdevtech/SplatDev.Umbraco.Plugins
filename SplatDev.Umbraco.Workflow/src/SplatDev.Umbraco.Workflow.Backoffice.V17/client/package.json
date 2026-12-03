@@ -17,5 +17,9 @@
     "@umbraco-cms/backoffice": {
       "optional": true
     }
+  },
+  "overrides": {
+    "cross-spawn": "^7.1.2",
+    "js-yaml": "^4.3.2"
   }
 }

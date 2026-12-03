@@ -27,6 +27,7 @@
     "prosemirror-view": "^1.42.3",
     "markdown-it": "^14.3.3",
     "linkify-it": "^5.0.2",
-    "tinymce": "^7.9.3"
+    "tinymce": "^7.9.3",
+    "cross-spawn": "^7.1.2"
   }
 }

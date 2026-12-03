@@ -5,7 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <PackageId>SplatDev.Umbraco.Plugins.NuGetCatalog</PackageId>
-    <Version>1.2.3</Version>
+    <Version>1.3.0</Version>
     <Authors>SplatDev</Authors>
     <Description>Backoffice dashboard listing your published NuGet packages with download counts, latest version and a short summary. Add packages by URL, hide the ones you do not care about. Umbraco 17 Supports Umbraco 13 (net8.0) and Umbraco 17 (net10.0).</Description>
     <PackageTags>umbraco umbraco-marketplace nuget packages dashboard downloads</PackageTags>
@@ -33,17 +33,17 @@
 
 
   <ItemGroup Condition="'$(TargetFramework)' == 'net8.0'">
-    <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" Version="8.0.11" />
-    <PackageReference Include="Umbraco.Cms.Core" Version="13.12.0" />
-    <PackageReference Include="Umbraco.Cms.Web.Common" Version="13.12.0" />
-    <PackageReference Include="Umbraco.Cms.Web.BackOffice" Version="13.12.0" />
+    <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" Version="8.0.22" />
+    <PackageReference Include="Umbraco.Cms.Core" Version="13.16.5" />
+    <PackageReference Include="Umbraco.Cms.Web.Common" Version="13.16.5" />
+    <PackageReference Include="Umbraco.Cms.Web.BackOffice" Version="13.16.5" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
-    <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" Version="10.0.6" />
-    <PackageReference Include="Umbraco.Cms.Core" Version="17.3.4" />
-    <PackageReference Include="Umbraco.Cms.Web.Common" Version="17.3.4" />
-    <PackageReference Include="Umbraco.Cms.Api.Management" Version="17.3.4" />
+    <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" Version="10.0.12" />
+    <PackageReference Include="Umbraco.Cms.Core" Version="17.8.2" />
+    <PackageReference Include="Umbraco.Cms.Web.Common" Version="17.8.2" />
+    <PackageReference Include="Umbraco.Cms.Api.Management" Version="17.8.2" />
   </ItemGroup>
 
 </Project>
