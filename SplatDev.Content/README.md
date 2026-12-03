@@ -12,8 +12,8 @@ Content helper utilities for .NET applications — Excel import/export, CSV pars
 
 | .NET | Umbraco | Package Version |
 |------|---------|-----------------|
-| 8.0  | 13      | 1.0.3           |
-| 10.0 | 17      | 1.0.3           |
+| 8.0  | 13      | 1.0.4           |
+| 10.0 | 17      | 1.0.4           |
 
 ## Installation
 
@@ -121,6 +121,10 @@ var brasiliaTz = TimeZones.GetByIanaId("America/Sao_Paulo");
 **SplatDev.Content** — part of the [SplatDev.Umbraco.Plugins](https://github.com/SplatDev-Ltda/SplatDev.Umbraco.Plugins) suite. Licensed under MIT. &copy; SplatDev Ltda.
 
 ## Changelog
+
+### 1.0.4 — 2026-12-03
+
+System.Security.Cryptography.Pkcs is now pinned to 9.0.21. EPPlus 7.6.1 brought in 8.0.1 or 9.0.1 depending on the target framework, and both carry a published high-severity advisory. No code changes.
 
 ### 1.0.3 — 2026-10-28
 
