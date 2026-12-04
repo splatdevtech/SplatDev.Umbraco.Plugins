@@ -30,7 +30,12 @@ public class GetnetSchemaComponent(
 
         var plan = new MigrationPlan("SplatDev.Getnet.Schema");
         plan.From(string.Empty)
-            .To<CreateGetnetTables>("getnet-schema-v1");
+            .To<CreateGetnetTables>("getnet-schema-v1")
+            // v1 created the table in Umbraco's database instead of the ledger's own, and is
+            // recorded as done on every site that ran it. Running the corrected migration
+            // again as a new step is what reaches those sites; it is a no-op where the table
+            // already exists.
+            .To<CreateGetnetTables>("getnet-schema-v2");
 
         new Upgrader(plan).Execute(migrationPlanExecutor, coreScopeProvider, keyValueService);
     }

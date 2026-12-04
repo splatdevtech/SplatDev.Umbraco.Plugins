@@ -6,7 +6,7 @@
 
 <!-- screenshot:end -->
 
-Umbraco 17 backoffice section for managing PDF digital books, documents, and publications. Provides a dedicated **Book Library** section with Dashboard, Library, Review, and Reports views — all built as pluggable Lit web components ready for the full PdfCurator component suite.
+Umbraco 17 backoffice section for managing PDF digital books, documents, and publications. Provides a dedicated **Book Library** section with Dashboard, Library and Review views — all built as pluggable Lit web components ready for the full PdfCurator component suite.
 
 Built on top of the `SplatDev.DigitalBookCurator.Core` library which handles PDF parsing, metadata extraction, and digital book storage.
 
@@ -16,8 +16,8 @@ Built on top of the `SplatDev.DigitalBookCurator.Core` library which handles PDF
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 3.1.0           |
-| 17.x    | 10.0 | 3.1.0           |
+| 13.x    | 8.0  | 3.1.1           |
+| 17.x    | 10.0 | 3.1.1           |
 
 ## Installation
 
@@ -78,14 +78,13 @@ The plugin wraps `SplatDev.DigitalBookCurator.Core` and wires it into Umbraco vi
 
 ### Backoffice Section
 
-The plugin registers a **Book Library** section (`PdfCurator.Section`) in the Umbraco backoffice with four menu items:
+The plugin registers a **Book Library** section (`PdfCurator.Section`) in the Umbraco backoffice with three views:
 
 | View | Element | Description |
 |------|---------|-------------|
 | Dashboard | `pdfc-dashboard-wrapper` | Library overview, KPIs, and pipeline health |
 | Library | `pdfc-library-wrapper` | Browse, search, and manage the PDF collection |
 | Review | `pdfc-review-wrapper` | Review queue for processing uploaded PDFs |
-| Reports | `pdfc-reports-wrapper` | Usage reports and analytics |
 
 Each view renders a placeholder `<pdfc-*>` mount inside `uui-box` chrome — ready for Phase B integration with the full PdfCurator.Web component suite. A token bridge maps `--pdfc-*` custom properties to `--uui-*` design tokens for seamless visual blending.
 
@@ -142,7 +141,6 @@ Output files:
 - `pdfc-dashboard-wrapper.element.js` — Dashboard view
 - `pdfc-library-wrapper.element.js` — Library view
 - `pdfc-review-wrapper.element.js` — Review queue view
-- `pdfc-reports-wrapper.element.js` — Reports view
 
 ## Localization
 
@@ -156,6 +154,10 @@ Localized in English (`en`) and Spanish (`es`).
 - `Umbraco.Cms.Api.Management` (net10.0 / Umbraco 17 only)
 
 ## Changelog
+
+### 3.1.1 — 2026-12-04
+
+The Library and Review views now show the PdfCurator library browser and review queue. They looked for components the bundle does not define and showed an error instead. The section now opens on the Dashboard rather than the last tab. The Reports view is removed: PdfCurator.Web has no reports component to show in it, so it could only show an error.
 
 ### 3.1.0 — 2026-12-03
 

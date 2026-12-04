@@ -1,6 +1,6 @@
 import { customElement as f } from "@umbraco-cms/backoffice/external/lit";
 import { P as l } from "./chunks/pdfc-section-wrapper-CRTErGV-.js";
-var s = Object.getOwnPropertyDescriptor, v = (p, a, o, n) => {
+var s = Object.getOwnPropertyDescriptor, u = (p, a, o, n) => {
   for (var e = n > 1 ? void 0 : n ? s(a, o) : a, r = p.length - 1, c; r >= 0; r--)
     (c = p[r]) && (e = c(e) || e);
   return e;
@@ -10,15 +10,15 @@ let t = class extends l {
     return "Review Queue";
   }
   get componentTag() {
-    return "pdfc-review";
+    return "pdfc-review-queue";
   }
 };
-t = v([
+t = u([
   f("pdfc-review-wrapper")
 ], t);
-const u = t;
+const m = t;
 export {
   t as PdfcReviewWrapperElement,
-  u as default
+  m as default
 };
 //# sourceMappingURL=pdfc-review-wrapper.element.js.map

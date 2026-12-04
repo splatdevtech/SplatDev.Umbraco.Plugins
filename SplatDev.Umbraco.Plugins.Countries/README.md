@@ -16,8 +16,8 @@ Umbraco countries data plugin — seeds and maintains a `countries` database tab
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 2.3.0           |
-| 17.x    | 10.0 | 2.3.0           |
+| 13.x    | 8.0  | 2.3.1           |
+| 17.x    | 10.0 | 2.3.1           |
 
 ## Installation
 
@@ -84,6 +84,10 @@ var results = db.Fetch<Country>("WHERE enShortName LIKE @0", $"%{query}%");
 | `CountrySchemaMigrationComposer` | Registers the migration plan via Umbraco's `Upgrader` |
 
 ## Changelog
+
+### 2.3.1 — 2026-12-04
+
+The country picker now loads on Umbraco 17. Its script failed as it loaded ("Unsupported decorator location: field"), so the property editor never appeared on a document type.
 
 ### 2.3.0 — 2026-12-03
 

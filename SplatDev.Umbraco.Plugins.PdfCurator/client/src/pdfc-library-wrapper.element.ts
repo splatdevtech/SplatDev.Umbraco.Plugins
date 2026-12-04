@@ -7,7 +7,7 @@ export class PdfcLibraryWrapperElement extends PdfcSectionWrapper {
     return "Library";
   }
   protected get componentTag() {
-    return "pdfc-library";
+    return "pdfc-library-browser";
   }
 }
 
