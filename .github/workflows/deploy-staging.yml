@@ -50,7 +50,7 @@ jobs:
       contents: read
       packages: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ inputs.ref }}
 
@@ -70,7 +70,7 @@ jobs:
           STAGING_SSH_PASSWORD: ${{ secrets.STAGING_SSH_PASSWORD }}
           STAGING_SRC: ${{ secrets.STAGING_SRC }}
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: "10.0.x"
 
