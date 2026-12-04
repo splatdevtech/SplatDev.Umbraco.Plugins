@@ -11,8 +11,7 @@ Umbraco security headers plugin — adds Content-Security-Policy, HSTS, X-Frame-
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 2.1.0           |
-| 17.x    | 10.0 | 2.1.0           |
+| 17.x    | 10.0 | 2.1.1           |
 
 ## Installation
 
@@ -67,6 +66,10 @@ Add to `appsettings.json`:
 - Windows Data Protection key path is hardcoded to `C:\temp`
 
 ## Changelog
+
+### 2.1.1 — 2026-12-04
+
+The README no longer lists Umbraco 13. This package is for Umbraco 17 only and is not supported on Umbraco 13. Nothing in the package itself changed.
 
 ### 2.1.0 — 2026-12-03
 

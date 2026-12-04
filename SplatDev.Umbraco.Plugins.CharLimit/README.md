@@ -17,8 +17,7 @@ Character limit property editor for Umbraco — enforces max length on text prop
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 1.6.0           |
-| 17.x    | 10.0 | 1.6.0           |
+| 17.x    | 10.0 | 1.6.1           |
 
 ## Installation
 
@@ -56,6 +55,10 @@ Add a CharLimit data type to any text property on a document type. The property 
 - Different `DataEditor` attribute signatures are used via conditional compilation for net8.0 vs net10.0
 
 ## Changelog
+
+### 1.6.1 — 2026-12-04
+
+The README no longer lists Umbraco 13. This package is for Umbraco 17 only: it has no Umbraco 13 backoffice UI and is not supported on Umbraco 13. Nothing in the package itself changed.
 
 ### 1.6.0 — 2026-12-03
 

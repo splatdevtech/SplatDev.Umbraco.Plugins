@@ -1,6 +1,6 @@
 # ShortUrls
 
-Umbraco short URL plugin — generate, store, and resolve short URLs backed by any EF Core `DbContext`. Supports Umbraco 13 (net8.0) and Umbraco 17 (net10.0).
+Umbraco short URL plugin — generate, store, and resolve short URLs backed by any EF Core `DbContext`. Supports Umbraco 17 (net10.0).
 
 
 <!-- screenshot:start -->
@@ -15,8 +15,7 @@ Umbraco short URL plugin — generate, store, and resolve short URLs backed by a
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 2.2.0           |
-| 17.x    | 10.0 | 2.2.0           |
+| 17.x    | 10.0 | 2.2.1           |
 
 ## Installation
 
@@ -110,6 +109,10 @@ public async Task<IActionResult> GetFromShortUrl(string shortUrl)
 | `ShortUrlExtensions` | Random URL-safe code generation (collision-checked) |
 
 ## Changelog
+
+### 2.2.1 — 2026-12-04
+
+The README no longer lists Umbraco 13. This package is for Umbraco 17 only: it has no Umbraco 13 backoffice UI and is not supported on Umbraco 13. Nothing in the package itself changed.
 
 ### 2.2.0 — 2026-12-03
 

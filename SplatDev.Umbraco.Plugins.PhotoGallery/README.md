@@ -21,7 +21,6 @@ Photo gallery plugin for Umbraco — stores gallery albums and photos with EF Co
 
 | Umbraco | .NET | Package Version | Dashboard |
 |---------|------|-----------------|-----------|
-| 13.x    | 8.0  | 1.5.1           | None      |
 | 17.x    | 10.0 | 1.5.1           | Lit (Bellissima) |
 
 ## Installation
@@ -79,7 +78,7 @@ the full image; photos below the fold load lazily.
 
 ### 1.5.1 — 2026-12-04
 
-The compatibility table said Umbraco 13 had an AngularJS dashboard. It does not: the gallery's backoffice UI is Umbraco 17 only. The package's server-side features install on Umbraco 13, but nothing appears in its backoffice. The table now says so.
+The README no longer lists Umbraco 13. This package is for Umbraco 17 only: it has no Umbraco 13 backoffice UI and is not supported on Umbraco 13. Nothing in the package itself changed.
 
 ### 1.5.0 — 2026-12-03
 
