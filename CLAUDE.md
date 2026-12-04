@@ -218,6 +218,22 @@ where the others are under 0.5 MB — and was written off as rejected somewhere 
 time scales with size, so give a large package hours before concluding anything, and read
 the status from the owner's nuget.org account rather than inferring it from a 404.
 
+**NuGet authenticates through Trusted Publishing, not a stored key.** v2.14.0's first run
+pushed nothing: all 103 pushes answered 403 *"The specified API key has expired"*. The
+`NUGET_API_KEY` secret was six months old, and nuget.org now issues keys for 30 days at
+most, so a stored key is a release that fails every month. "Regenerate" on an expired key
+does not help either — the new value keeps the old expiry and still answers "expired".
+`publish.yml` and the three `unlist-*.yml` workflows now run `NuGet/login@v1` (needs
+`id-token: write` and the `NUGET_USER` secret, a nuget.org *profile name*), which swaps
+the job's OIDC token for a key that lives **one hour**. Each workflow file has its own
+policy on the SplatDev account (nuget.org → Trusted Publishing), matched by **file name**:
+`publish.yml` may push, the unlist workflows may only unlist. Renaming one of those files
+silently detaches it from its policy. If login fails the step falls back to
+`NUGET_API_KEY` and says so with a warning. When a run shows a wall of 403s, read the message:
+"expired" means the key, "does not have permission" means package ownership (see
+`SplatDevUmbracoPluginBackup` above). To test a key without side effects, push a version
+that already exists: 409 means the key is good, 403 means it is not.
+
 **The GitHub Packages half of `publish.yml` had never worked.** It pushed to
 `nuget.pkg.github.com/SplatDev-Ltda` while the repository lives under `splatdevtech`, and
 `GITHUB_TOKEN` is scoped to the repository's own owner and nothing else — so every push
