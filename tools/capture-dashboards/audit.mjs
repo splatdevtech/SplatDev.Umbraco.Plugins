@@ -179,6 +179,10 @@ async function visit(plugin, e, url, r) {
   const onPageErr = (err) => errors.push(`pageerror: ${String(err).slice(0, 200)}`);
   const onResp = (res) => {
     const u = res.url();
+    // AUDIT_TRACE=<regex> logs matching responses, for proving a request succeeded rather
+    // than only that nothing failed.
+    if (process.env.AUDIT_TRACE && new RegExp(process.env.AUDIT_TRACE).test(u))
+      console.log(`       trace: ${res.status()} ${res.request().method()} ${u.replace(BASE, "")} ${res.headers()["content-type"] || ""}`);
     if (!u.startsWith(BASE) || res.status() < 400) return;
     if (/\.(png|jpe?g|gif|svg|ico|woff2?|ttf|map)(\?|$)/i.test(u)) return;
     bad.push(`${res.status()} ${res.request().method()} ${u.replace(BASE, "")}`);
@@ -186,7 +190,11 @@ async function visit(plugin, e, url, r) {
   page.on("console", onErr); page.on("pageerror", onPageErr); page.on("response", onResp);
   let chars = 0, text = "", fail = null;
   try {
-    await page.goto(`${BASE}${url}`, { waitUntil: "networkidle", timeout: 90_000 });
+    // Not "networkidle" alone: a view holding a live event stream (PdfCurator's review queue)
+    // is never idle, so the goto timed out exactly when the stream worked. Load, then give
+    // the network a bounded chance to settle; a failed stream still shows up in onResp.
+    await page.goto(`${BASE}${url}`, { waitUntil: "load", timeout: 90_000 });
+    await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => {});
     await page.waitForTimeout(WAIT);
     ({ chars, text } = await page.evaluate(() => {
       const seen = new Set(); let chars = 0; const parts = [];
