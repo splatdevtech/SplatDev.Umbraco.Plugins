@@ -20,7 +20,7 @@ dotnet test    SplatDev.Core.sln -c Release --filter "Category!=Integration&Cate
 dotnet build SplatDev.Umbraco.Plugins.CacheManager/SplatDev.Umbraco.Plugins.CacheManager.csproj -c Release -f net10.0
 
 # One test project / one test
-dotnet test SplatDev.Umbraco.Plugins.Tests/SplatDev.Umbraco.Plugins.Tests.csproj -f net10.0
+dotnet test SplatDev.Umbraco.Plugins.Analytics.Tests/SplatDev.Umbraco.Plugins.Analytics.Tests.csproj -f net10.0
 dotnet test SplatDev.Tests/SplatDev.Tests.csproj --filter "FullyQualifiedName~CacheTests.WarmsUrls"
 ```
 
