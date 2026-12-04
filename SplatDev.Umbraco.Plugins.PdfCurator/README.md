@@ -159,6 +159,8 @@ Localized in English (`en`) and Spanish (`es`).
 
 The Library and Review views now show the PdfCurator library browser and review queue. They looked for components the bundle does not define and showed an error instead. The section now opens on the Dashboard rather than the last tab. The Reports view is removed: PdfCurator.Web has no reports component to show in it, so it could only show an error.
 
+The review queue's live scan progress now connects. It opened its event stream without the backoffice login, which a browser's EventSource cannot send, so the stream answered 401 and retried every five seconds; the queue only refreshed when reloaded. The batch list itself needs PdfCurator.Web with its batch-list fix (splatdevtech/pdf-curator#11).
+
 ### 3.1.0 — 2026-12-03
 
 Built against the latest minor releases of Umbraco: Umbraco 13.16.5 (up from 13.12.0) and Umbraco 17.8.2 (up from 17.3.4). These are now the minimum supported versions, so a site on an earlier 13.x or 17.x release must upgrade Umbraco before installing this version. The backoffice client's build toolchain was also brought up to date (Vite 6.4.6, with patched transitive dependencies), closing published npm security advisories; the shipped JavaScript is unchanged. No functional changes.
