@@ -15,8 +15,8 @@ EXIF metadata extractor for Umbraco media — reads camera, GPS, and image EXIF 
 
 | Umbraco | .NET | Package Version | Dashboard |
 |---------|------|-----------------|-----------|
-| 13.x    | 8.0  | 1.4.0           | AngularJS |
-| 17.x    | 10.0 | 1.4.0           | Lit (Bellissima) |
+| 13.x    | 8.0  | 1.4.1           | None      |
+| 17.x    | 10.0 | 1.4.1           | Lit (Bellissima) |
 
 ## Installation
 
@@ -56,6 +56,10 @@ The build output is placed at `App_Plugins/Exif/dist/exif-dashboard.element.js` 
 - `Services/` — EXIF extraction service (MetadataExtractor)
 
 ## Changelog
+
+### 1.4.1 — 2026-12-04
+
+The compatibility table said Umbraco 13 had an AngularJS dashboard. It does not: the EXIF dashboard is Umbraco 17 only. The package's server-side features install on Umbraco 13, but nothing appears in its backoffice. The table now says so.
 
 ### 1.4.0 — 2026-12-03
 
