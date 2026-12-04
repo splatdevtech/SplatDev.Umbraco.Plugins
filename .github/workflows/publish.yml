@@ -23,6 +23,7 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write   # Trusted Publishing (NuGet/login)
 
     steps:
       - uses: actions/checkout@v4
@@ -104,9 +105,25 @@ jobs:
       - name: List packages
         run: ls -la ./nupkgs/*.nupkg 2>/dev/null || echo "No packages generated"
 
+      # Trusted Publishing: swap this job's GitHub OIDC token for a nuget.org API key
+      # that lives one hour, under the policy for this workflow file on the SplatDev
+      # account. nuget.org now issues stored API keys for 30 days at most, and v2.14.0
+      # published nothing on its first run because the stored key had expired. The
+      # NUGET_API_KEY secret stays as a fallback only, and using it is announced.
+      - name: NuGet login (Trusted Publishing)
+        id: nuget-login
+        continue-on-error: true
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      - name: Warn about the stored-key fallback
+        if: ${{ steps.nuget-login.outcome == 'failure' }}
+        run: echo "::warning::Trusted Publishing login failed, so NuGet calls fall back to the NUGET_API_KEY secret. nuget.org issues those for 30 days at most; if it has expired every call answers 403."
+
       - name: Push to NuGet.org
         env:
-          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+          NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY || secrets.NUGET_API_KEY }}
         run: |
           PUSHED=()
           SKIPPED=()

@@ -56,9 +56,11 @@ on:
         required: false
         default: '8'
 
-# Authenticates to NuGet with NUGET_API_KEY; the repository token needs nothing else.
+# Authenticates to NuGet through Trusted Publishing, which needs id-token: write;
+# the repository token needs nothing else.
 permissions:
   contents: read
+  id-token: write   # Trusted Publishing (NuGet/login)
 
 jobs:
   unlist:
@@ -116,10 +118,27 @@ jobs:
             exit 1
           fi
 
+      # Trusted Publishing: swap this job's GitHub OIDC token for a nuget.org API key
+      # that lives one hour, under the policy for this workflow file on the SplatDev
+      # account. nuget.org now issues stored API keys for 30 days at most, and v2.14.0
+      # published nothing on its first run because the stored key had expired. The
+      # NUGET_API_KEY secret stays as a fallback only, and using it is announced.
+      - name: NuGet login (Trusted Publishing)
+        id: nuget-login
+        if: ${{ inputs.dry_run == false }}
+        continue-on-error: true
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      - name: Warn about the stored-key fallback
+        if: ${{ steps.nuget-login.outcome == 'failure' }}
+        run: echo "::warning::Trusted Publishing login failed, so NuGet calls fall back to the NUGET_API_KEY secret. nuget.org issues those for 30 days at most; if it has expired every call answers 403."
+
       - name: Unlist
         if: ${{ inputs.dry_run == false }}
         env:
-          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+          NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY || secrets.NUGET_API_KEY }}
         run: |
           if [ -z "$NUGET_API_KEY" ]; then
             echo "::error::NUGET_API_KEY is not set."; exit 1
