@@ -30,7 +30,7 @@ angular.module("umbraco").controller("MemberRegistrationDashboardController", [
 
         $scope.loadPending = function () {
             $scope.loading = true;
-            $http.get("/umbraco/api/memberregistration/GetPending")
+            $http.get("/umbraco/backoffice/api/memberregistration/GetPending")
                 .then(function (response) {
                     $scope.pendingMembers = response.data || [];
                 })
@@ -45,7 +45,7 @@ angular.module("umbraco").controller("MemberRegistrationDashboardController", [
         $scope.register = function () {
             $scope.loading = true;
             $scope.result = null;
-            $http.post("/umbraco/api/memberregistration/Register", $scope.registerModel)
+            $http.post("/umbraco/backoffice/api/memberregistration/Register", $scope.registerModel)
                 .then(function (response) {
                     $scope.result = { success: true, message: response.data.message };
                 })
@@ -63,7 +63,7 @@ angular.module("umbraco").controller("MemberRegistrationDashboardController", [
         $scope.verifyEmail = function () {
             $scope.loading = true;
             $scope.result = null;
-            $http.post("/umbraco/api/memberregistration/VerifyEmail", $scope.verifyModel)
+            $http.post("/umbraco/backoffice/api/memberregistration/VerifyEmail", $scope.verifyModel)
                 .then(function (response) {
                     $scope.result = { success: true, message: response.data.message };
                 })
@@ -79,7 +79,7 @@ angular.module("umbraco").controller("MemberRegistrationDashboardController", [
         };
 
         $scope.approveMember = function (memberId) {
-            $http.post("/umbraco/api/memberregistration/Approve?memberId=" + memberId)
+            $http.post("/umbraco/backoffice/api/memberregistration/Approve?memberId=" + memberId)
                 .then(function () {
                     $scope.loadPending();
                 });

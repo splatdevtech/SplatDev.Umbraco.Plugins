@@ -6,7 +6,7 @@ angular.module("umbraco").controller("GoogleAnalyticsDashboardController", [
         $scope.message = null;
         $scope.settings = { measurementId: "", enabled: true };
 
-        $http.get("/umbraco/api/analytics/GetSettings").then(function (response) {
+        $http.get("/umbraco/backoffice/api/analytics/GetSettings").then(function (response) {
             $scope.settings = response.data;
         }).catch(function () {
             $scope.message = { type: "error", text: "Unable to load settings." };
@@ -15,7 +15,7 @@ angular.module("umbraco").controller("GoogleAnalyticsDashboardController", [
         $scope.save = function () {
             $scope.loading = true;
             $scope.message = null;
-            $http.post("/umbraco/api/analytics/SaveSettings", $scope.settings).then(function () {
+            $http.post("/umbraco/backoffice/api/analytics/SaveSettings", $scope.settings).then(function () {
                 $scope.saved = true;
                 $scope.message = { type: "success", text: "Settings saved successfully." };
             }).catch(function () {

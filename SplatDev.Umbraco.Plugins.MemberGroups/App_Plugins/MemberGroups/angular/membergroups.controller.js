@@ -37,21 +37,21 @@ angular.module("umbraco").controller("MemberGroupsDashboardController", [
 
         $scope.loadGroups = function () {
             $scope.loading = true;
-            $http.get("/umbraco/api/membergroups/GetMemberGroups")
+            $http.get("/umbraco/backoffice/api/membergroups/GetMemberGroups")
                 .then(function (r) { $scope.memberGroups = r.data || []; })
                 .catch(function () { $scope.memberGroups = []; })
                 .finally(function () { $scope.loading = false; });
         };
 
         $scope.loadTypes = function () {
-            $http.get("/umbraco/api/membergroups/GetMemberTypes")
+            $http.get("/umbraco/backoffice/api/membergroups/GetMemberTypes")
                 .then(function (r) { $scope.memberTypes = r.data || []; });
         };
 
         $scope.addToGroup = function () {
             $scope.loading = true;
             $scope.result = null;
-            $http.post("/umbraco/api/membergroups/AddToGroup", $scope.addModel)
+            $http.post("/umbraco/backoffice/api/membergroups/AddToGroup", $scope.addModel)
                 .then(function (r) { $scope.result = { success: true, message: r.data.message }; })
                 .catch(function (e) { $scope.result = { success: false, message: e.data && e.data.message ? e.data.message : "Failed." }; })
                 .finally(function () { $scope.loading = false; });
@@ -60,7 +60,7 @@ angular.module("umbraco").controller("MemberGroupsDashboardController", [
         $scope.createGroup = function () {
             $scope.loading = true;
             $scope.result = null;
-            $http.post("/umbraco/api/membergroups/CreateGroup", $scope.newGroupModel)
+            $http.post("/umbraco/backoffice/api/membergroups/CreateGroup", $scope.newGroupModel)
                 .then(function (r) {
                     $scope.result = { success: true, message: r.data.message };
                     $scope.loadGroups();
@@ -72,7 +72,7 @@ angular.module("umbraco").controller("MemberGroupsDashboardController", [
         $scope.enableUser = function () {
             $scope.loading = true;
             $scope.result = null;
-            $http.post("/umbraco/api/membergroups/EnableUser?username=" + encodeURIComponent($scope.userModel.username))
+            $http.post("/umbraco/backoffice/api/membergroups/EnableUser?username=" + encodeURIComponent($scope.userModel.username))
                 .then(function (r) { $scope.result = { success: true, message: r.data.message }; })
                 .catch(function (e) { $scope.result = { success: false, message: e.data && e.data.message ? e.data.message : "Failed." }; })
                 .finally(function () { $scope.loading = false; });
@@ -81,7 +81,7 @@ angular.module("umbraco").controller("MemberGroupsDashboardController", [
         $scope.disableUser = function () {
             $scope.loading = true;
             $scope.result = null;
-            $http.post("/umbraco/api/membergroups/DisableUser?username=" + encodeURIComponent($scope.userModel.username))
+            $http.post("/umbraco/backoffice/api/membergroups/DisableUser?username=" + encodeURIComponent($scope.userModel.username))
                 .then(function (r) { $scope.result = { success: true, message: r.data.message }; })
                 .catch(function (e) { $scope.result = { success: false, message: e.data && e.data.message ? e.data.message : "Failed." }; })
                 .finally(function () { $scope.loading = false; });
@@ -90,7 +90,7 @@ angular.module("umbraco").controller("MemberGroupsDashboardController", [
         $scope.lookupMember = function () {
             $scope.loading = true;
             $scope.foundMember = null;
-            $http.get("/umbraco/api/membergroups/GetMemberByEmail?email=" + encodeURIComponent($scope.lookupModel.email))
+            $http.get("/umbraco/backoffice/api/membergroups/GetMemberByEmail?email=" + encodeURIComponent($scope.lookupModel.email))
                 .then(function (r) { $scope.foundMember = r.data; })
                 .catch(function () { $scope.foundMember = null; $scope.result = { success: false, message: "Member not found." }; })
                 .finally(function () { $scope.loading = false; });

@@ -6,7 +6,7 @@ angular.module("umbraco").controller("HiddenContentDashboardController", [
         // Umbraco 13 counterpart. The previous version had a "Node ID" number box for the
         // single case and a second box wanting "Node IDs (comma-separated)" for bulk —
         // two ways to type an identifier an editor cannot see. One picker covers both.
-        var api = "/umbraco/api/hiddencontent";
+        var api = "/umbraco/backoffice/api/hiddencontent";
 
         $scope.loading = true;
         $scope.busy = false;

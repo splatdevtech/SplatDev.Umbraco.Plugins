@@ -15,8 +15,8 @@ Umbraco redirect manager plugin — CRUD for URL redirects with a backoffice das
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 2.2.0           |
-| 17.x    | 10.0 | 2.2.0           |
+| 13.x    | 8.0  | 2.2.1           |
+| 17.x    | 10.0 | 2.2.1           |
 
 ## Installation
 
@@ -121,6 +121,10 @@ The `RegexRedirectComposer` + `PatternUrlRedirector` handle bulk redirects via r
 | `RedirectConfiguration` | Rate limiting and path configuration |
 
 ## Changelog
+
+### 2.2.1 — 2026-12-04
+
+On Umbraco 13 the redirect API was mapped at the site root — `/all`, `/create`, `/update`, `/{id}` — which took over any page at those addresses. It is now under `/umbraco/backoffice/api/redirectmanager/`.
 
 ### 2.2.0 — 2026-12-03
 

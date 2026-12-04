@@ -15,8 +15,8 @@ Google Analytics GA4 integration for Umbraco. The package registers the GA4 inte
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x | 8.0 | 2.3.0 |
-| 17.x | 10.0 | 2.3.0 |
+| 13.x | 8.0 | 2.3.1 |
+| 17.x | 10.0 | 2.3.1 |
 
 ## Installation
 
@@ -48,6 +48,10 @@ The service reads the following keys:
 - `GET /umbraco/api/analytics/GetPageViews?measurementId=...` (currently returns an empty collection; no GA Data API credentials are used)
 
 ## Changelog
+
+### 2.3.1 — 2026-12-04
+
+On Umbraco 13 the settings dashboard could not load or save anything. The API now also answers under `/umbraco/backoffice/api/` on Umbraco 13 and the dashboard calls it there; Umbraco 13 only reads the backoffice login on that path, so under `/umbraco/api/` these calls arrived anonymous and answered 401. Umbraco 17 is unchanged.
 
 ### 2.3.0 — 2026-12-03
 

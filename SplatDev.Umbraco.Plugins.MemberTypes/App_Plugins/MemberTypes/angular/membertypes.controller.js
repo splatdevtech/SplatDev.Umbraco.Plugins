@@ -8,7 +8,7 @@ angular.module("umbraco").controller("MemberTypesDashboardController", [
 
         $scope.load = function () {
             $scope.loading = true;
-            $http.get("/umbraco/api/membertypes/GetAll")
+            $http.get("/umbraco/backoffice/api/membertypes/GetAll")
                 .then(function (response) {
                     $scope.memberTypes = response.data || [];
                 })
@@ -22,7 +22,7 @@ angular.module("umbraco").controller("MemberTypesDashboardController", [
 
         $scope.selectType = function (type) {
             $scope.loading = true;
-            $http.get("/umbraco/api/membertypes/GetByAlias?alias=" + type.alias)
+            $http.get("/umbraco/backoffice/api/membertypes/GetByAlias?alias=" + type.alias)
                 .then(function (response) {
                     $scope.selectedType = response.data;
                 })

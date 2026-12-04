@@ -12,7 +12,7 @@ angular.module("umbraco").controller("TwoFactorDashboardController", [
         // The member is picked, not typed. The previous version asked for a numeric member
         // id, which is not shown anywhere in the backoffice — finding one meant querying
         // the database.
-        var api = "/umbraco/api/twofactor/admin";
+        var api = "/umbraco/backoffice/api/twofactor/admin";
 
         $scope.loading = false;
         $scope.member = null;

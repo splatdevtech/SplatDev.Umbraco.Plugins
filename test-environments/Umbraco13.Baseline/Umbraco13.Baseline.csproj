@@ -14,6 +14,8 @@
     <ProjectReference Include="../../SplatDev.Database.MSSQLAdmin/SplatDev.Database.MSSQLAdmin.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../SplatDev.GeoLocation/SplatDev.GeoLocation.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../SplatDev.Logger/SplatDev.Logger.csproj" PrivateAssets="none" />
+    <ProjectReference Include="../../SplatDev.Umbraco.Plugins.GoogleAnalytics/SplatDev.Umbraco.Plugins.GoogleAnalytics.csproj" PrivateAssets="none" />
+    <ProjectReference Include="../../SplatDev.Umbraco.Plugins.Lgpd/SplatDev.Umbraco.Plugins.Lgpd.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../SplatDev.Messaging/SplatDev.Messaging.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../SplatDev.Messaging.Mailgun/SplatDev.Messaging.Mailgun.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../SplatDev.Messaging.Newsletter/SplatDev.Messaging.Newsletter.csproj" PrivateAssets="none" />

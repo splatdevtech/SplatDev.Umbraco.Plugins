@@ -19,6 +19,13 @@ namespace SplatDev.Umbraco.Plugins.TwoFactor.Controllers;
 /// </remarks>
 [Authorize(Policy = AuthorizationPolicies.BackOfficeAccess)]
 [Route("umbraco/api/twofactor/admin/[action]")]
+#if !NET10_0_OR_GREATER
+// Umbraco 13 authenticates the backoffice cookie only on /umbraco/backoffice/ paths, so
+// its dashboard calls this route; under /umbraco/api/ the same call arrives anonymous and
+// BackOfficeAccess answers 401. The /umbraco/api/ route stays for Umbraco 17 and for the
+// [AllowAnonymous] front-end actions.
+[Route("umbraco/backoffice/api/twofactor/admin/[action]")]
+#endif
 public class TwoFactorBackofficeController : ControllerBase
 {
     private readonly ITwoFactorService _service;

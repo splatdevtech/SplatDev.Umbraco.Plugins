@@ -12,7 +12,7 @@ angular.module("umbraco").controller("FaqsDashboardController", [
 
         $scope.loadCategories = function () {
             $scope.loading = true;
-            $http.get("/umbraco/api/faqs/GetCategories?publishedOnly=false")
+            $http.get("/umbraco/backoffice/api/faqs/GetCategories?publishedOnly=false")
                 .then(function (response) {
                     $scope.categories = response.data || [];
                 })
@@ -26,7 +26,7 @@ angular.module("umbraco").controller("FaqsDashboardController", [
 
         $scope.loadItems = function () {
             $scope.loading = true;
-            $http.get("/umbraco/api/faqs/GetItems?publishedOnly=false")
+            $http.get("/umbraco/backoffice/api/faqs/GetItems?publishedOnly=false")
                 .then(function (response) {
                     $scope.items = response.data.items || [];
                     $scope.totalItems = response.data.total || 0;
@@ -44,7 +44,7 @@ angular.module("umbraco").controller("FaqsDashboardController", [
                 $scope.searchResults = [];
                 return;
             }
-            $http.get("/umbraco/api/faqs/Search?q=" + encodeURIComponent($scope.searchQuery) + "&publishedOnly=false")
+            $http.get("/umbraco/backoffice/api/faqs/Search?q=" + encodeURIComponent($scope.searchQuery) + "&publishedOnly=false")
                 .then(function (response) {
                     $scope.searchResults = response.data || [];
                     $scope.activeTab = "search";
@@ -52,7 +52,7 @@ angular.module("umbraco").controller("FaqsDashboardController", [
         };
 
         $scope.togglePublish = function (item) {
-            $http.post("/umbraco/api/faqs/PublishItem?id=" + item.id + "&publish=" + !item.isPublished)
+            $http.post("/umbraco/backoffice/api/faqs/PublishItem?id=" + item.id + "&publish=" + !item.isPublished)
                 .then(function () {
                     item.isPublished = !item.isPublished;
                 });
@@ -60,7 +60,7 @@ angular.module("umbraco").controller("FaqsDashboardController", [
 
         $scope.deleteItem = function (id) {
             if (!confirm("Delete this FAQ item?")) return;
-            $http.delete("/umbraco/api/faqs/DeleteItem?id=" + id)
+            $http.delete("/umbraco/backoffice/api/faqs/DeleteItem?id=" + id)
                 .then(function () {
                     $scope.items = $scope.items.filter(function (i) { return i.id !== id; });
                     $scope.totalItems--;
@@ -69,7 +69,7 @@ angular.module("umbraco").controller("FaqsDashboardController", [
 
         $scope.deleteCategory = function (categoryId) {
             if (!confirm("Delete this category and all its FAQ items?")) return;
-            $http.delete("/umbraco/api/faqs/DeleteCategory?categoryId=" + categoryId)
+            $http.delete("/umbraco/backoffice/api/faqs/DeleteCategory?categoryId=" + categoryId)
                 .then(function () {
                     $scope.categories = $scope.categories.filter(function (c) { return c.id !== categoryId; });
                     $scope.loadItems();

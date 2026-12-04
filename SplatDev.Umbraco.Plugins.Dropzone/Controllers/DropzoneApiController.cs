@@ -18,6 +18,13 @@ namespace SplatDev.Umbraco.Plugins.Dropzone.Controllers;
 /// </remarks>
 [Authorize(Policy = AuthorizationPolicies.BackOfficeAccess)]
 [Route("umbraco/api/dropzone/[action]")]
+#if !NET10_0_OR_GREATER
+// Umbraco 13 authenticates the backoffice cookie only on /umbraco/backoffice/ paths, so
+// its dashboard calls this route; under /umbraco/api/ the same call arrives anonymous and
+// BackOfficeAccess answers 401. The /umbraco/api/ route stays for Umbraco 17 and for any
+// anonymous front-end action.
+[Route("umbraco/backoffice/api/dropzone/[action]")]
+#endif
 public class DropzoneApiController : ControllerBase
 {
     private readonly IDropzoneService _service;

@@ -13,7 +13,7 @@ angular.module("umbraco").controller("ForumsDashboardController", [
 
         $scope.loadCategories = function () {
             $scope.loading = true;
-            $http.get("/umbraco/api/forums/GetCategories")
+            $http.get("/umbraco/backoffice/api/forums/GetCategories")
                 .then(function (response) {
                     $scope.categories = response.data || [];
                 })
@@ -35,7 +35,7 @@ angular.module("umbraco").controller("ForumsDashboardController", [
         $scope.loadThreads = function () {
             if (!$scope.selectedCategory) return;
             $scope.loading = true;
-            var url = "/umbraco/api/forums/GetThreads?categoryId=" + $scope.selectedCategory.id
+            var url = "/umbraco/backoffice/api/forums/GetThreads?categoryId=" + $scope.selectedCategory.id
                 + "&page=" + $scope.page + "&pageSize=" + $scope.pageSize;
             $http.get(url)
                 .then(function (response) {
@@ -51,14 +51,14 @@ angular.module("umbraco").controller("ForumsDashboardController", [
         };
 
         $scope.lockThread = function (thread) {
-            $http.post("/umbraco/api/forums/LockThread?threadId=" + thread.id + "&locked=" + !thread.isLocked)
+            $http.post("/umbraco/backoffice/api/forums/LockThread?threadId=" + thread.id + "&locked=" + !thread.isLocked)
                 .then(function () {
                     thread.isLocked = !thread.isLocked;
                 });
         };
 
         $scope.pinThread = function (thread) {
-            $http.post("/umbraco/api/forums/PinThread?threadId=" + thread.id + "&pinned=" + !thread.isPinned)
+            $http.post("/umbraco/backoffice/api/forums/PinThread?threadId=" + thread.id + "&pinned=" + !thread.isPinned)
                 .then(function () {
                     thread.isPinned = !thread.isPinned;
                 });
@@ -66,7 +66,7 @@ angular.module("umbraco").controller("ForumsDashboardController", [
 
         $scope.deleteThread = function (threadId) {
             if (!confirm("Delete this thread?")) return;
-            $http.delete("/umbraco/api/forums/DeleteThread?threadId=" + threadId)
+            $http.delete("/umbraco/backoffice/api/forums/DeleteThread?threadId=" + threadId)
                 .then(function () {
                     $scope.threads = $scope.threads.filter(function (t) { return t.id !== threadId; });
                     $scope.totalThreads--;

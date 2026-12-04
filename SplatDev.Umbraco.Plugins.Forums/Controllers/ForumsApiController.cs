@@ -12,6 +12,13 @@ namespace SplatDev.Umbraco.Plugins.Forums.Controllers;
 /// </remarks>
 [Authorize(Policy = AuthorizationPolicies.BackOfficeAccess)]
 [Route("umbraco/api/forums/[action]")]
+#if !NET10_0_OR_GREATER
+// Umbraco 13 authenticates the backoffice cookie only on /umbraco/backoffice/ paths, so
+// its dashboard calls this route; under /umbraco/api/ the same call arrives anonymous and
+// BackOfficeAccess answers 401. The /umbraco/api/ route stays for Umbraco 17 and for the
+// [AllowAnonymous] front-end actions.
+[Route("umbraco/backoffice/api/forums/[action]")]
+#endif
 public class ForumsApiController : ControllerBase
 {
     private readonly IForumsService _service;

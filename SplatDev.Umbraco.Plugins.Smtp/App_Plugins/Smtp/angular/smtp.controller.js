@@ -5,7 +5,7 @@ angular.module("umbraco").controller("SmtpDashboardController", [
         // The Umbraco 13 counterpart of the Lit dashboard. Both read the live
         // configuration and send a real test message; neither can write settings,
         // because they come from IConfiguration.
-        var api = "/umbraco/api/smtp";
+        var api = "/umbraco/backoffice/api/smtp";
 
         $scope.loading = true;
         $scope.sending = false;

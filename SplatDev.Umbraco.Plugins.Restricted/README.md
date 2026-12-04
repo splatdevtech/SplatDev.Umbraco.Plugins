@@ -17,8 +17,8 @@ Content restriction plugin for Umbraco — member-only content gates using Umbra
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 2.6.0           |
-| 17.x    | 10.0 | 2.6.0           |
+| 13.x    | 8.0  | 2.6.1           |
+| 17.x    | 10.0 | 2.6.1           |
 
 ## Installation
 
@@ -65,6 +65,10 @@ This plugin uses Umbraco's own public access infrastructure — no additional da
 - Redirect behavior (login vs error page) must be configured per-node
 
 ## Changelog
+
+### 2.6.1 — 2026-12-04
+
+The Umbraco 13 dashboard could not load or save anything. It called its API under `/umbraco/api/`, where Umbraco 13 does not read the backoffice login, so every request arrived anonymous and answered 401. The API now also answers under `/umbraco/backoffice/api/` on Umbraco 13, and the dashboard calls it there. Umbraco 17 is unchanged.
 
 ### 2.6.0 — 2026-12-03
 

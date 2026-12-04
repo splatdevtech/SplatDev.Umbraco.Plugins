@@ -11,6 +11,13 @@ namespace SplatDev.Umbraco.Plugins.MemberRegistration.Controllers;
 /// </remarks>
 [Authorize(Policy = AuthorizationPolicies.BackOfficeAccess)]
 [Route("umbraco/api/memberregistration/[action]")]
+#if !NET10_0_OR_GREATER
+// Umbraco 13 authenticates the backoffice cookie only on /umbraco/backoffice/ paths, so
+// its dashboard calls this route; under /umbraco/api/ the same call arrives anonymous and
+// BackOfficeAccess answers 401. The /umbraco/api/ route stays for Umbraco 17 and for any
+// anonymous front-end action.
+[Route("umbraco/backoffice/api/memberregistration/[action]")]
+#endif
 public class MemberRegistrationApiController : ControllerBase
 {
     private readonly IMemberRegistrationService _service;

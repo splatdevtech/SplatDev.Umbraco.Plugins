@@ -10,9 +10,15 @@ using SplatDev.Umbraco.Plugins.Mailer.Services;
 
 namespace SplatDev.Umbraco.Plugins.Mailer.Controllers
 {
+    // The action's "send-test" template is absolute without a class route, so it was mapped
+    // at the site root (/send-test) on both Umbraco versions, and the dashboard's
+    // /umbraco/backoffice/api/MailerApi/SendTestAsync matched nothing: the test send could
+    // never succeed.
 #if NET10_0_OR_GREATER
+    [Route("umbraco/api/mailer")]
     public class MailerApiController(MicrosoftGraphMailerService mailerService, ILogger<MailerApiController> logger) : ManagementApiControllerBase
 #else
+    [Route("umbraco/backoffice/api/MailerApi")]
     public class MailerApiController(MicrosoftGraphMailerService mailerService, ILogger<MailerApiController> logger) : UmbracoAuthorizedApiController
 #endif
     {
