@@ -158,7 +158,7 @@ Localized in English (`en`) and Spanish (`es`).
 
 The Library and Review views now show the PdfCurator library browser and review queue. They looked for components the bundle does not define and showed an error instead. The section now opens on the Dashboard rather than the last tab. The Reports view is removed: PdfCurator.Web has no reports component to show in it, so it could only show an error.
 
-The review queue's live scan progress now connects. It opened its event stream without the backoffice login, which a browser's EventSource cannot send, so the stream answered 401 and retried every five seconds; the queue only refreshed when reloaded. The batch list itself needs PdfCurator.Web with its batch-list fix (splatdevtech/pdf-curator#11).
+The review queue's live scan progress now connects. It opened its event stream without the backoffice login, which a browser's EventSource cannot send, so the stream answered 401 and retried every five seconds; the queue only refreshed when reloaded. The review queue's batch list now loads: it answered 500 on every load, a PdfCurator.Web bug fixed in 0.2.43, which this version now requires (up from 0.2.38).
 
 The README no longer lists Umbraco 13. This package is for Umbraco 17 only: it has no Umbraco 13 backoffice UI and is not supported on Umbraco 13. Nothing in the package itself changed.
 
