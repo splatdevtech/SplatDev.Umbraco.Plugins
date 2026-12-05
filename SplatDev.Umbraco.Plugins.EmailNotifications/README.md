@@ -1,6 +1,6 @@
 # EmailNotifications
 
-Email template engine, Mailgun mail provider, newsletter campaigns, and member notifications for Umbraco 13 (net8.0) and Umbraco 17 (net10.0).
+Email template engine, Mailgun mail provider, newsletter campaigns, and member notifications for Umbraco 17 (net10.0).
 
 
 <!-- screenshot:start -->
@@ -15,8 +15,7 @@ Email template engine, Mailgun mail provider, newsletter campaigns, and member n
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 1.4.0           |
-| 17.x    | 10.0 | 1.4.0           |
+| 17.x    | 10.0 | 1.4.1           |
 
 ## Installation
 
@@ -43,6 +42,10 @@ Add to `appsettings.json`:
 ```
 
 ## Changelog
+
+### 1.4.1 — 2026-12-04
+
+The README no longer lists Umbraco 13. This package is for Umbraco 17 only: it has no Umbraco 13 backoffice UI and is not supported on Umbraco 13. Nothing in the package itself changed.
 
 ### 1.4.0 — 2026-12-03
 

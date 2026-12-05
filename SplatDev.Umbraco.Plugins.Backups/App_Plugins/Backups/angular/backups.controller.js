@@ -2,7 +2,7 @@ angular.module("umbraco").controller("Backups.DashboardController", [
     "$scope", "$http", "notificationsService",
     function ($scope, $http, notificationsService) {
 
-        var api = "/umbraco/api/backups/";
+        var api = "/umbraco/backoffice/api/backups/";
 
         $scope.loading = true;
         $scope.backups = [];
@@ -50,7 +50,7 @@ angular.module("umbraco").controller("Backups.DashboardController", [
         }
 
         function loadProviders() {
-            $http.get(api + "providers").then(function (resp) {
+            $http.get(api + "GetCloudProviders").then(function (resp) {
                 $scope.providers = resp.data || [];
             }, function () {
                 // silently ignore — cloud providers are optional
@@ -115,7 +115,7 @@ angular.module("umbraco").controller("Backups.DashboardController", [
         $scope.testProvider = function (id) {
             if ($scope.testingId) return;
             $scope.testingId = id;
-            $http.post(api + "providers/test?providerId=" + encodeURIComponent(id)).then(function (resp) {
+            $http.post(api + "TestProvider?providerId=" + encodeURIComponent(id)).then(function (resp) {
                 if (resp.data.valid) {
                     notificationsService.success("Connection OK", "Provider \"" + id + "\" connected successfully.");
                 } else {

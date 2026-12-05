@@ -15,8 +15,7 @@ Umbraco OAuth social login plugin — member authentication via Google, Facebook
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 2.3.0           |
-| 17.x    | 10.0 | 2.3.0           |
+| 17.x    | 10.0 | 2.3.1           |
 
 ## Installation
 
@@ -85,6 +84,10 @@ Authentication happens via browser redirects — the OAuth flow is handled by AS
 - Member account linking (connecting multiple social accounts to one Umbraco member) is not supported
 
 ## Changelog
+
+### 2.3.1 — 2026-12-04
+
+The README no longer lists Umbraco 13. This package is for Umbraco 17 only: it has no Umbraco 13 backoffice UI and is not supported on Umbraco 13. Nothing in the package itself changed.
 
 ### 2.3.0 — 2026-12-03
 

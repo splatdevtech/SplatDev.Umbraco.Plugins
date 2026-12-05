@@ -7,7 +7,7 @@ angular.module("umbraco").controller("RestrictedDashboardController", [
         // hand. The previous version asked for the node id of the page, the node id of the
         // login page, the node id of the error page, and a comma-separated list of group
         // names — none of which an editor can see anywhere in the backoffice.
-        var api = "/umbraco/api/restricted";
+        var api = "/umbraco/backoffice/api/restricted";
 
         $scope.loading = true;
         $scope.saving = false;

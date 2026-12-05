@@ -24,6 +24,13 @@ namespace SplatDev.Umbraco.Plugins.Backups.Controllers;
 // shipped UI ever called them — the dashboard made no requests at all — so they were
 // never noticed. They now resolve at /umbraco/api/backups/<Action> like the rest.
 [Route("umbraco/api/backups/[action]")]
+#if !NET10_0_OR_GREATER
+// Umbraco 13 authenticates the backoffice cookie only on /umbraco/backoffice/ paths, so
+// its dashboard calls this route; under /umbraco/api/ the same call arrives anonymous and
+// BackOfficeAccess answers 401. The /umbraco/api/ route stays for Umbraco 17 and for any
+// anonymous front-end action.
+[Route("umbraco/backoffice/api/backups/[action]")]
+#endif
 public class BackupsApiController : ControllerBase
 {
     private readonly IBackupsService _service;

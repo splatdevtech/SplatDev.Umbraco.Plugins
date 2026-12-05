@@ -16,7 +16,7 @@ angular.module("umbraco").controller("CustomLoginDashboardController", [
 
         $scope.load = function () {
             $scope.loading = true;
-            $http.get("/umbraco/api/customlogin/GetSettings")
+            $http.get("/umbraco/backoffice/api/customlogin/GetSettings")
                 .then(function (response) {
                     $scope.settings = response.data || $scope.settings;
                 })
@@ -28,7 +28,7 @@ angular.module("umbraco").controller("CustomLoginDashboardController", [
         $scope.save = function () {
             $scope.saving = true;
             $scope.message = null;
-            $http.post("/umbraco/api/customlogin/SaveSettings", $scope.settings)
+            $http.post("/umbraco/backoffice/api/customlogin/SaveSettings", $scope.settings)
                 .then(function () {
                     $scope.message = { type: "success", text: "Settings saved successfully." };
                 })

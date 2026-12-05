@@ -1,6 +1,7 @@
 {
   "javascript": [
-    "/App_Plugins/DefaultValue/angular/defaultvalue.controller.js"
+    "/App_Plugins/DefaultValue/angular/defaultvalue.controller.js",
+    "/App_Plugins/DefaultValue/angular/defaultvalue.dashboard.controller.js"
   ],
   "css": [],
   "propertyEditors": [],
@@ -8,7 +9,7 @@
   "dashboards": [
     {
       "alias": "DefaultValue.Dashboard",
-      "view": "/App_Plugins/DefaultValue/angular/defaultvalue.html",
+      "view": "/App_Plugins/DefaultValue/angular/defaultvalue.dashboard.html",
       "sections": [
         "settings"
       ],

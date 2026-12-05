@@ -41,10 +41,10 @@ angular.module("umbraco").controller("AnalyticsDashboardController", [
             $http.get(api + "/summary?days=" + $scope.days)
                 .then(function (r) { $scope.summary = r.data; }, fail);
 
-            $http.get(api + "/by-entry-url?take=10")
+            $http.get(api + "/ByEntryUrl?take=10")
                 .then(function (r) { $scope.entry = r.data; }, fail);
 
-            $http.get(api + "/by-exit-url?take=10")
+            $http.get(api + "/ByExitUrl?take=10")
                 .then(function (r) { $scope.exit = r.data; }, fail);
 
             $http.get(api + "/visits?page=1&pageSize=20")

@@ -1,5 +1,8 @@
+using System.Data.Common;
 using System.Linq;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using SplatDev.Umbraco.Plugins.Getnet.Models;
 using Umbraco.Cms.Infrastructure.Migrations;
@@ -7,17 +10,20 @@ using Umbraco.Cms.Infrastructure.Migrations;
 namespace SplatDev.Umbraco.Plugins.Getnet.Migrations;
 
 /// <summary>
-/// Creates this plugin's tables inside Umbraco's database.
+/// Creates this plugin's tables in the database <see cref="GetnetDbContext"/> reads.
 /// </summary>
 /// <remarks>
-/// The DDL comes from EF's own model so it matches the entities and the active provider,
-/// rather than from a hand-written script that drifts from them. Umbraco's own
-/// Create.Table&lt;T&gt;() names a table after the entity while EF names it from [Table], and
-/// when those disagree the migration succeeds, records itself as done, and leaves the plugin
-/// querying something that does not exist.
+/// That is <em>not</em> Umbraco's database. The context is configured with its own SQLite
+/// file (<c>umbraco/Data/getnet.db</c>, or the <c>GetnetDb</c> connection string), and this
+/// migration used to run its DDL through <c>Execute.Sql</c> and check for the table with
+/// <c>TableExists</c> - both of which act on Umbraco's database. So the table was created
+/// where nothing queried it, the migration recorded itself as done, and every dashboard
+/// request answered 500 with "no such table: GetnetTransactions". Everything here now goes
+/// through the context's own connection.
 ///
-/// EnsureCreated is not usable here: it asks whether the *database* exists, and this context
-/// shares Umbraco's, which always does - so it would return false and create nothing.
+/// The DDL still comes from EF's own model so it matches the entities and the provider.
+/// EnsureCreated is avoided because it skips creation whenever the database already has
+/// any tables, which is the case when <c>GetnetDb</c> points at a shared database.
 /// </remarks>
 public class CreateGetnetTables : MigrationBase
 {
@@ -28,33 +34,56 @@ public class CreateGetnetTables : MigrationBase
 
     protected override void Migrate()
     {
-        using var scope = _serviceProvider.CreateScope();
-        var dbContext = scope.ServiceProvider.GetRequiredService<GetnetDbContext>();
+        var factory = _serviceProvider.GetRequiredService<IDbContextFactory<GetnetDbContext>>();
+        using var dbContext = factory.CreateDbContext();
+        var database = dbContext.Database;
 
-        // An existing site may already have these tables. Creating them again would throw on
-        // every boot, and Umbraco only records a migration once it succeeds, so the failure
-        // would repeat forever rather than settle.
-        var tables = dbContext.Model.GetEntityTypes()
-            .Select(entity => entity.GetTableName())
-            .Where(table => !string.IsNullOrWhiteSpace(table))
-            .Select(table => table!)
-            .Distinct()
-            .ToList();
+        var creator = database.GetService<IRelationalDatabaseCreator>();
+        if (!creator.Exists())
+        {
+            creator.Create();
+        }
 
-        if (tables.Count > 0 && tables.All(TableExists))
+        // Idempotent: a site that already has the table (or ran an earlier fixed build) must
+        // not fail here, because Umbraco would then retry - and fail - on every boot.
+        if (LedgerTableExists(dbContext))
         {
             return;
         }
 
-        var script = dbContext.Database.GenerateCreateScript();
+        var script = database.GenerateCreateScript();
         if (string.IsNullOrWhiteSpace(script))
         {
             return;
         }
 
-        foreach (var statement in SplitStatements(script))
+        var connection = database.GetDbConnection();
+        database.OpenConnection();
+        try
         {
-            Execute.Sql(statement).Do();
+            foreach (var statement in SplitStatements(script))
+            {
+                using var command = connection.CreateCommand();
+                command.CommandText = statement;
+                command.ExecuteNonQuery();
+            }
+        }
+        finally
+        {
+            database.CloseConnection();
+        }
+    }
+
+    private static bool LedgerTableExists(GetnetDbContext dbContext)
+    {
+        try
+        {
+            _ = dbContext.Transactions.Take(1).Any();
+            return true;
+        }
+        catch (DbException)
+        {
+            return false;
         }
     }
 

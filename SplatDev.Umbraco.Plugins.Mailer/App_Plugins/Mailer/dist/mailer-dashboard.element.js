@@ -1,8 +1,8 @@
-import { LitElement as x, html as c, css as T, state as h, customElement as $ } from "@umbraco-cms/backoffice/external/lit";
+import { LitElement as x, html as c, css as $, state as h, customElement as T } from "@umbraco-cms/backoffice/external/lit";
 import { UmbElementMixin as E } from "@umbraco-cms/backoffice/element-api";
 import { UMB_AUTH_CONTEXT as S } from "@umbraco-cms/backoffice/auth";
 import { UMB_NOTIFICATION_CONTEXT as z } from "@umbraco-cms/backoffice/notification";
-function A(e) {
+function M(e) {
   let t = null, a = null;
   const n = e.consumeContext.bind(e), r = new Promise((i) => {
     n(S, async (s) => {
@@ -23,22 +23,22 @@ function A(e) {
     t && !d.has("Authorization") && d.set("Authorization", `Bearer ${t}`);
     const l = await fetch(i, { ...s, credentials: "same-origin", headers: d });
     if (!l.ok) {
-      const v = l.status === 401 || l.status === 403, w = v ? "Not authorised" : "Could not load data", f = v ? `The backoffice token was ${t ? "sent but rejected" : "not available"} (${l.status}). Anything shown below may be empty because the request was refused, not because there is nothing to show.` : `The request failed with ${l.status}. Anything shown below may be incomplete.`;
-      console.error(`[SplatDev] ${l.status} from ${String(i)} — ${f}`), a == null || a.peek("danger", { data: { headline: w, message: f } });
+      const v = l.status === 401 || l.status === 403, w = v ? "Not authorised" : "Could not load data", g = v ? `The backoffice token was ${t ? "sent but rejected" : "not available"} (${l.status}). Anything shown below may be empty because the request was refused, not because there is nothing to show.` : `The request failed with ${l.status}. Anything shown below may be incomplete.`;
+      console.error(`[SplatDev] ${l.status} from ${String(i)} — ${g}`), a == null || a.peek("danger", { data: { headline: w, message: g } });
     }
     return l;
   };
 }
-var M = Object.defineProperty, k = Object.getOwnPropertyDescriptor, _ = (e) => {
+var A = Object.defineProperty, C = Object.getOwnPropertyDescriptor, _ = (e) => {
   throw TypeError(e);
 }, u = (e, t, a, n) => {
-  for (var r = n > 1 ? void 0 : n ? k(t, a) : t, i = e.length - 1, s; i >= 0; i--)
+  for (var r = n > 1 ? void 0 : n ? C(t, a) : t, i = e.length - 1, s; i >= 0; i--)
     (s = e[i]) && (r = (n ? s(t, a, r) : s(r)) || r);
-  return n && r && M(t, a, r), r;
-}, b = (e, t, a) => t.has(e) || _("Cannot " + a), C = (e, t, a) => (b(e, t, "read from private field"), a ? a.call(e) : t.get(e)), g = (e, t, a) => t.has(e) ? _("Cannot add the same private member more than once") : t instanceof WeakSet ? t.add(e) : t.set(e, a), O = (e, t, a) => (b(e, t, "access private method"), a), m, p, y;
+  return n && r && A(t, a, r), r;
+}, b = (e, t, a) => t.has(e) || _("Cannot " + a), k = (e, t, a) => (b(e, t, "read from private field"), a ? a.call(e) : t.get(e)), f = (e, t, a) => t.has(e) ? _("Cannot add the same private member more than once") : t instanceof WeakSet ? t.add(e) : t.set(e, a), O = (e, t, a) => (b(e, t, "access private method"), a), m, p, y;
 let o = class extends E(x) {
   constructor() {
-    super(...arguments), g(this, p), g(this, m, A(this)), this._email = "", this._sendState = "idle", this._message = "", this._loadError = null;
+    super(...arguments), f(this, p), f(this, m, M(this)), this._email = "", this._sendState = "idle", this._message = "", this._loadError = null;
   }
   _handleEmailInput(e) {
     const t = e.target;
@@ -51,7 +51,7 @@ let o = class extends E(x) {
     }
     this._sendState = "loading", this._message = "";
     try {
-      const e = await C(this, m).call(this, `/umbraco/backoffice/api/MailerApi/SendTestAsync?email=${encodeURIComponent(this._email)}`, {
+      const e = await k(this, m).call(this, `/umbraco/api/mailer/send-test?email=${encodeURIComponent(this._email)}`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
@@ -134,7 +134,7 @@ p = /* @__PURE__ */ new WeakSet();
 y = function(e) {
   return e.ok ? (this._loadError = null, !0) : (this._loadError = e.status === 401 || e.status === 403 ? "You are not authorised to do that. The request was refused, so anything shown below may be incomplete." : `The request did not succeed — the server returned ${e.status}${e.statusText ? ` ${e.statusText}` : ""}.`, !1);
 };
-o.styles = T`
+o.styles = $`
     :host {
       display: block;
       padding: var(--uui-size-layout-1);
@@ -230,7 +230,7 @@ u([
   h()
 ], o.prototype, "_loadError", 2);
 o = u([
-  $("mailer-dashboard")
+  T("mailer-dashboard")
 ], o);
 const G = o;
 export {

@@ -7,7 +7,7 @@ export class PdfcReviewWrapperElement extends PdfcSectionWrapper {
     return "Review Queue";
   }
   protected get componentTag() {
-    return "pdfc-review";
+    return "pdfc-review-queue";
   }
 }
 

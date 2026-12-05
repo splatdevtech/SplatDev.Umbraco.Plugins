@@ -15,8 +15,8 @@ Toast / snackbar notification system for Umbraco — manage configurable notific
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 2.5.0           |
-| 17.x    | 10.0 | 2.5.0           |
+| 13.x    | 8.0  | 2.5.1           |
+| 17.x    | 10.0 | 2.5.1           |
 
 ## Installation
 
@@ -74,6 +74,10 @@ Supported notification types: `info`, `success`, `warning`, `error`.
 - No built-in front-end rendering component; consumers must implement their own toast UI
 
 ## Changelog
+
+### 2.5.1 — 2026-12-04
+
+The Umbraco 13 dashboard could not load or save anything. It called its API under `/umbraco/api/`, where Umbraco 13 does not read the backoffice login, so every request arrived anonymous and answered 401. The API now also answers under `/umbraco/backoffice/api/` on Umbraco 13, and the dashboard calls it there. Umbraco 17 is unchanged.
 
 ### 2.5.0 — 2026-12-03
 

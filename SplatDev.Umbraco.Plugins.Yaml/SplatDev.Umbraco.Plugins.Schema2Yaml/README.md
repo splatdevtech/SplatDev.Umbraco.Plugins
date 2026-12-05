@@ -15,8 +15,7 @@ Export Umbraco document types to YAML format — reverse operation of Yaml2Schem
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 2.1.6           |
-| 17.x    | 10.0 | 2.1.6           |
+| 17.x    | 10.0 | 2.1.7           |
 
 ## Installation
 
@@ -63,6 +62,10 @@ Access the Schema2Yaml dashboard from the Umbraco Settings section. Select the e
 - No incremental/delta export; always exports the full schema
 
 ## Changelog
+
+### 2.1.7 — 2026-12-04
+
+The README no longer lists Umbraco 13. This package is for Umbraco 17 only: it has no Umbraco 13 backoffice UI and is not supported on Umbraco 13. Nothing in the package itself changed.
 
 ### 2.1.6 — 2026-12-03
 

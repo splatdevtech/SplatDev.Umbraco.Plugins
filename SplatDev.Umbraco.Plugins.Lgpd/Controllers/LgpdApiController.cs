@@ -18,6 +18,13 @@ namespace SplatDev.Umbraco.Plugins.Lgpd.Controllers;
 /// </remarks>
 [Authorize(Policy = AuthorizationPolicies.BackOfficeAccess)]
 [Route("umbraco/api/lgpd/[action]")]
+#if !NET10_0_OR_GREATER
+// Umbraco 13 authenticates the backoffice cookie only on /umbraco/backoffice/ paths, so
+// its dashboard calls this route; under /umbraco/api/ the same call arrives anonymous and
+// BackOfficeAccess answers 401. The /umbraco/api/ route stays for Umbraco 17 and for the
+// anonymous visitor actions, whose public addresses must not change.
+[Route("umbraco/backoffice/api/lgpd/[action]")]
+#endif
 public class LgpdApiController : ControllerBase
 {
     private readonly ILgpdService _service;

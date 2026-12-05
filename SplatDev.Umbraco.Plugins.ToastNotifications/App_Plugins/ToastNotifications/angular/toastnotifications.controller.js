@@ -4,7 +4,7 @@ angular.module("umbraco").controller("ToastNotificationsDashboardController", [
     function ($scope, $http) {
         // Umbraco 13 counterpart of the Lit dashboard. The previous v13 view was static
         // HTML with no controller at all — it described the plugin rather than operating it.
-        var api = "/umbraco/api/toastnotifications";
+        var api = "/umbraco/backoffice/api/toastnotifications";
 
         var EMPTY = {
             title: "", body: "", type: "info",

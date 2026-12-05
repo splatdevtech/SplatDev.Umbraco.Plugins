@@ -6,7 +6,7 @@ angular.module("umbraco").controller("DictionaryManagerDashboardController", [
         // shared placeholder: a save() that ran a setTimeout, wrote nothing, and then
         // reported "Settings saved successfully" — it carried a
         // "TODO: implement save via API" comment above the line that lies to the user.
-        var api = "/umbraco/api/dictionarymanager/";
+        var api = "/umbraco/backoffice/api/dictionarymanager/";
 
         $scope.loading = true;
         $scope.busy = null;

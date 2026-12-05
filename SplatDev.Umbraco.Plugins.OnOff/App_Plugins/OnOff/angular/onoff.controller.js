@@ -10,7 +10,7 @@ angular.module("umbraco").controller("OnOffDashboardController", [
 
         $scope.loadFeatures = function () {
             $scope.loading = true;
-            $http.get("/umbraco/api/onoff/GetAll")
+            $http.get("/umbraco/backoffice/api/onoff/GetAll")
                 .then(function (response) {
                     $scope.features = response.data || [];
                 })
@@ -47,7 +47,7 @@ angular.module("umbraco").controller("OnOffDashboardController", [
         $scope.saveFeature = function () {
             if (!$scope.editingFeature) return;
             $scope.saving = true;
-            $http.post("/umbraco/api/onoff/UpsertFeature", $scope.editingFeature)
+            $http.post("/umbraco/backoffice/api/onoff/UpsertFeature", $scope.editingFeature)
                 .then(function () {
                     $scope.showForm = false;
                     $scope.editingFeature = null;
@@ -63,8 +63,8 @@ angular.module("umbraco").controller("OnOffDashboardController", [
 
         $scope.toggleFeature = function (feature) {
             var url = feature.isEnabled
-                ? "/umbraco/api/onoff/Disable?alias=" + encodeURIComponent(feature.alias)
-                : "/umbraco/api/onoff/Enable?alias=" + encodeURIComponent(feature.alias);
+                ? "/umbraco/backoffice/api/onoff/Disable?alias=" + encodeURIComponent(feature.alias)
+                : "/umbraco/backoffice/api/onoff/Enable?alias=" + encodeURIComponent(feature.alias);
             $http.post(url)
                 .then(function () {
                     $scope.loadFeatures();
@@ -73,7 +73,7 @@ angular.module("umbraco").controller("OnOffDashboardController", [
 
         $scope.deleteFeature = function (feature) {
             if (!confirm("Delete feature '" + feature.name + "'?")) return;
-            $http.delete("/umbraco/api/onoff/Delete?id=" + feature.id)
+            $http.delete("/umbraco/backoffice/api/onoff/Delete?id=" + feature.id)
                 .then(function () {
                     $scope.loadFeatures();
                 });

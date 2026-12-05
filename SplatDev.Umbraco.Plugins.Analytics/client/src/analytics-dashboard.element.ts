@@ -162,9 +162,9 @@ export class AnalyticsDashboardElement extends UmbElementMixin(LitElement) {
 
     const [summary, entry, exit, countries, visits] = await Promise.all([
       this.#get<Summary>(`/summary?days=${this._days}`),
-      this.#get<VisitFilter[]>("/by-entry-url?take=10"),
-      this.#get<VisitFilter[]>("/by-exit-url?take=10"),
-      this.#get<VisitFilter[]>("/results-by?filter=country&take=10"),
+      this.#get<VisitFilter[]>("/ByEntryUrl?take=10"),
+      this.#get<VisitFilter[]>("/ByExitUrl?take=10"),
+      this.#get<VisitFilter[]>("/ResultsBy?filter=country&take=10"),
       this.#get<Paged<Visit>>("/visits?page=1&pageSize=20"),
     ]);
 

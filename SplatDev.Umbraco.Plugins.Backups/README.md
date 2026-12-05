@@ -16,8 +16,8 @@ A comprehensive backup plugin for Umbraco that lets you create, schedule, and re
 
 | Umbraco Version | .NET Target | Package Version |
 |---|---|---|
-| Umbraco 13.x | net8.0 | 3.4.0 |
-| Umbraco 17.x | net10.0 | 3.4.0 |
+| Umbraco 13.x | net8.0 | 3.4.1 |
+| Umbraco 17.x | net10.0 | 3.4.1 |
 
 ## Features
 
@@ -171,6 +171,10 @@ MIT — see [LICENSE](https://github.com/SplatDev-Ltda/SplatDev.Umbraco.Plugins/
 Issues and PRs welcome at [github.com/SplatDev-Ltda/SplatDev.Umbraco.Plugins](https://github.com/SplatDev-Ltda/SplatDev.Umbraco.Plugins).
 
 ## Changelog
+
+### 3.4.1 — 2026-12-04
+
+The Umbraco 13 dashboard could not load or save anything. It called its API under `/umbraco/api/`, where Umbraco 13 does not read the backoffice login, so every request arrived anonymous and answered 401. The API now also answers under `/umbraco/backoffice/api/` on Umbraco 13, and the dashboard calls it there. Umbraco 17 is unchanged. The dashboard also asked for cloud providers and provider tests under action names the API does not have; it now uses `GetCloudProviders` and `TestProvider`.
 
 ### 3.4.0 — 2026-12-03
 

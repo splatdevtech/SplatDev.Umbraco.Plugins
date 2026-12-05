@@ -20,7 +20,7 @@ angular.module("umbraco").controller("CopyValueDashboardController", [
 
         $scope.loadMappings = function () {
             $scope.loading = true;
-            $http.get("/umbraco/api/copyvalue/GetMappings")
+            $http.get("/umbraco/backoffice/api/copyvalue/GetMappings")
                 .then(function (response) {
                     $scope.mappings = response.data || [];
                 })
@@ -55,7 +55,7 @@ angular.module("umbraco").controller("CopyValueDashboardController", [
         $scope.saveMapping = function () {
             if (!$scope.editingMapping) return;
             $scope.saving = true;
-            $http.post("/umbraco/api/copyvalue/SaveMapping", $scope.editingMapping)
+            $http.post("/umbraco/backoffice/api/copyvalue/SaveMapping", $scope.editingMapping)
                 .then(function () {
                     $scope.showForm = false;
                     $scope.editingMapping = null;
@@ -71,7 +71,7 @@ angular.module("umbraco").controller("CopyValueDashboardController", [
 
         $scope.deleteMapping = function (mapping) {
             if (!confirm("Delete mapping '" + mapping.name + "'?")) return;
-            $http.delete("/umbraco/api/copyvalue/DeleteMapping?id=" + mapping.id)
+            $http.delete("/umbraco/backoffice/api/copyvalue/DeleteMapping?id=" + mapping.id)
                 .then(function () {
                     $scope.loadMappings();
                 });
@@ -98,7 +98,7 @@ angular.module("umbraco").controller("CopyValueDashboardController", [
                 mappings: mappings,
                 publish: $scope.copyOp.publish
             };
-            $http.post("/umbraco/api/copyvalue/CopyProperties", payload)
+            $http.post("/umbraco/backoffice/api/copyvalue/CopyProperties", payload)
                 .then(function (response) {
                     $scope.copyOp.result = { success: true, message: response.data.message };
                 })

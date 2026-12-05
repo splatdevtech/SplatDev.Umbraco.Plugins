@@ -122,7 +122,7 @@ export class MailerDashboardElement extends UmbElementMixin(LitElement) {
 
     try {
       const response = await this.#fetch(
-        `/umbraco/backoffice/api/MailerApi/SendTestAsync?email=${encodeURIComponent(this._email)}`,
+        `/umbraco/api/mailer/send-test?email=${encodeURIComponent(this._email)}`,
         {
           method: "POST",
           headers: {
