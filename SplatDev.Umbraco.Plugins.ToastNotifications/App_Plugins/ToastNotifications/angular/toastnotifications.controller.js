@@ -63,8 +63,10 @@ angular.module("umbraco").controller("ToastNotificationsDashboardController", [
                 : $http.post(api + "/Create", $scope.draft);
 
             req.then(function () {
-                $scope.msg = { ok: true, text: editing ? "Toast updated." : "Toast created." };
+                // Reset the form first: cancel() clears the message, so setting it before
+                // the reset meant "Toast created." was wiped at once and never appeared.
                 $scope.cancel();
+                $scope.msg = { ok: true, text: editing ? "Toast updated." : "Toast created." };
                 $scope.load();
             }, function () {
                 $scope.msg = { ok: false, text: "Could not save the toast." };
@@ -76,8 +78,8 @@ angular.module("umbraco").controller("ToastNotificationsDashboardController", [
             $scope.busy = true;
             $http.delete(api + "/Delete?id=" + t.id)
                 .then(function () {
-                    $scope.msg = { ok: true, text: '"' + t.title + '" deleted.' };
                     if ($scope.editingId === t.id) $scope.cancel();
+                    $scope.msg = { ok: true, text: '"' + t.title + '" deleted.' };
                     $scope.load();
                 }, function () {
                     $scope.msg = { ok: false, text: "Could not delete." };

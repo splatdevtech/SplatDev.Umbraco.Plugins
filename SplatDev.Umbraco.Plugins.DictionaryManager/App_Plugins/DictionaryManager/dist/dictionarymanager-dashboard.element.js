@@ -1,50 +1,50 @@
-import { LitElement as D, nothing as w, html as m, css as I, state as d, customElement as P } from "@umbraco-cms/backoffice/external/lit";
-import { UmbElementMixin as j } from "@umbraco-cms/backoffice/element-api";
-import { UMB_AUTH_CONTEXT as L } from "@umbraco-cms/backoffice/auth";
-import { UMB_NOTIFICATION_CONTEXT as U } from "@umbraco-cms/backoffice/notification";
-function J(e) {
-  let t = null, s = null;
-  const a = e.consumeContext.bind(e), r = new Promise((i) => {
-    a(L, async (l) => {
+import { LitElement as I, nothing as w, html as m, css as P, state as d, customElement as j } from "@umbraco-cms/backoffice/external/lit";
+import { UmbElementMixin as L } from "@umbraco-cms/backoffice/element-api";
+import { UMB_AUTH_CONTEXT as U } from "@umbraco-cms/backoffice/auth";
+import { UMB_NOTIFICATION_CONTEXT as J } from "@umbraco-cms/backoffice/notification";
+function K(e) {
+  let t = null, a = null;
+  const s = e.consumeContext.bind(e), n = new Promise((o) => {
+    s(U, async (l) => {
       var p;
       try {
         t = await ((p = l == null ? void 0 : l.getLatestToken) == null ? void 0 : p.call(l)) ?? null;
       } catch {
         t = null;
       }
-      i();
-    }), setTimeout(i, 3e3);
+      o();
+    }), setTimeout(o, 3e3);
   });
-  return a(U, (i) => {
-    s = i;
-  }), async (i, l = {}) => {
-    await r;
+  return s(J, (o) => {
+    a = o;
+  }), async (o, l = {}) => {
+    await n;
     const p = new Headers(l.headers);
     t && !p.has("Authorization") && p.set("Authorization", `Bearer ${t}`);
-    const u = await fetch(i, { ...l, credentials: "same-origin", headers: p });
+    const u = await fetch(o, { ...l, credentials: "same-origin", headers: p });
     if (!u.ok) {
-      const g = u.status === 401 || u.status === 403, N = g ? "Not authorised" : "Could not load data", v = g ? `The backoffice token was ${t ? "sent but rejected" : "not available"} (${u.status}). Anything shown below may be empty because the request was refused, not because there is nothing to show.` : `The request failed with ${u.status}. Anything shown below may be incomplete.`;
-      console.error(`[SplatDev] ${u.status} from ${String(i)} — ${v}`), s == null || s.peek("danger", { data: { headline: N, message: v } });
+      const f = u.status === 401 || u.status === 403, D = f ? "Not authorised" : "Could not load data", v = f ? `The backoffice token was ${t ? "sent but rejected" : "not available"} (${u.status}). Anything shown below may be empty because the request was refused, not because there is nothing to show.` : `The request failed with ${u.status}. Anything shown below may be incomplete.`;
+      console.error(`[SplatDev] ${u.status} from ${String(o)} — ${v}`), a == null || a.peek("danger", { data: { headline: D, message: v } });
     }
     return u;
   };
 }
-var K = Object.defineProperty, z = Object.getOwnPropertyDescriptor, x = (e) => {
+var z = Object.defineProperty, M = Object.getOwnPropertyDescriptor, x = (e) => {
   throw TypeError(e);
-}, c = (e, t, s, a) => {
-  for (var r = a > 1 ? void 0 : a ? z(t, s) : t, i = e.length - 1, l; i >= 0; i--)
-    (l = e[i]) && (r = (a ? l(t, s, r) : l(r)) || r);
-  return a && r && K(t, s, r), r;
-}, k = (e, t, s) => t.has(e) || x("Cannot " + s), f = (e, t, s) => (k(e, t, "read from private field"), s ? s.call(e) : t.get(e)), $ = (e, t, s) => t.has(e) ? x("Cannot add the same private member more than once") : t instanceof WeakSet ? t.add(e) : t.set(e, s), n = (e, t, s) => (k(e, t, "access private method"), s), y, o, _, b, T, O, E, C, S, A;
-let h = class extends j(D) {
+}, c = (e, t, a, s) => {
+  for (var n = s > 1 ? void 0 : s ? M(t, a) : t, o = e.length - 1, l; o >= 0; o--)
+    (l = e[o]) && (n = (s ? l(t, a, n) : l(n)) || n);
+  return s && n && z(t, a, n), n;
+}, k = (e, t, a) => t.has(e) || x("Cannot " + a), g = (e, t, a) => (k(e, t, "read from private field"), a ? a.call(e) : t.get(e)), $ = (e, t, a) => t.has(e) ? x("Cannot add the same private member more than once") : t instanceof WeakSet ? t.add(e) : t.set(e, a), r = (e, t, a) => (k(e, t, "access private method"), a), y, i, _, T, b, O, E, C, S, A, N;
+let h = class extends L(I) {
   constructor() {
-    super(...arguments), $(this, o), this._items = [], this._languages = [], this._loading = !0, this._busy = "", this._filter = "", this._loadError = null, this._message = null, this._newKey = "", this._newParent = "", this._newTranslations = {}, this._overrideOnImport = !1, $(this, y, J(this)), this._api = "/umbraco/api/dictionarymanager";
+    super(...arguments), $(this, i), this._items = [], this._languages = [], this._loading = !0, this._busy = "", this._filter = "", this._loadError = null, this._message = null, this._newKey = "", this._newParent = "", this._newTranslations = {}, this._overrideOnImport = !1, $(this, y, K(this)), this._api = "/umbraco/api/dictionarymanager";
   }
   connectedCallback() {
-    super.connectedCallback(), n(this, o, b).call(this);
+    super.connectedCallback(), r(this, i, b).call(this);
   }
   render() {
-    const e = n(this, o, A).call(this);
+    const e = r(this, i, N).call(this);
     return m`
       <h1>Dictionary</h1>
       <p class="description">
@@ -67,18 +67,18 @@ let h = class extends j(D) {
             look="secondary"
             label="Export JSON"
             ?disabled=${this._busy === "export"}
-            @click=${n(this, o, C)}
+            @click=${r(this, i, S)}
             >${this._busy === "export" ? "Exporting…" : "Export JSON"}</uui-button
           >
           <input id="importFile" type="file" accept="application/json,.json" style="display:none"
-            @change=${n(this, o, S)} />
+            @change=${r(this, i, A)} />
           <uui-button
             look="secondary"
             label="Import JSON"
             ?disabled=${this._busy === "import"}
             @click=${() => {
-      var t, s;
-      return (s = (t = this.shadowRoot) == null ? void 0 : t.querySelector("#importFile")) == null ? void 0 : s.click();
+      var t, a;
+      return (a = (t = this.shadowRoot) == null ? void 0 : t.querySelector("#importFile")) == null ? void 0 : a.click();
     }}
             >${this._busy === "import" ? "Importing…" : "Import JSON"}</uui-button
           >
@@ -110,14 +110,14 @@ let h = class extends j(D) {
                               <span class=${t.parentKey ? "child" : ""}>${t.key}</span>
                             </td>
                             ${this._languages.map(
-        (s) => {
-          var a;
+        (a) => {
+          var s;
           return m`
                                 <td>
                                   <uui-input
-                                    .value=${((a = t.translations) == null ? void 0 : a[s]) ?? ""}
-                                    ?disabled=${this._busy === `save:${t.key}:${s}`}
-                                    @blur=${(r) => n(this, o, T).call(this, t, s, r.target.value)}
+                                    .value=${((s = t.translations) == null ? void 0 : s[a]) ?? ""}
+                                    ?disabled=${this._busy === `save:${t.key}:${a}`}
+                                    @blur=${(n) => r(this, i, O).call(this, t, a, n.target.value)}
                                   ></uui-input>
                                 </td>
                               `;
@@ -130,7 +130,7 @@ let h = class extends j(D) {
                                 color="danger"
                                 label="Delete ${t.key}"
                                 ?disabled=${this._busy === `delete:${t.key}`}
-                                @click=${() => n(this, o, E).call(this, t.key)}
+                                @click=${() => r(this, i, C).call(this, t.key)}
                                 >Delete</uui-button
                               >
                             </td>
@@ -167,9 +167,9 @@ let h = class extends j(D) {
                 <span class="field-label">${t}</span>
                 <uui-input
                   .value=${this._newTranslations[t] ?? ""}
-                  @input=${(s) => this._newTranslations = {
+                  @input=${(a) => this._newTranslations = {
         ...this._newTranslations,
-        [t]: s.target.value
+        [t]: a.target.value
       }}
                 ></uui-input>
               </div>
@@ -186,7 +186,7 @@ let h = class extends j(D) {
             color="positive"
             label="Add item"
             ?disabled=${this._busy === "create"}
-            @click=${n(this, o, O)}
+            @click=${r(this, i, E)}
             >${this._busy === "create" ? "Adding…" : "Add item"}</uui-button
           >
         </div>
@@ -195,19 +195,27 @@ let h = class extends j(D) {
   }
 };
 y = /* @__PURE__ */ new WeakMap();
-o = /* @__PURE__ */ new WeakSet();
+i = /* @__PURE__ */ new WeakSet();
 _ = function(e) {
   return e.ok ? (this._loadError = null, !0) : (this._loadError = e.status === 401 || e.status === 403 ? "You are not authorised to manage dictionary items. The request was refused, so anything shown below may be incomplete." : `The request did not succeed — the server returned ${e.status}${e.statusText ? ` ${e.statusText}` : ""}.`, !1);
+};
+T = async function() {
+  try {
+    const e = await g(this, y).call(this, "/umbraco/management/api/v1/language?skip=0&take=100");
+    return e.ok ? ((await e.json()).items ?? []).map((a) => a.isoCode ?? "").filter(Boolean) : [];
+  } catch {
+    return [];
+  }
 };
 b = async function() {
   this._loading = !0;
   try {
-    const e = await f(this, y).call(this, `${this._api}/GetAll`);
-    if (n(this, o, _).call(this, e)) {
+    const e = await g(this, y).call(this, `${this._api}/GetAll`);
+    if (r(this, i, _).call(this, e)) {
       this._items = await e.json();
-      const t = /* @__PURE__ */ new Set();
-      for (const s of this._items)
-        for (const a of Object.keys(s.translations ?? {})) t.add(a);
+      const t = new Set(await r(this, i, T).call(this));
+      for (const a of this._items)
+        for (const s of Object.keys(a.translations ?? {})) t.add(s);
       this._languages = [...t].sort();
     }
   } catch {
@@ -216,20 +224,20 @@ b = async function() {
     this._loading = !1;
   }
 };
-T = async function(e, t, s) {
-  var a;
-  if ((((a = e.translations) == null ? void 0 : a[t]) ?? "") !== s) {
+O = async function(e, t, a) {
+  var s;
+  if ((((s = e.translations) == null ? void 0 : s[t]) ?? "") !== a) {
     this._busy = `save:${e.key}:${t}`;
     try {
-      const r = {
+      const n = {
         ...e,
-        translations: { ...e.translations, [t]: s }
-      }, i = await f(this, y).call(this, `${this._api}/Update`, {
+        translations: { ...e.translations, [t]: a }
+      }, o = await g(this, y).call(this, `${this._api}/Update`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(r)
+        body: JSON.stringify(n)
       });
-      n(this, o, _).call(this, i) && (e.translations = r.translations, this._message = { ok: !0, text: `Saved ${e.key} (${t}).` });
+      r(this, i, _).call(this, o) && (e.translations = n.translations, this._message = { ok: !0, text: `Saved ${e.key} (${t}).` });
     } catch {
       this._message = { ok: !1, text: `Could not save ${e.key}.` };
     } finally {
@@ -237,7 +245,7 @@ T = async function(e, t, s) {
     }
   }
 };
-O = async function() {
+E = async function() {
   const e = this._newKey.trim();
   if (!e) {
     this._message = { ok: !1, text: "Give the item a key." };
@@ -245,7 +253,7 @@ O = async function() {
   }
   this._busy = "create";
   try {
-    const t = await f(this, y).call(this, `${this._api}/Create`, {
+    const t = await g(this, y).call(this, `${this._api}/Create`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -256,68 +264,68 @@ O = async function() {
         translations: this._newTranslations
       })
     });
-    n(this, o, _).call(this, t) && (this._message = { ok: !0, text: `Created ${e}.` }, this._newKey = "", this._newParent = "", this._newTranslations = {}, await n(this, o, b).call(this));
+    r(this, i, _).call(this, t) && (this._message = { ok: !0, text: `Created ${e}.` }, this._newKey = "", this._newParent = "", this._newTranslations = {}, await r(this, i, b).call(this));
   } catch {
     this._message = { ok: !1, text: "Could not create that item." };
   } finally {
     this._busy = "";
   }
 };
-E = async function(e) {
+C = async function(e) {
   this._busy = `delete:${e}`;
   try {
-    const t = await f(this, y).call(this, `${this._api}/Delete?key=${encodeURIComponent(e)}`, {
+    const t = await g(this, y).call(this, `${this._api}/Delete?key=${encodeURIComponent(e)}`, {
       method: "DELETE"
     });
-    n(this, o, _).call(this, t) && (this._message = { ok: !0, text: `Deleted ${e}.` }, await n(this, o, b).call(this));
+    r(this, i, _).call(this, t) && (this._message = { ok: !0, text: `Deleted ${e}.` }, await r(this, i, b).call(this));
   } catch {
     this._message = { ok: !1, text: `Could not delete ${e}.` };
   } finally {
     this._busy = "";
   }
 };
-C = async function() {
+S = async function() {
   this._busy = "export";
   try {
-    const e = await f(this, y).call(this, `${this._api}/Export`);
-    if (!n(this, o, _).call(this, e)) return;
-    const t = await e.blob(), s = URL.createObjectURL(t), a = document.createElement("a");
-    a.href = s, a.download = "dictionary-export.json", a.click(), URL.revokeObjectURL(s), this._message = { ok: !0, text: `Exported ${this._items.length} item(s).` };
+    const e = await g(this, y).call(this, `${this._api}/Export`);
+    if (!r(this, i, _).call(this, e)) return;
+    const t = await e.blob(), a = URL.createObjectURL(t), s = document.createElement("a");
+    s.href = a, s.download = "dictionary-export.json", s.click(), URL.revokeObjectURL(a), this._message = { ok: !0, text: `Exported ${this._items.length} item(s).` };
   } catch {
     this._message = { ok: !1, text: "Could not export." };
   } finally {
     this._busy = "";
   }
 };
-S = async function(e) {
-  var a;
-  const t = e.target, s = (a = t.files) == null ? void 0 : a[0];
-  if (t.value = "", !!s) {
+A = async function(e) {
+  var s;
+  const t = e.target, a = (s = t.files) == null ? void 0 : s[0];
+  if (t.value = "", !!a) {
     this._busy = "import";
     try {
-      const r = await s.text();
-      let i;
+      const n = await a.text();
+      let o;
       try {
-        i = JSON.parse(r);
+        o = JSON.parse(n);
       } catch {
-        this._message = { ok: !1, text: `${s.name} is not valid JSON.` };
+        this._message = { ok: !1, text: `${a.name} is not valid JSON.` };
         return;
       }
-      if (!Array.isArray(i) || i.length === 0) {
-        this._message = { ok: !1, text: `${s.name} contains no dictionary items.` };
+      if (!Array.isArray(o) || o.length === 0) {
+        this._message = { ok: !1, text: `${a.name} contains no dictionary items.` };
         return;
       }
-      const l = await f(this, y).call(this, `${this._api}/Import?overrideExisting=${this._overrideOnImport}`, {
+      const l = await g(this, y).call(this, `${this._api}/Import?overrideExisting=${this._overrideOnImport}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(i)
+        body: JSON.stringify(o)
       });
-      if (!n(this, o, _).call(this, l)) return;
-      const p = await l.json(), u = p.filter((g) => !g.success);
+      if (!r(this, i, _).call(this, l)) return;
+      const p = await l.json(), u = p.filter((f) => !f.success);
       this._message = {
         ok: u.length === 0,
-        text: `Imported ${p.length - u.length} of ${p.length} item(s).` + (u.length ? ` Skipped: ${u.map((g) => g.key).join(", ")}.` : "")
-      }, await n(this, o, b).call(this);
+        text: `Imported ${p.length - u.length} of ${p.length} item(s).` + (u.length ? ` Skipped: ${u.map((f) => f.key).join(", ")}.` : "")
+      }, await r(this, i, b).call(this);
     } catch {
       this._message = { ok: !1, text: "Could not import that file." };
     } finally {
@@ -325,13 +333,13 @@ S = async function(e) {
     }
   }
 };
-A = function() {
+N = function() {
   const e = this._filter.trim().toLowerCase();
   return e ? this._items.filter(
-    (t) => t.key.toLowerCase().includes(e) || Object.values(t.translations ?? {}).some((s) => s.toLowerCase().includes(e))
+    (t) => t.key.toLowerCase().includes(e) || Object.values(t.translations ?? {}).some((a) => a.toLowerCase().includes(e))
   ) : this._items;
 };
-h.styles = I`
+h.styles = P`
     :host { display: block; padding: var(--uui-size-layout-1, 24px); }
     h1 { font-size: 1.5rem; font-weight: 600; margin: 0 0 6px; }
     .description { color: var(--uui-color-text-alt, #6b7280); margin: 0 0 22px; max-width: 64ch; }
@@ -407,10 +415,10 @@ c([
   d()
 ], h.prototype, "_overrideOnImport", 2);
 h = c([
-  P("dictionarymanager-dashboard")
+  j("dictionarymanager-dashboard")
 ], h);
-const B = h;
+const G = h;
 export {
   h as DictionaryManagerDashboardElement,
-  B as default
+  G as default
 };

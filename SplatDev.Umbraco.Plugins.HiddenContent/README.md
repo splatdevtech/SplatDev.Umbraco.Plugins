@@ -47,6 +47,12 @@ HideNodeAsync sets `umbracoNaviHide = "1"` and publishes. ShowNodeAsync sets it 
 
 ## Changelog
 
+### 2.6.2 — 2026-12-06
+
+On Umbraco 17, hiding or showing a published page now actually takes effect. The change was never saved: the page was republished without saving first, which Umbraco 17 does not do for you, so the dashboard reported success while the page stayed exactly as it was.
+
+Hiding a page whose page type has no `umbracoNaviHide` property now explains that the property is missing and how to add it. It used to fail with a server error, on Umbraco 13 and 17.
+
 ### 2.6.1 — 2026-12-04
 
 The Umbraco 13 dashboard could not load or save anything. It called its API under `/umbraco/api/`, where Umbraco 13 does not read the backoffice login, so every request arrived anonymous and answered 401. The API now also answers under `/umbraco/backoffice/api/` on Umbraco 13, and the dashboard calls it there. Umbraco 17 is unchanged.

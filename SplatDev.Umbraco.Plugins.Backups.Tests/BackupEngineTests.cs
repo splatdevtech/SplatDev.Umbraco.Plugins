@@ -56,6 +56,52 @@ public class BackupEngineTests : IDisposable
     // ── CreateFullBackupAsync ─────────────────────────────────────────────────
 
     [Fact]
+    public async Task CreateFullBackupAsync_UsesTheRequestedName()
+    {
+        var engine = CreateEngine();
+
+        var result = await engine.CreateFullBackupAsync(new BackupOptions { Name = "before-upgrade", Compress = false });
+
+        Assert.Equal("before-upgrade", result.Name);
+        Assert.Equal("before-upgrade.json", Path.GetFileName(result.LocalPath));
+    }
+
+    [Fact]
+    public async Task CreateFullBackupAsync_MakesTheRequestedNameSafeForAFileName()
+    {
+        var engine = CreateEngine();
+
+        var result = await engine.CreateFullBackupAsync(new BackupOptions { Name = " ../site backup: v2 ", Compress = false });
+
+        Assert.Equal("site-backup--v2", result.Name);
+        Assert.Equal(_backupDir, Path.GetDirectoryName(result.LocalPath));
+    }
+
+    [Fact]
+    public async Task CreateFullBackupAsync_NeverReplacesABackupWithTheSameName()
+    {
+        var engine = CreateEngine();
+
+        var first = await engine.CreateFullBackupAsync(new BackupOptions { Name = "nightly", Compress = false });
+        var second = await engine.CreateFullBackupAsync(new BackupOptions { Name = "nightly", Compress = false });
+
+        Assert.Equal("nightly", first.Name);
+        Assert.Equal($"nightly-{second.Id}", second.Name);
+        Assert.True(File.Exists(first.LocalPath));
+    }
+
+    [Fact]
+    public async Task CreateFullBackupAsync_GeneratesANameWhenNoneIsGiven()
+    {
+        var engine = CreateEngine();
+
+        var result = await engine.CreateFullBackupAsync(new BackupOptions { Name = "  ", Compress = false });
+
+        Assert.StartsWith("backup-", result.Name);
+        Assert.EndsWith(result.Id, result.Name);
+    }
+
+    [Fact]
     public async Task CreateFullBackupAsync_WithDefaultOptions_ProducesJsonFile()
     {
         var engine = CreateEngine();

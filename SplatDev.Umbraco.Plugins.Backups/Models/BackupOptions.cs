@@ -2,6 +2,8 @@ namespace SplatDev.Umbraco.Plugins.Backups.Models;
 
 public class BackupOptions
 {
+    /// <summary>File name for the backup, without extension. Generated when blank.</summary>
+    public string Name { get; set; } = string.Empty;
     public BackupScope Scope { get; set; } = BackupScope.ContentAndMedia;
     public bool Compress { get; set; } = true;
     public bool Encrypt { get; set; }

@@ -1,7 +1,9 @@
 angular.module("umbraco").controller("DictionaryManagerDashboardController", [
     "$scope",
     "$http",
-    function ($scope, $http) {
+    "$q",
+    "languageResource",
+    function ($scope, $http, $q, languageResource) {
         // The Umbraco 13 counterpart of the Lit dashboard. What was here before was the
         // shared placeholder: a save() that ran a setTimeout, wrote nothing, and then
         // reported "Settings saved successfully" — it carried a
@@ -29,8 +31,16 @@ angular.module("umbraco").controller("DictionaryManagerDashboardController", [
             return "The request did not succeed.";
         }
 
-        function collectLanguages(items) {
+        // The site's languages, so a site with no dictionary items yet still gets a
+        // translation field per language. Taking them only from existing items left an
+        // empty site with no way to enter a translation at all.
+        var siteLanguages = languageResource.getAll().then(function (langs) {
+            return (langs || []).map(function (l) { return l.culture; }).filter(Boolean);
+        }, function () { return []; });
+
+        function collectLanguages(items, site) {
             var codes = {};
+            (site || []).forEach(function (c) { codes[c] = true; });
             items.forEach(function (item) {
                 Object.keys(item.translations || {}).forEach(function (c) { codes[c] = true; });
             });
@@ -39,9 +49,10 @@ angular.module("umbraco").controller("DictionaryManagerDashboardController", [
 
         $scope.load = function () {
             $scope.loading = true;
-            $http.get(api + "GetAll").then(function (r) {
+            $q.all([$http.get(api + "GetAll"), siteLanguages]).then(function (res) {
+                var r = res[0];
                 $scope.items = r.data || [];
-                $scope.languages = collectLanguages($scope.items);
+                $scope.languages = collectLanguages($scope.items, res[1]);
                 $scope.loadError = null;
             }).catch(function (err) {
                 // A failed load used to leave an empty list behind, which reads as

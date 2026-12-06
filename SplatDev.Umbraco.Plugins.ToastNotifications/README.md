@@ -15,8 +15,8 @@ Toast / snackbar notification system for Umbraco — manage configurable notific
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 2.5.1           |
-| 17.x    | 10.0 | 2.5.1           |
+| 13.x    | 8.0  | 2.5.2           |
+| 17.x    | 10.0 | 2.5.2           |
 
 ## Installation
 
@@ -74,6 +74,10 @@ Supported notification types: `info`, `success`, `warning`, `error`.
 - No built-in front-end rendering component; consumers must implement their own toast UI
 
 ## Changelog
+
+### 2.5.2 — 2026-12-06
+
+After creating, updating or deleting a toast, the dashboard now says so. The confirmation was cleared in the same moment it was shown, so a successful save looked the same as nothing happening. Fixed on Umbraco 13 and 17.
 
 ### 2.5.1 — 2026-12-04
 

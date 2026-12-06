@@ -15,8 +15,8 @@ JSON-RPC 2.0 API endpoint for Umbraco — expose content as JSON-RPC with API ke
 
 | Umbraco | .NET | Package Version | Dashboard |
 |---------|------|-----------------|-----------|
-| 13.x    | 8.0  | 2.3.0           | AngularJS |
-| 17.x    | 10.0 | 2.3.0           | Lit (Bellissima) |
+| 13.x    | 8.0  | 2.3.1           | AngularJS |
+| 17.x    | 10.0 | 2.3.1           | Lit (Bellissima) |
 
 ## Installation
 
@@ -64,6 +64,10 @@ The build output is placed at `App_Plugins/JsonRpc/dist/jsonrpc-dashboard.elemen
 - `Services/` — API key management and request logging
 
 ## Changelog
+
+### 2.3.1 — 2026-12-06
+
+Removed the "Total Code Api Settings" property editor (alias `ApiSettings`). It was an Umbraco 8 leftover: it appeared in the Umbraco 13 data type picker, but the server code it called no longer exists, so it could neither load nor save anything. The JSON-RPC endpoint itself is unaffected. On Umbraco 17, API keys are managed from the JsonRpc dashboard; Umbraco 13 has no backoffice screen for them. On an upgraded Umbraco 13 site the first build deletes the old `App_Plugins/ApiSettingsSurface` folder, which the package had copied in. A data type that still uses the alias shows Umbraco's "missing editor" placeholder; delete it or switch it to another editor.
 
 ### 2.3.0 — 2026-12-03
 

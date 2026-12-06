@@ -15,8 +15,8 @@ Dropzone.js file upload integration for Umbraco — drag-and-drop upload straigh
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 1.3.1           |
-| 17.x    | 10.0 | 1.3.1           |
+| 13.x    | 8.0  | 1.3.2           |
+| 17.x    | 10.0 | 1.3.2           |
 
 ## Installation
 
@@ -29,6 +29,10 @@ dotnet add package SplatDev.Umbraco.Plugins.Dropzone
 No registration call is needed. The package ships Umbraco composers, so the `AddComposers()` already in the default `Program.cs` picks the plugin up as soon as the package is referenced.
 
 ## Changelog
+
+### 1.3.2 — 2026-12-06
+
+Uploading from the Umbraco 13 dashboard works. Every upload failed with "The request did not succeed" because the file never reached the server (it answered 400 "No file provided."). The dashboard now uploads through Umbraco's own upload service, the same way the Media section does. Umbraco 17 is unchanged.
 
 ### 1.3.1 — 2026-12-04
 

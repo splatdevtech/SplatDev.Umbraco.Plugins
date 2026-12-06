@@ -16,8 +16,8 @@ A comprehensive backup plugin for Umbraco that lets you create, schedule, and re
 
 | Umbraco Version | .NET Target | Package Version |
 |---|---|---|
-| Umbraco 13.x | net8.0 | 3.4.1 |
-| Umbraco 17.x | net10.0 | 3.4.1 |
+| Umbraco 13.x | net8.0 | 3.4.2 |
+| Umbraco 17.x | net10.0 | 3.4.2 |
 
 ## Features
 
@@ -171,6 +171,10 @@ MIT — see [LICENSE](https://github.com/SplatDev-Ltda/SplatDev.Umbraco.Plugins/
 Issues and PRs welcome at [github.com/SplatDev-Ltda/SplatDev.Umbraco.Plugins](https://github.com/SplatDev-Ltda/SplatDev.Umbraco.Plugins).
 
 ## Changelog
+
+### 3.4.2 — 2026-12-06
+
+The name typed into the Umbraco 13 dashboard's "Backup name" field is now the backup's name. It was ignored, so every backup came out as `backup-<timestamp>-<id>` whatever was typed. The name is made safe for a file name, and a name already in use gets a short id appended rather than replacing the existing backup. Leaving it blank still generates one.
 
 ### 3.4.1 — 2026-12-04
 

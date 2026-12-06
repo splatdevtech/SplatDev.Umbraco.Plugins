@@ -84,6 +84,7 @@ public class BackupsService : IBackupsService
 
         var options = new BackupOptions
         {
+            Name = request.Name,
             Scope = scope,
             Compress = request.Compress,
             Encrypt = request.Encrypt,

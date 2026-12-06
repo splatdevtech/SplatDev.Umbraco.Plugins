@@ -103,15 +103,27 @@ export class DictionaryManagerDashboardElement extends UmbElementMixin(LitElemen
     return false;
   }
 
+  async #siteLanguages(): Promise<string[]> {
+    try {
+      const r = await this.#fetch("/umbraco/management/api/v1/language?skip=0&take=100");
+      if (!r.ok) return [];
+      const body = (await r.json()) as { items?: { isoCode?: string }[] };
+      return (body.items ?? []).map((l) => l.isoCode ?? "").filter(Boolean);
+    } catch {
+      return [];
+    }
+  }
+
   async #load(): Promise<void> {
     this._loading = true;
     try {
       const response = await this.#fetch(`${this._api}/GetAll`);
       if (this.#responseOk(response)) {
         this._items = await response.json();
-        // The language columns come from the data, so a site with one language does not
-        // get a wall of empty columns and a site with six gets all of them.
-        const codes = new Set<string>();
+        // The language columns are the site's languages plus any the data carries. Taking
+        // them from the data alone left a site with no dictionary items yet with no
+        // translation fields at all.
+        const codes = new Set<string>(await this.#siteLanguages());
         for (const item of this._items) {
           for (const code of Object.keys(item.translations ?? {})) codes.add(code);
         }

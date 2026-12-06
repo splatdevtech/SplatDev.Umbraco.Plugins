@@ -142,37 +142,68 @@ public class HiddenContentService : IHiddenContentService
         var changed = new List<ContentRef>();
         var missing = new List<string>();
         var skippedUnpublished = new List<string>();
+        var noProperty = new List<string>();
+        var notPublished = new List<string>();
 
         foreach (var reference in refs)
         {
             var content = Resolve(reference);
             if (content is null) { missing.Add(reference); continue; }
 
+            // A page type without umbracoNaviHide has nowhere to keep the flag, and SetValue
+            // throws for an unknown alias - which reached the dashboard as a bare 500.
+            if (!content.HasProperty(NaviHideAlias))
+            {
+                noProperty.Add(content.Name ?? reference);
+                continue;
+            }
+
             content.SetValue(NaviHideAlias, hidden);
 
             // Saving alone leaves the change invisible on the site until the next publish,
             // which looks like the button did nothing. Publish only what was already
             // published — publishing a draft here would push unrelated unreviewed edits live.
+#if NET10_0_OR_GREATER
+            // Since Umbraco 14, Publish() does not save: a page with unsaved changes comes
+            // back FailedPublishUnsavedChanges and nothing is written. This called Publish
+            // alone, so on Umbraco 17 hiding or showing a published page never persisted.
+            var wasPublished = content.Published;
+            _contentService.Save(content);
+            if (wasPublished)
+            {
+                var cultures = (content.ContentType.Variations & ContentVariation.Culture) != 0
+                    ? content.PublishedCultures.ToArray()
+                    : Array.Empty<string>();
+                var published = _contentService.Publish(content, cultures);
+                if (!published.Success)
+                    notPublished.Add($"{content.Name ?? reference} ({published.Result})");
+            }
+            else
+            {
+                skippedUnpublished.Add(content.Name ?? reference);
+            }
+#else
             if (content.Published)
             {
-#if NET10_0_OR_GREATER
-                _contentService.Publish(content, content.AvailableCultures.ToArray());
-#else
                 _contentService.SaveAndPublish(content);
-#endif
             }
             else
             {
                 _contentService.Save(content);
                 skippedUnpublished.Add(content.Name ?? reference);
             }
+#endif
 
             changed.Add(ToRef(content));
         }
 
+        var noPropertyNote = noProperty.Count == 0 ? string.Empty
+            : $"{string.Join(", ", noProperty)}: the page type has no umbracoNaviHide property, so it cannot be hidden from here. Add a True/false property with that alias to the page type.";
+
         if (changed.Count == 0)
-            return Task.FromResult(HiddenResult.Fail(
-                $"None of those pages could be found: {string.Join(", ", missing)}."));
+            return Task.FromResult(HiddenResult.Fail(noProperty.Count > 0
+                ? noPropertyNote + (missing.Count > 0 ? $" {missing.Count} could not be found." : string.Empty)
+                : $"None of those pages could be found: {string.Join(", ", missing)}."));
 
         var verb = hidden ? "hidden from" : "restored to";
         var message = changed.Count == 1
@@ -184,6 +215,12 @@ public class HiddenContentService : IHiddenContentService
 
         if (skippedUnpublished.Count > 0)
             message += $" Saved but not published (still drafts): {string.Join(", ", skippedUnpublished)}.";
+
+        if (notPublished.Count > 0)
+            message += $" Saved but could not be republished: {string.Join(", ", notPublished)}.";
+
+        if (noProperty.Count > 0)
+            message += " " + noPropertyNote;
 
         _logger.LogInformation("{Count} node(s) {Verb} navigation.", changed.Count, verb);
 
