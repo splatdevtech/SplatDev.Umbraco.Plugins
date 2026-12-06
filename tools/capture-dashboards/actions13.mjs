@@ -327,6 +327,60 @@ await check("Restricted", `${need}
   need(!(s.restricted || []).some((x) => String(x.node.key) === String(node.key)), "still restricted after remove");
   return { detail: "restrict, list, unrestrict '" + node.name + "'" };`);
 
+// Property editors: each plugin alias must be one Umbraco offers when creating a data type,
+// and its view must compile and render under a stand-in property model without an error.
+// CopyValue's manifest registration was removed in v2.15.0, leaving only its [DataEditor].
+{
+  // The editor list Umbraco returns carries no view path, so each comes from the plugin's
+  // own [DataEditor] attribute or package.manifest entry.
+  const VIEWS = {
+    "SplatDev.CopyValue": "/App_Plugins/CopyValue/angular/copyvalue.propertyeditor.html",
+    "UmbracoCms.CharLimit": "/App_Plugins/CharLimit/view.html",
+    "splatDev.DefaultValue": "/App_Plugins/DefaultValue/angular/defaultvalue.html",
+    "OnOffButtonEditor": "/App_Plugins/OnOff/views/edit.html",
+    "AdPreview": null,
+    "dictionaryManager": "/App_Plugins/DictionarySettingsSurface/backoffice/DictionarySettings/edit.html",
+    "ApiSettings": "/App_Plugins/ApiSettingsSurface/backoffice/ApiSettings/edit.html",
+    "svgCustomView": "/App_Plugins/SvgCustomViewer/view.html",
+  };
+  const ALIASES = Object.keys(VIEWS);
+  const errors = [];
+  const onErr = (m) => { if (m.type() === "error") errors.push(m.text().slice(0, 160)); };
+  const onPageErr = (e) => errors.push(String(e).slice(0, 160));
+  const on404 = (r) => { if (r.status() >= 400) errors.push(`${r.status()} ${r.request().method()} ${r.url().replace(BASE, "")}`); };
+  page.on("console", onErr); page.on("pageerror", onPageErr); page.on("response", on404);
+  const editors = await page.evaluate(async () =>
+    (await window.__A.get("$http").get("/umbraco/backoffice/umbracoapi/datatype/GetAllPropertyEditors")).data
+      .map((e) => ({ alias: e.alias, view: e.view, name: e.name })));
+  for (const alias of ALIASES) {
+    if (ONLY.length && !ONLY.includes(alias) && !ONLY.includes("PropertyEditors")) continue;
+    const ed = editors.find((e) => e.alias === alias);
+    if (!ed) { await report(`editor ${alias}`, "skipped", "not registered on Umbraco 13"); continue; }
+    errors.length = 0;
+    const out = await page.evaluate(async (view) => {
+      const A = window.__A;
+      document.getElementById("audit-editor")?.remove();
+      const host = document.createElement("div");
+      host.id = "audit-editor";
+      host.innerHTML = '<div ng-include="view"></div>';
+      document.body.appendChild(host);
+      const scope = A.get("$rootScope").$new();
+      scope.view = view;
+      scope.model = { alias: "auditProbe", label: "Audit probe", value: null, config: {}, culture: null, validation: {} };
+      A.get("$compile")(host)(scope); scope.$apply();
+      await A.settle(); await new Promise((r) => setTimeout(r, 800));
+      const inner = host.firstElementChild;
+      const html = inner ? inner.innerHTML.length : 0, text = host.innerText.replace(/\s+/g, " ").trim().slice(0, 80);
+      host.remove();
+      return { html, text };
+    }, VIEWS[alias]);
+    const bad = errors.filter((e) => !/favicon|^Failed to load resource/.test(e));
+    await report(`editor ${alias}`, bad.length ? "FAIL" : out.html > 60 ? "pass" : "FAIL",
+      bad.length ? bad.join("; ") : `registered, view renders (${out.html} chars)${out.text ? `: "${out.text}"` : ""}`);
+  }
+  page.off("console", onErr); page.off("pageerror", onPageErr); page.off("response", on404);
+}
+
 await browser.close();
 const failed = results.filter((r) => r.verdict === "FAIL");
 console.log(`\n${results.length} checks: ${results.filter((r) => r.verdict === "pass").length} pass, `

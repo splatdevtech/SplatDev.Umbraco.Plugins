@@ -14,9 +14,21 @@ public class HiddenContentServiceTests
     private HiddenContentService Build() =>
         new(_content.Object, NullLogger<HiddenContentService>.Instance);
 
-    private Mock<IContent> Page(int id, Guid key, string name, object? naviHide = null, bool published = true)
+    private readonly List<string> _calls = [];
+
+    private Mock<IContent> Page(int id, Guid key, string name, object? naviHide = null, bool published = true, bool hasNaviHide = true)
     {
         var m = new Mock<IContent>();
+        m.Setup(c => c.HasProperty("umbracoNaviHide")).Returns(hasNaviHide);
+        var type = new Mock<ISimpleContentType>();
+        type.SetupGet(t => t.Variations).Returns(ContentVariation.Nothing);
+        m.SetupGet(c => c.ContentType).Returns(type.Object);
+        _content.Setup(c => c.Save(m.Object, It.IsAny<int?>(), It.IsAny<ContentScheduleCollection>()))
+            .Callback(() => _calls.Add("save")).Returns(new OperationResult(OperationResultType.Success, null));
+#if NET10_0_OR_GREATER
+        _content.Setup(c => c.Publish(m.Object, It.IsAny<string[]>(), It.IsAny<int>()))
+            .Callback(() => _calls.Add("publish")).Returns(new PublishResult(PublishResultType.SuccessPublish, null, m.Object));
+#endif
         m.SetupGet(c => c.Id).Returns(id);
         m.SetupGet(c => c.Key).Returns(key);
         m.SetupGet(c => c.Name).Returns(name);
@@ -128,6 +140,35 @@ public class HiddenContentServiceTests
         Assert.True(result.Success);
         Assert.Contains("1 could not be found", result.Message);
     }
+
+    [Fact]
+    public async Task A_page_type_without_umbracoNaviHide_is_explained_not_a_500()
+    {
+        // SetValue throws for an alias the page type does not have, and the dashboard
+        // got a bare 500 back.
+        var page = Page(1063, Guid.NewGuid(), "Plain page", hasNaviHide: false);
+
+        var result = await Build().HideAsync(["1063"]);
+
+        Assert.False(result.Success);
+        Assert.Contains("no umbracoNaviHide property", result.Message);
+        page.Verify(c => c.SetValue(It.IsAny<string>(), It.IsAny<object?>(), It.IsAny<string?>(), It.IsAny<string?>()), Times.Never);
+    }
+
+#if NET10_0_OR_GREATER
+    [Fact]
+    public async Task On_Umbraco_17_the_change_is_saved_before_it_is_published()
+    {
+        // Publish() does not save since Umbraco 14; with unsaved changes it writes nothing.
+        // Publish alone meant hiding a published page never persisted.
+        Page(1063, Guid.NewGuid(), "Secret", published: true);
+
+        var result = await Build().HideAsync(["1063"]);
+
+        Assert.True(result.Success);
+        Assert.Equal(["save", "publish"], _calls);
+    }
+#endif
 
     [Fact]
     public async Task IsHidden_returns_null_for_a_page_that_does_not_exist()

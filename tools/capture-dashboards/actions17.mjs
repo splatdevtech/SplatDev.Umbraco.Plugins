@@ -135,6 +135,78 @@ const checks = {
     report("DictionaryManager create", out.listed ? "pass" : "FAIL", out.listed ? "created, listed, deleted" : JSON.stringify(out.message));
   },
 
+  /**
+   * HiddenContent and Restricted act on a page, and the test site has none. This seeds two
+   * page types (one with umbracoNaviHide, one without), a published page of each and a
+   * member group through the management API, runs the calls the dashboards make, and
+   * deletes everything again.
+   */
+  async ContentActions() {
+    const M = "/umbraco/management/api/v1";
+    const probe = "auditProbe" + Date.now();
+    const id = () => crypto.randomUUID();
+    const made = { types: [], docs: [], group: null };
+    const must = async (r, what) => { if (r.status >= 300) throw new Error(`${what}: ${r.status} ${JSON.stringify(r.body).slice(0, 200)}`); return r; };
+    const docType = (alias, withHide) => ({
+      id: id(), alias, name: alias, icon: "icon-document", allowedAsRoot: true, variesByCulture: false,
+      variesBySegment: false, isElement: false, allowedDocumentTypes: [], compositions: [], allowedTemplates: [],
+      defaultTemplate: null, collection: null, description: null, cleanup: { preventCleanup: false, keepAllVersionsNewerThanDays: null, keepLatestVersionPerDayForDays: null },
+      containers: withHide ? [{ id: "c0000000-0000-4000-8000-000000000001", parent: null, name: "Content", type: "Group", sortOrder: 0 }] : [],
+      properties: withHide ? [{ id: id(), container: { id: "c0000000-0000-4000-8000-000000000001" }, alias: "umbracoNaviHide", name: "Hide",
+        description: null, dataType: { id: "92897bc6-a5f3-4ffe-ae27-f2e7e33dda49" }, variesByCulture: false, variesBySegment: false, sortOrder: 0,
+        validation: { mandatory: false, mandatoryMessage: null, regEx: null, regExMessage: null },
+        appearance: { labelOnTop: false }, isSensitive: false, visibility: { memberCanView: false, memberCanEdit: false } }] : [],
+    });
+    try {
+      for (const withHide of [true, false]) {
+        const t = docType(probe + (withHide ? "Hide" : "Plain"), withHide);
+        await must(await api(`${M}/document-type`, { method: "POST", body: JSON.stringify(t) }), "create page type");
+        made.types.push(t.id);
+        const d = { id: id(), parent: null, documentType: { id: t.id }, template: null, values: [], variants: [{ culture: null, segment: null, name: `${probe} ${withHide ? "with" : "without"} umbracoNaviHide` }] };
+        await must(await api(`${M}/document`, { method: "POST", body: JSON.stringify(d) }), "create page");
+        made.docs.push(d.id);
+        await must(await api(`${M}/document/${d.id}/publish`, { method: "PUT", body: JSON.stringify({ publishSchedules: [{ culture: null }] }) }), "publish page");
+        d.withHide = withHide;
+        made[withHide ? "hidePage" : "plainPage"] = d;
+      }
+
+      // HiddenContent - on a page type that has umbracoNaviHide
+      const H = "/umbraco/api/hiddencontent";
+      const key = made.hidePage.id;
+      let r = await api(`${H}/Hide`, { method: "POST", body: JSON.stringify({ nodes: [key] }) });
+      const hideBody = [r.status, r.body];
+      const listed = (await api(`${H}/GetHiddenNodes`)).body;
+      hideBody.push((await api(`${H}/IsHidden?node=${key}`)).body, hideBody[1]?.affected?.[0]?.isHidden);
+      const hiddenOk = r.status === 200 && Array.isArray(listed) && listed.some((n) => String(n.key) === key);
+      r = await api(`${H}/Show`, { method: "POST", body: JSON.stringify({ nodes: [key] }) });
+      const shownOk = r.status === 200 && !(await api(`${H}/GetHiddenNodes`)).body.some((n) => String(n.key) === key);
+      report("HiddenContent hide/show", hiddenOk && shownOk ? "pass" : "FAIL", hiddenOk && shownOk ? "hidden, listed, shown" : `hide listed=${hiddenOk}, show=${shownOk}; hide said ${JSON.stringify(hideBody).slice(-160)}; list ${JSON.stringify(listed).slice(0, 200)}`);
+
+      // ... and on one that does not: should decline with a message, not throw
+      r = await api(`${H}/Hide`, { method: "POST", body: JSON.stringify({ nodes: [made.plainPage.id] }) });
+      report("HiddenContent on a page type without umbracoNaviHide", r.status < 500 ? "pass" : "FAIL",
+        `${r.status}: ${JSON.stringify(r.body).slice(0, 160)}`);
+
+      // Restricted
+      const g = { id: id(), name: probe };
+      await must(await api(`${M}/member-group`, { method: "POST", body: JSON.stringify(g) }), "create member group");
+      made.group = g.id;
+      const R = "/umbraco/api/restricted";
+      r = await api(`${R}/RestrictNode`, { method: "POST", body: JSON.stringify({ node: key, memberGroups: [probe], loginPage: key, errorPage: key }) });
+      const got = (await api(`${R}/GetRestriction?node=${key}`)).body;
+      const inList = ((await api(`${R}/GetRestrictedNodes`)).body || []).some((e) => String(e.node?.key) === key);
+      const restrictOk = r.status === 200 && inList && JSON.stringify(got).includes(probe);
+      r = await api(`${R}/UnrestrictNode?node=${key}`, { method: "DELETE" });
+      const goneOk = r.status === 200 && !((await api(`${R}/GetRestrictedNodes`)).body || []).some((e) => String(e.node?.key) === key);
+      report("Restricted restrict/unrestrict", restrictOk && goneOk ? "pass" : "FAIL",
+        restrictOk && goneOk ? "restricted to a member group, listed, made public" : `restrict=${restrictOk} (${JSON.stringify(got).slice(0, 120)}), unrestrict=${goneOk}`);
+    } finally {
+      for (const d of made.docs) await api(`${M}/document/${d}`, { method: "DELETE" });
+      for (const t of made.types) await api(`${M}/document-type/${t}`, { method: "DELETE" });
+      if (made.group) await api(`${M}/member-group/${made.group}`, { method: "DELETE" });
+    }
+  },
+
   /** Route changed in v2.15.0 and was never exercised. */
   async Mailer() {
     const r = await api("/umbraco/api/mailer/send-test?email=audit-probe%40example.com", { method: "POST" });
