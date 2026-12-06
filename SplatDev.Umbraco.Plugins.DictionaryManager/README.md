@@ -15,8 +15,8 @@ Dictionary import/export/CRUD manager for Umbraco — full rewrite of the Umbrac
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 2.3.1           |
-| 17.x    | 10.0 | 2.3.1           |
+| 13.x    | 8.0  | 2.3.2           |
+| 17.x    | 10.0 | 2.3.2           |
 
 ## Installation
 

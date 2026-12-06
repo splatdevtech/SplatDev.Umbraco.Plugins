@@ -15,8 +15,8 @@ Dropzone.js file upload integration for Umbraco — drag-and-drop upload straigh
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 1.3.1           |
-| 17.x    | 10.0 | 1.3.1           |
+| 13.x    | 8.0  | 1.3.2           |
+| 17.x    | 10.0 | 1.3.2           |
 
 ## Installation
 

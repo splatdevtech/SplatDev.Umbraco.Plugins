@@ -15,8 +15,8 @@ Toast / snackbar notification system for Umbraco — manage configurable notific
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 2.5.1           |
-| 17.x    | 10.0 | 2.5.1           |
+| 13.x    | 8.0  | 2.5.2           |
+| 17.x    | 10.0 | 2.5.2           |
 
 ## Installation
 
