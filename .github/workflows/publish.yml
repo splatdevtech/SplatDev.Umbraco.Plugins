@@ -130,9 +130,13 @@ jobs:
           FAILED=()
           for pkg in ./nupkgs/*.nupkg; do
             filename=$(basename "$pkg" .nupkg)
-            # PackageId ends at the first dot-then-digit boundary; version is the rest
-            pkgid=$(echo "$filename" | sed -E 's/\.[0-9].*//')
-            pkgver="${filename#${pkgid}.}"
+            # Id and version come from the package's own nuspec. Splitting the file name at
+            # the first dot-then-digit cut SplatDev.Umbraco.Plugins.2fa.3.3.1 at ".2fa", so it
+            # looked up the wrong id, never found the version, pushed again, and --skip-duplicate
+            # turned the 409 into a "Pushed". No file-name regex is safe: ids can contain
+            # ".<digit>" and versions can have four parts.
+            read -r pkgid pkgver < <(python3 -c 'import sys,zipfile,re; z=zipfile.ZipFile(sys.argv[1]); x=z.read(next(n for n in z.namelist() if n.endswith(".nuspec") and "/" not in n)).decode("utf-8-sig"); print(re.search(r"<id>([^<]+)</id>",x).group(1).strip(), re.search(r"<version>([^<]+)</version>",x).group(1).strip())' "$pkg")
+            pkgver=$(echo "$pkgver" | tr '[:upper:]' '[:lower:]')
             pkgid_lower=$(echo "$pkgid" | tr '[:upper:]' '[:lower:]')
             # Check if version already exists on NuGet.org (avoid 409 rate-limit hits)
             nuget_url="https://api.nuget.org/v3-flatcontainer/${pkgid_lower}/index.json"
@@ -144,14 +148,20 @@ jobs:
             fi
             echo "Pushing $filename..."
             for attempt in 1 2 3; do
-              if dotnet nuget push "$pkg" \
+              if out=$(dotnet nuget push "$pkg" \
                   --api-key "$NUGET_API_KEY" \
                   --source https://api.nuget.org/v3/index.json \
                   --skip-duplicate \
-                  --no-symbols; then
-                PUSHED+=("$filename")
+                  --no-symbols 2>&1); then
+                echo "$out"
+                # --skip-duplicate makes a 409 exit 0; count it as what it is.
+                if echo "$out" | grep -qi "already exists"; then
+                  SKIPPED+=("$filename")
+                else
+                  PUSHED+=("$filename")
+                fi
                 break
-              elif [ $attempt -lt 3 ]; then
+              elif echo "$out" && [ $attempt -lt 3 ]; then
                 echo "::warning::Push attempt $attempt failed for $filename, retrying in 10s..."
                 sleep 10
               else
