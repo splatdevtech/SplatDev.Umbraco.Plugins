@@ -339,8 +339,6 @@ await check("Restricted", `${need}
     "splatDev.DefaultValue": "/App_Plugins/DefaultValue/angular/defaultvalue.html",
     "OnOffButtonEditor": "/App_Plugins/OnOff/views/edit.html",
     "AdPreview": null,
-    "dictionaryManager": "/App_Plugins/DictionarySettingsSurface/backoffice/DictionarySettings/edit.html",
-    "ApiSettings": "/App_Plugins/ApiSettingsSurface/backoffice/ApiSettings/edit.html",
     "svgCustomView": "/App_Plugins/SvgCustomViewer/view.html",
   };
   const ALIASES = Object.keys(VIEWS);
