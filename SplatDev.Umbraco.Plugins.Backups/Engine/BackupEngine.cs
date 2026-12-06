@@ -46,7 +46,8 @@ public class BackupEngine : IBackupEngine
     public async Task<BackupResult> CreateFullBackupAsync(BackupOptions options, CancellationToken ct = default)
     {
         var backupId = Guid.NewGuid().ToString("N")[..8];
-        var backupName = $"backup-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{backupId}";
+        EnsureDirectory();
+        var backupName = BackupFileName(options.Name, backupId);
         var result = new BackupResult
         {
             Id = backupId,
@@ -458,6 +459,28 @@ public class BackupEngine : IBackupEngine
         await using var cryptoStream = new CryptoStream(sourceStream, aes.CreateDecryptor(), CryptoStreamMode.Read);
         await using var destStream = IOFile.Create(destPath);
         await cryptoStream.CopyToAsync(destStream, ct);
+    }
+
+    /// <summary>
+    /// The name typed on the dashboard, made safe as a file name, or a generated one when it
+    /// is blank. The Umbraco 13 form has always offered "Backup name (optional)", and the
+    /// engine ignored it - every backup came out as backup-&lt;timestamp&gt;-&lt;id&gt; whatever was
+    /// typed. A name already in use gets the id appended rather than replacing that backup.
+    /// </summary>
+    private string BackupFileName(string? requested, string backupId)
+    {
+        var safe = new string((requested ?? string.Empty).Trim()
+            .Select(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' ? c : '-')
+            .ToArray()).Trim('-');
+        if (safe.Length > 80)
+            safe = safe[..80].TrimEnd('-');
+
+        if (safe.Length == 0)
+            return $"backup-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{backupId}";
+
+        return IODirectory.EnumerateFiles(BackupDirectory, safe + ".*").Any()
+            ? $"{safe}-{backupId}"
+            : safe;
     }
 
     private void EnsureDirectory()

@@ -172,6 +172,10 @@ Issues and PRs welcome at [github.com/SplatDev-Ltda/SplatDev.Umbraco.Plugins](ht
 
 ## Changelog
 
+### 3.4.2 — 2026-12-06
+
+The name typed into the Umbraco 13 dashboard's "Backup name" field is now the backup's name. It was ignored, so every backup came out as `backup-<timestamp>-<id>` whatever was typed. The name is made safe for a file name, and a name already in use gets a short id appended rather than replacing the existing backup. Leaving it blank still generates one.
+
 ### 3.4.1 — 2026-12-04
 
 The Umbraco 13 dashboard could not load or save anything. It called its API under `/umbraco/api/`, where Umbraco 13 does not read the backoffice login, so every request arrived anonymous and answered 401. The API now also answers under `/umbraco/backoffice/api/` on Umbraco 13, and the dashboard calls it there. Umbraco 17 is unchanged. The dashboard also asked for cloud providers and provider tests under action names the API does not have; it now uses `GetCloudProviders` and `TestProvider`.

@@ -30,6 +30,10 @@ No registration call is needed. The package ships Umbraco composers, so the `Add
 
 ## Changelog
 
+### 2.3.2 — 2026-12-06
+
+The "Add item" form now shows a translation field for each of the site's languages even when the site has no dictionary items yet. The language columns used to come only from existing items, so on a new site there was no way to enter a translation. Fixed on Umbraco 13 and 17.
+
 ### 2.3.1 — 2026-12-04
 
 The Umbraco 13 dashboard could not load or save anything. It called its API under `/umbraco/api/`, where Umbraco 13 does not read the backoffice login, so every request arrived anonymous and answered 401. The API now also answers under `/umbraco/backoffice/api/` on Umbraco 13, and the dashboard calls it there. Umbraco 17 is unchanged.

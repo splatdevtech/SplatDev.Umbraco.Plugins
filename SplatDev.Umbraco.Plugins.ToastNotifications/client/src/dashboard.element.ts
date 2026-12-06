@@ -131,8 +131,10 @@ export class ToastNotificationsDashboardElement extends UmbElementMixin(LitEleme
       });
       if (!r.ok) throw new Error(`${r.status}`);
 
-      this._msg = { ok: true, text: editing ? "Toast updated." : "Toast created." };
+      // Reset the form first: #cancel clears the message, so setting it before the reset
+      // meant "Toast created." was wiped in the same tick and never appeared.
       this.#cancel();
+      this._msg = { ok: true, text: editing ? "Toast updated." : "Toast created." };
       await this.#load();
     } catch (e) {
       this._msg = { ok: false, text: `Could not save the toast (${(e as Error).message}).` };
@@ -150,8 +152,8 @@ export class ToastNotificationsDashboardElement extends UmbElementMixin(LitEleme
         method: "DELETE", credentials: "same-origin",
       });
       if (!r.ok) throw new Error(`${r.status}`);
-      this._msg = { ok: true, text: `"${t.title}" deleted.` };
       if (this._editingId === t.id) this.#cancel();
+      this._msg = { ok: true, text: `"${t.title}" deleted.` };
       await this.#load();
     } catch (e) {
       this._msg = { ok: false, text: `Could not delete (${(e as Error).message}).` };

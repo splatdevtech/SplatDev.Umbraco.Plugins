@@ -5,7 +5,7 @@
     // repo's v13 bundles: nothing that Umbraco can pick is typed by hand. The destination
     // used to be a "Parent Media ID" number box, which asked an editor for a numeric id
     // the backoffice never shows them.
-    function DropzoneController($http, editorService) {
+    function DropzoneController($http, editorService, Upload) {
         var vm = this;
 
         vm.loading = false;
@@ -115,15 +115,18 @@
                 if (item.done || item.error) return;
                 item.uploading = true;
 
-                var fd = new FormData();
-                fd.append("file", item.file);
+                var fields = {};
                 if (vm.parentFolder && vm.parentFolder.key) {
-                    fd.append("parentMediaKey", vm.parentFolder.key);
+                    fields.parentMediaKey = vm.parentFolder.key;
                 }
 
-                $http.post(baseUrl + "Upload", fd, {
-                    headers: { "Content-Type": undefined },
-                    transformRequest: angular.identity
+                // Umbraco's own Upload service, which is how its media section uploads. A
+                // FormData posted through $http arrived with no file in it - every upload
+                // from this dashboard answered 400 "No file provided." on Umbraco 13.
+                Upload.upload({
+                    url: baseUrl + "Upload",
+                    file: item.file,
+                    fields: fields
                 }).then(function (r) {
                     item.uploading = false;
                     item.done = true;
@@ -153,6 +156,7 @@
     angular.module("umbraco").controller("DropzoneController", [
         "$http",
         "editorService",
+        "Upload",
         DropzoneController
     ]);
 }());

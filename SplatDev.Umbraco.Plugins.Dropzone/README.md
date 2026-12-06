@@ -30,6 +30,10 @@ No registration call is needed. The package ships Umbraco composers, so the `Add
 
 ## Changelog
 
+### 1.3.2 — 2026-12-06
+
+Uploading from the Umbraco 13 dashboard works. Every upload failed with "The request did not succeed" because the file never reached the server (it answered 400 "No file provided."). The dashboard now uploads through Umbraco's own upload service, the same way the Media section does. Umbraco 17 is unchanged.
+
 ### 1.3.1 — 2026-12-04
 
 The Umbraco 13 dashboard could not load or save anything. It called its API under `/umbraco/api/`, where Umbraco 13 does not read the backoffice login, so every request arrived anonymous and answered 401. The API now also answers under `/umbraco/backoffice/api/` on Umbraco 13, and the dashboard calls it there. Umbraco 17 is unchanged.

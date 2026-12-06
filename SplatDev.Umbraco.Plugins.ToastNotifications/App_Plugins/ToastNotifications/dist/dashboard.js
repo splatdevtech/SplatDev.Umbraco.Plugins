@@ -149,7 +149,7 @@ C = async function() {
       body: JSON.stringify(this._draft)
     });
     if (!a.ok) throw new Error(`${a.status}`);
-    this._msg = { ok: !0, text: t ? "Toast updated." : "Toast created." }, s(this, i, m).call(this), await s(this, i, _).call(this);
+    s(this, i, m).call(this), this._msg = { ok: !0, text: t ? "Toast updated." : "Toast created." }, await s(this, i, _).call(this);
   } catch (t) {
     this._msg = { ok: !1, text: `Could not save the toast (${t.message}).` };
   } finally {
@@ -165,7 +165,7 @@ S = async function(t) {
         credentials: "same-origin"
       });
       if (!e.ok) throw new Error(`${e.status}`);
-      this._msg = { ok: !0, text: `"${t.title}" deleted.` }, this._editingId === t.id && s(this, i, m).call(this), await s(this, i, _).call(this);
+      this._editingId === t.id && s(this, i, m).call(this), this._msg = { ok: !0, text: `"${t.title}" deleted.` }, await s(this, i, _).call(this);
     } catch (e) {
       this._msg = { ok: !1, text: `Could not delete (${e.message}).` };
     } finally {

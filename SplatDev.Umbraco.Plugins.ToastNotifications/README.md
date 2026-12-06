@@ -75,6 +75,10 @@ Supported notification types: `info`, `success`, `warning`, `error`.
 
 ## Changelog
 
+### 2.5.2 — 2026-12-06
+
+After creating, updating or deleting a toast, the dashboard now says so. The confirmation was cleared in the same moment it was shown, so a successful save looked the same as nothing happening. Fixed on Umbraco 13 and 17.
+
 ### 2.5.1 — 2026-12-04
 
 The Umbraco 13 dashboard could not load or save anything. It called its API under `/umbraco/api/`, where Umbraco 13 does not read the backoffice login, so every request arrived anonymous and answered 401. The API now also answers under `/umbraco/backoffice/api/` on Umbraco 13, and the dashboard calls it there. Umbraco 17 is unchanged.
