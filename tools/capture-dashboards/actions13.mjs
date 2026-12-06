@@ -297,6 +297,26 @@ await check("Dropzone", `${need}
   need(!vm.mediaItems.some((x) => (x.name || "").indexOf(A.probe) === 0), "media still listed after delete");
   return { detail: "upload, list, delete" };`);
 
+// The destination folder now travels in Upload.upload's `fields`; check it arrives.
+await check("DropzoneFolder", `${need}
+  const $http = A.get("$http"), media = "/umbraco/backoffice/umbracoapi/media/";
+  const folder = (await $http.post(media + "PostAddFolder", { parentId: -1, name: A.probe })).data;
+  need(folder && folder.id, "could not create a probe folder");
+  try {
+    const s = A.ctrl("DropzoneController"); await A.settle();
+    const vm = s.vm;
+    vm.parentFolder = { key: folder.key || folder.udi, name: folder.name };
+    const png = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="), (c) => c.charCodeAt(0));
+    vm.onFilesSelected([new File([png], A.probe + "-in-folder.png", { type: "image/png" })]);
+    vm.uploadAll(); await A.settle();
+    need(vm.queue[0].done, "upload: " + vm.queue[0].error);
+    const kids = (await $http.get("/umbraco/backoffice/umbracoapi/entity/GetChildren?id=" + folder.id + "&type=Media")).data || [];
+    need(kids.some((k) => (k.name || "").indexOf(A.probe) === 0), "uploaded file is not inside the chosen folder");
+    return { detail: "uploaded into a chosen folder, found there" };
+  } finally {
+    for (let i = 0; i < 2; i++) await $http.post(media + "DeleteById?id=" + folder.id).catch(() => {});
+  }`);
+
 await check("HiddenContent", `${need}
   const node = await A.firstContentNode();
   if (!node) return { verdict: "skipped", detail: "the test site has no content" };
@@ -326,6 +346,15 @@ await check("Restricted", `${need}
   s.remove(e); await A.settle();
   need(!(s.restricted || []).some((x) => String(x.node.key) === String(node.key)), "still restricted after remove");
   return { detail: "restrict, list, unrestrict '" + node.name + "'" };`);
+
+await check("Residue", `
+  const $http = A.get("$http");
+  const kids = async (id) => ((await $http.get("/umbraco/backoffice/umbracoapi/entity/GetChildren?id=" + id + "&type=Media")).data || [])
+    .filter((x) => /^audit-probe/.test(x.name || ""));
+  const groups = ((await $http.get("/umbraco/backoffice/umbracoapi/usergroups/GetUserGroups")).data || []).filter((g) => /^audit-probe/.test(g.name));
+  const left = [...(await kids(-1)).map((x) => "media " + x.name), ...(await kids(-21)).map((x) => "recycle bin " + x.name), ...groups.map((g) => "user group " + g.name)];
+  if (left.length) throw new Error("left behind: " + left.join(", "));
+  return { detail: "nothing named audit-probe in media, the recycle bin or user groups" };`);
 
 // Property editors: each plugin alias must be one Umbraco offers when creating a data type,
 // and its view must compile and render under a stand-in property model without an error.

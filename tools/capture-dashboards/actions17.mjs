@@ -201,10 +201,34 @@ const checks = {
       report("Restricted restrict/unrestrict", restrictOk && goneOk ? "pass" : "FAIL",
         restrictOk && goneOk ? "restricted to a member group, listed, made public" : `restrict=${restrictOk} (${JSON.stringify(got).slice(0, 120)}), unrestrict=${goneOk}`);
     } finally {
-      for (const d of made.docs) await api(`${M}/document/${d}`, { method: "DELETE" });
-      for (const t of made.types) await api(`${M}/document-type/${t}`, { method: "DELETE" });
-      if (made.group) await api(`${M}/member-group/${made.group}`, { method: "DELETE" });
+      // A page type cannot be deleted while pages of it exist, so a failed page delete
+      // would silently leave both behind. Every cleanup status is checked.
+      const left = [];
+      for (const d of made.docs) { const r = await api(`${M}/document/${d}`, { method: "DELETE" }); if (r.status >= 300) left.push(`page ${r.status}`); }
+      for (const t of made.types) { const r = await api(`${M}/document-type/${t}`, { method: "DELETE" }); if (r.status >= 300) left.push(`page type ${r.status}`); }
+      if (made.group) { const r = await api(`${M}/member-group/${made.group}`, { method: "DELETE" }); if (r.status >= 300) left.push(`member group ${r.status}`); }
+      if (left.length) report("ContentActions cleanup", "FAIL", left.join(", "));
     }
+  },
+
+  /** Anything named auditProbe still on the site is left over from a run; remove it. */
+  async Residue() {
+    const M = "/umbraco/management/api/v1";
+    const name = (x) => x.name ?? x.variants?.[0]?.name ?? "";
+    const list = async (u) => {
+      const r = await api(`${M}/${u}`);
+      if (r.status !== 200 || !Array.isArray(r.body?.items)) throw new Error(`listing ${u.split("?")[0]} answered ${r.status}`);
+      return r.body.items.filter((x) => name(x).startsWith("auditProbe"));
+    };
+    const docs = await list("tree/document/root?skip=0&take=500");
+    const types = await list("tree/document-type/root?skip=0&take=500&foldersOnly=false");
+    const groups = await list("member-group?skip=0&take=500");
+    const found = docs.length + types.length + groups.length;
+    for (const d of docs) await api(`${M}/document/${d.id}`, { method: "DELETE" });
+    for (const t of types) await api(`${M}/document-type/${t.id}`, { method: "DELETE" });
+    for (const g of groups) await api(`${M}/member-group/${g.id}`, { method: "DELETE" });
+    report("no probe residue", found ? "FAIL" : "pass",
+      found ? `removed ${docs.length} pages, ${types.length} page types, ${groups.length} member groups left by an earlier run` : "nothing named auditProbe on the site");
   },
 
   /** Route changed in v2.15.0 and was never exercised. */

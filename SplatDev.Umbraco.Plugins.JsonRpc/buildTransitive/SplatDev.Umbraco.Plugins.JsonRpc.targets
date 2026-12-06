@@ -8,5 +8,9 @@
       <SplatDevUmbracoPluginsJsonRpcContentFiles Include="$(SplatDevUmbracoPluginsJsonRpcContentFilesPath)" />
     </ItemGroup>
     <Copy SourceFiles="@(SplatDevUmbracoPluginsJsonRpcContentFiles)" DestinationFiles="@(SplatDevUmbracoPluginsJsonRpcContentFiles-&gt;'$(MSBuildProjectDirectory)\App_Plugins\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <!-- App_Plugins/ApiSettingsSurface held an Umbraco 8 property editor whose server code no longer
+         exists. Removed from the package, but the copy above never deletes, so an
+         upgraded site would keep registering the broken editor. Remove it once. -->
+    <RemoveDir Directories="$(MSBuildProjectDirectory)\App_Plugins\ApiSettingsSurface" Condition="Exists('$(MSBuildProjectDirectory)\App_Plugins\ApiSettingsSurface')" />
   </Target>
 </Project>

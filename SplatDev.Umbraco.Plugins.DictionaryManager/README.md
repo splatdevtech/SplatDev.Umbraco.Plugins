@@ -34,7 +34,7 @@ No registration call is needed. The package ships Umbraco composers, so the `Add
 
 The "Add item" form now shows a translation field for each of the site's languages even when the site has no dictionary items yet. The language columns used to come only from existing items, so on a new site there was no way to enter a translation. Fixed on Umbraco 13 and 17.
 
-Removed the "Dictionary Import & Export" property editor (alias `dictionaryManager`). It was an Umbraco 8 leftover: it appeared in the Umbraco 13 data type picker, but the server code it called no longer exists, so it could neither load nor import anything. Import and export are on the Dictionary Manager dashboard. A data type that still uses the alias shows Umbraco's "missing editor" placeholder; delete it or switch it to another editor.
+Removed the "Dictionary Import & Export" property editor (alias `dictionaryManager`). It was an Umbraco 8 leftover: it appeared in the Umbraco 13 data type picker, but the server code it called no longer exists, so it could neither load nor import anything. Import and export are on the Dictionary Manager dashboard. On an upgraded Umbraco 13 site the first build deletes the old `App_Plugins/DictionarySettingsSurface` folder, which the package had copied in. A data type that still uses the alias shows Umbraco's "missing editor" placeholder; delete it or switch it to another editor.
 
 ### 2.3.1 — 2026-12-04
 
