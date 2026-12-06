@@ -12,6 +12,12 @@ namespace SplatDev.Umbraco.Plugins.GoogleAnalytics.Controllers;
 /// </remarks>
 [Authorize(Policy = AuthorizationPolicies.BackOfficeAccess)]
 [Route("umbraco/api/analytics/[action]")]
+#if !NET10_0_OR_GREATER
+// Umbraco 13 authenticates the backoffice cookie only on /umbraco/backoffice/ paths, so
+// its dashboard calls this route; under /umbraco/api/ the same call arrives anonymous and
+// BackOfficeAccess answers 401. The /umbraco/api/ route stays for Umbraco 17.
+[Route("umbraco/backoffice/api/analytics/[action]")]
+#endif
 public class GoogleAnalyticsApiController : ControllerBase
 {
     private readonly IGoogleAnalyticsService _service;

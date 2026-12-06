@@ -20,7 +20,7 @@
       "name": "Dashboard",
       "element": "/App_Plugins/PdfCurator/dist/pdfc-dashboard-wrapper.element.js",
       "elementName": "pdfc-dashboard-wrapper",
-      "weight": 10,
+      "weight": 30,
       "meta": {
         "label": "#pdfCurator_dashboardLabel",
         "pathname": "dashboard"
@@ -56,28 +56,10 @@
       "name": "Review",
       "element": "/App_Plugins/PdfCurator/dist/pdfc-review-wrapper.element.js",
       "elementName": "pdfc-review-wrapper",
-      "weight": 30,
+      "weight": 10,
       "meta": {
         "label": "#pdfCurator_reviewLabel",
         "pathname": "review"
-      },
-      "conditions": [
-        {
-          "alias": "Umb.Condition.SectionAlias",
-          "match": "PdfCurator.Section"
-        }
-      ]
-    },
-    {
-      "type": "sectionView",
-      "alias": "PdfCurator.SectionView.Reports",
-      "name": "Reports",
-      "element": "/App_Plugins/PdfCurator/dist/pdfc-reports-wrapper.element.js",
-      "elementName": "pdfc-reports-wrapper",
-      "weight": 40,
-      "meta": {
-        "label": "#pdfCurator_reportsLabel",
-        "pathname": "reports"
       },
       "conditions": [
         {

@@ -27,11 +27,9 @@ free-form sending, and an inbound webhook receiver.
 
 | Umbraco | .NET | Backend API + webhook | Backoffice dashboard |
 |---------|------|----------------------|----------------------|
-| 13.x    | 8.0  | ✅                    | ❌ (Lit 3 requires the v14+ backoffice) |
 | 17.x    | 10.0 | ✅                    | ✅                   |
 
-On Umbraco 13 the plugin still sends messages and receives webhooks; only the UI is
-Umbraco 17-only.
+Umbraco 17 only. Umbraco 13 is not supported.
 
 ## Installation
 
@@ -44,9 +42,6 @@ adds `SplatDev.WhatsApp.Section` to the built-in **Administrators** group if it 
 Existing permissions on Administrators and all other groups are preserved. The plugin never
 removes a section permission during uninstall; custom groups must be granted access manually
 by an administrator.
-
-> On Umbraco 13 the backend API and webhook are available, but the Lit dashboard is not
-> supported. The permission backfill still runs on both Umbraco 13 and 17.
 
 
 ## Configuration
@@ -196,6 +191,10 @@ dotnet test --filter "Category=Integration"
 | Webhooks return 401 | `AppSecret` doesn't match the Meta app secret. |
 
 ## Changelog
+
+### 3.6.1 — 2026-12-04
+
+The README no longer lists Umbraco 13. This package is for Umbraco 17 only: it has no Umbraco 13 backoffice UI and is not supported on Umbraco 13. Nothing in the package itself changed.
 
 ### 3.6.0 — 2026-12-03
 

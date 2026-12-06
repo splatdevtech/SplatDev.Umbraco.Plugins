@@ -18,6 +18,10 @@ namespace SplatDev.Umbraco.Plugins.RedirectManager.Controllers
     [Route("umbraco/api/redirectmanager")]
     public class RedirectManagerController(RedirectUrlsRepository redirectUrlsRepository) : ManagementApiControllerBase
 #else
+    // The actions' templates ("all", "create", "{id:int}", ...) are absolute without a class
+    // route, so on Umbraco 13 they were mapped at the site root - /all, /create, /update,
+    // /{id} - shadowing any page at those paths.
+    [Route("umbraco/backoffice/api/redirectmanager")]
     public class RedirectManagerController(RedirectUrlsRepository redirectUrlsRepository) : UmbracoAuthorizedApiController
 #endif
     {

@@ -15,8 +15,7 @@ Lazy loading plugin for Umbraco — defers `img.lazy` and `iframe.lazy` until th
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 1.3.0           |
-| 17.x    | 10.0 | 1.3.0           |
+| 17.x    | 10.0 | 1.3.1           |
 
 ## Installation
 
@@ -29,6 +28,10 @@ dotnet add package SplatDev.Umbraco.Plugins.LazyLoad
 No registration call is needed. The package ships Umbraco composers, so the `AddComposers()` already in the default `Program.cs` picks the plugin up as soon as the package is referenced.
 
 ## Changelog
+
+### 1.3.1 — 2026-12-04
+
+The README no longer lists Umbraco 13. This package is for Umbraco 17 only: it has no Umbraco 13 backoffice UI and is not supported on Umbraco 13. Nothing in the package itself changed.
 
 ### 1.3.0 — 2026-12-03
 

@@ -1,11 +1,11 @@
-import { LitElement as z, nothing as _, html as l, css as S, state as p, customElement as U } from "@umbraco-cms/backoffice/external/lit";
+import { LitElement as U, nothing as _, html as l, css as z, state as p, customElement as S } from "@umbraco-cms/backoffice/external/lit";
 import { UmbElementMixin as N } from "@umbraco-cms/backoffice/element-api";
-import { UMB_AUTH_CONTEXT as O } from "@umbraco-cms/backoffice/auth";
-import { UMB_NOTIFICATION_CONTEXT as V } from "@umbraco-cms/backoffice/notification";
-function D(e) {
+import { UMB_AUTH_CONTEXT as B } from "@umbraco-cms/backoffice/auth";
+import { UMB_NOTIFICATION_CONTEXT as O } from "@umbraco-cms/backoffice/notification";
+function V(e) {
   let t = null, a = null;
   const s = e.consumeContext.bind(e), r = new Promise((n) => {
-    s(O, async (o) => {
+    s(B, async (o) => {
       var d;
       try {
         t = await ((d = o == null ? void 0 : o.getLatestToken) == null ? void 0 : d.call(o)) ?? null;
@@ -15,7 +15,7 @@ function D(e) {
       n();
     }), setTimeout(n, 3e3);
   });
-  return s(V, (n) => {
+  return s(O, (n) => {
     a = n;
   }), async (n, o = {}) => {
     await r;
@@ -29,16 +29,16 @@ function D(e) {
     return v;
   };
 }
-var M = Object.defineProperty, q = Object.getOwnPropertyDescriptor, w = (e) => {
+var D = Object.defineProperty, M = Object.getOwnPropertyDescriptor, w = (e) => {
   throw TypeError(e);
 }, h = (e, t, a, s) => {
-  for (var r = s > 1 ? void 0 : s ? q(t, a) : t, n = e.length - 1, o; n >= 0; n--)
+  for (var r = s > 1 ? void 0 : s ? M(t, a) : t, n = e.length - 1, o; n >= 0; n--)
     (o = e[n]) && (r = (s ? o(t, a, r) : o(r)) || r);
-  return s && r && M(t, a, r), r;
-}, k = (e, t, a) => t.has(e) || w("Cannot " + a), B = (e, t, a) => (k(e, t, "read from private field"), a ? a.call(e) : t.get(e)), $ = (e, t, a) => t.has(e) ? w("Cannot add the same private member more than once") : t instanceof WeakSet ? t.add(e) : t.set(e, a), c = (e, t, a) => (k(e, t, "access private method"), a), b, i, m, y, E, T, A, f;
-let u = class extends N(z) {
+  return s && r && D(t, a, r), r;
+}, k = (e, t, a) => t.has(e) || w("Cannot " + a), q = (e, t, a) => (k(e, t, "read from private field"), a ? a.call(e) : t.get(e)), $ = (e, t, a) => t.has(e) ? w("Cannot add the same private member more than once") : t instanceof WeakSet ? t.add(e) : t.set(e, a), c = (e, t, a) => (k(e, t, "access private method"), a), b, i, m, y, E, T, A, f;
+let u = class extends N(U) {
   constructor() {
-    super(...arguments), $(this, i), this._summary = null, this._entry = [], this._exit = [], this._countries = [], this._visits = null, this._loading = !0, this._days = 30, this._loadError = null, $(this, b, D(this)), this._api = "/umbraco/api/analyticsstats";
+    super(...arguments), $(this, i), this._summary = null, this._entry = [], this._exit = [], this._countries = [], this._visits = null, this._loading = !0, this._days = 30, this._loadError = null, $(this, b, V(this)), this._api = "/umbraco/api/analyticsstats";
   }
   connectedCallback() {
     super.connectedCallback(), c(this, i, y).call(this);
@@ -127,7 +127,7 @@ b = /* @__PURE__ */ new WeakMap();
 i = /* @__PURE__ */ new WeakSet();
 m = async function(e) {
   try {
-    const t = await B(this, b).call(this, `${this._api}${e}`);
+    const t = await q(this, b).call(this, `${this._api}${e}`);
     return t.ok ? await t.json() : (this._loadError = t.status === 401 || t.status === 403 ? "You are not authorised to read analytics. The request was refused, so anything shown below may be incomplete." : `The request did not succeed — the server returned ${t.status}${t.statusText ? ` ${t.statusText}` : ""}.`, null);
   } catch {
     return this._loadError ?? (this._loadError = "The request failed. See the browser console for details."), null;
@@ -137,9 +137,9 @@ y = async function() {
   this._loading = !0, this._loadError = null;
   const [e, t, a, s, r] = await Promise.all([
     c(this, i, m).call(this, `/summary?days=${this._days}`),
-    c(this, i, m).call(this, "/by-entry-url?take=10"),
-    c(this, i, m).call(this, "/by-exit-url?take=10"),
-    c(this, i, m).call(this, "/results-by?filter=country&take=10"),
+    c(this, i, m).call(this, "/ByEntryUrl?take=10"),
+    c(this, i, m).call(this, "/ByExitUrl?take=10"),
+    c(this, i, m).call(this, "/ResultsBy?filter=country&take=10"),
     c(this, i, m).call(this, "/visits?page=1&pageSize=20")
   ]);
   e && (this._summary = e), t && (this._entry = t), a && (this._exit = a), s && (this._countries = s), r && (this._visits = r), this._loading = !1;
@@ -190,7 +190,7 @@ f = function(e, t, a) {
       </uui-box>
     `;
 };
-u.styles = S`
+u.styles = z`
     :host { display: block; padding: var(--uui-size-layout-1, 24px); }
     h1 { font-size: 1.5rem; font-weight: 600; margin: 0 0 6px; }
     .description { color: var(--uui-color-text-alt, #6b7280); margin: 0 0 22px; max-width: 64ch; }
@@ -278,7 +278,7 @@ h([
   p()
 ], u.prototype, "_loadError", 2);
 u = h([
-  U("analytics-dashboard")
+  S("analytics-dashboard")
 ], u);
 const W = u;
 export {

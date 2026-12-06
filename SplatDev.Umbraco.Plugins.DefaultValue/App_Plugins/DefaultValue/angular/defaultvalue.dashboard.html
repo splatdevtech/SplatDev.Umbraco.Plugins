@@ -1,0 +1,75 @@
+<div ng-controller="splatDev.DefaultValue.DashboardController" class="default-value-dashboard">
+    <div class="umb-panel-header">
+        <h1>Default Values</h1>
+        <p class="umb-panel-description">
+            Values a property starts with when an editor creates content of a document type.
+            A rule fills the property only when it is empty.
+        </p>
+    </div>
+
+    <div ng-if="loadError" class="alert alert-danger" role="alert">{{loadError}}</div>
+
+    <div style="display:flex;gap:12px;align-items:center;margin:16px 0;">
+        <button type="button" class="btn btn-primary" ng-click="add()">Add rule</button>
+        <input type="text" class="umb-property-editor umb-textstring" style="max-width:300px;"
+               placeholder="Filter by document type or property..." ng-model="filter" />
+    </div>
+
+    <div ng-if="form" class="umb-box">
+        <div class="umb-box-header"><h3>{{form.id ? "Edit rule" : "New rule"}}</h3></div>
+        <div class="umb-box-content" style="padding:16px;">
+            <div class="control-group">
+                <label>Document type alias</label>
+                <input type="text" class="umb-property-editor umb-textstring" ng-model="form.documentTypeAlias" placeholder="blogPost" />
+            </div>
+            <div class="control-group">
+                <label>Property alias</label>
+                <input type="text" class="umb-property-editor umb-textstring" ng-model="form.propertyAlias" placeholder="pageTitle" />
+            </div>
+            <div class="control-group">
+                <label>Default value</label>
+                <input type="text" class="umb-property-editor umb-textstring" ng-model="form.defaultValue" placeholder="Untitled" />
+            </div>
+            <div class="control-group">
+                <label>Priority</label>
+                <input type="number" class="umb-property-editor" ng-model="form.priority" />
+            </div>
+            <div class="control-group">
+                <label><input type="checkbox" ng-model="form.isEnabled" /> Enabled</label>
+            </div>
+            <button type="button" class="btn btn-success" ng-click="save()"
+                    ng-disabled="saving || !form.documentTypeAlias || !form.propertyAlias">Save</button>
+            <button type="button" class="btn" ng-click="cancel()">Cancel</button>
+        </div>
+    </div>
+
+    <p ng-if="loading">Loading rules...</p>
+
+    <p ng-if="!loading && !loadError && rules.length === 0">No rules yet. Use "Add rule" to create one.</p>
+
+    <table ng-if="!loading && rules.length" class="table table-striped">
+        <thead>
+            <tr>
+                <th>Document type</th>
+                <th>Property</th>
+                <th>Default value</th>
+                <th>Priority</th>
+                <th>Enabled</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr ng-repeat="rule in rules | filter:matches">
+                <td><code>{{rule.documentTypeAlias}}</code></td>
+                <td><code>{{rule.propertyAlias}}</code></td>
+                <td>{{rule.defaultValue}}</td>
+                <td>{{rule.priority}}</td>
+                <td>{{rule.isEnabled ? "Yes" : "No"}}</td>
+                <td style="white-space:nowrap;">
+                    <button type="button" class="btn btn-small" ng-click="edit(rule)">Edit</button>
+                    <button type="button" class="btn btn-small btn-danger" ng-click="remove(rule)">Delete</button>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</div>

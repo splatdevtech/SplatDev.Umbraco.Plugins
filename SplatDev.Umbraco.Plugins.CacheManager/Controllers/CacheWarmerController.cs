@@ -27,6 +27,11 @@ namespace SplatDev.Umbraco.Plugins.CacheManager.Controllers
         CacheWarmerEntryRepository repository,
         UrlNotFoundRepository urlNotFoundRepository) : ManagementApiControllerBase
 #else
+    // The actions carry attribute templates ("last-task", "statistics", ...) for Umbraco 17.
+    // Without a class route those templates are absolute on Umbraco 13 too, so the actions
+    // were mapped at the site root - /statistics, /last-task - and the dashboard's
+    // conventional /umbraco/backoffice/api/CacheWarmer/GetLastTask URLs all answered 404.
+    [Route("umbraco/backoffice/api/CacheWarmer")]
     public class CacheWarmerController(
         IMemoryCache memoryCache,
         CacheWarmerService cacheWarmerService,

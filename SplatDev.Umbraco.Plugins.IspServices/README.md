@@ -11,8 +11,7 @@ Umbraco ISP / IP resolution service — resolves client IP addresses including X
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 2.1.0           |
-| 17.x    | 10.0 | 2.1.0           |
+| 17.x    | 10.0 | 2.1.1           |
 
 ## Installation
 
@@ -56,6 +55,10 @@ public class MyController : SurfaceController
 - No support for `X-Real-IP` or other proxy headers beyond `X-Forwarded-For`
 
 ## Changelog
+
+### 2.1.1 — 2026-12-04
+
+The README no longer lists Umbraco 13. This package is for Umbraco 17 only and is not supported on Umbraco 13. Nothing in the package itself changed.
 
 ### 2.1.0 — 2026-12-03
 

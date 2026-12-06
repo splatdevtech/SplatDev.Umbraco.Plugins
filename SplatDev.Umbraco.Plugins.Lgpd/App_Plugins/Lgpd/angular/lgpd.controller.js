@@ -3,7 +3,7 @@ angular.module("umbraco").controller("LgpdDashboardController", [
     function ($scope, $http) {
         // Umbraco 13 counterpart of the Lit dashboard. Same endpoints, same rules —
         // notably that a refusal needs a justificativa before the API will accept it.
-        var api = "/umbraco/api/lgpd";
+        var api = "/umbraco/backoffice/api/lgpd";
 
         $scope.rotuloDireito = {
             confirmacao: "Confirmação de tratamento (art. 18, I)",

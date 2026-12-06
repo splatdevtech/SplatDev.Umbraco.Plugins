@@ -1,24 +1,24 @@
-import { customElement as o } from "@umbraco-cms/backoffice/external/lit";
-import { P as f } from "./chunks/pdfc-section-wrapper-CRTErGV-.js";
-var s = Object.getOwnPropertyDescriptor, i = (a, p, c, n) => {
-  for (var r = n > 1 ? void 0 : n ? s(p, c) : p, e = a.length - 1, l; e >= 0; e--)
+import { customElement as c } from "@umbraco-cms/backoffice/external/lit";
+import { P as s } from "./chunks/pdfc-section-wrapper-DlgooSWZ.js";
+var f = Object.getOwnPropertyDescriptor, i = (a, p, o, n) => {
+  for (var r = n > 1 ? void 0 : n ? f(p, o) : p, e = a.length - 1, l; e >= 0; e--)
     (l = a[e]) && (r = l(r) || r);
   return r;
 };
-let t = class extends f {
+let t = class extends s {
   get headline() {
     return "Library";
   }
   get componentTag() {
-    return "pdfc-library";
+    return "pdfc-library-browser";
   }
 };
 t = i([
-  o("pdfc-library-wrapper")
+  c("pdfc-library-wrapper")
 ], t);
-const u = t;
+const b = t;
 export {
   t as PdfcLibraryWrapperElement,
-  u as default
+  b as default
 };
 //# sourceMappingURL=pdfc-library-wrapper.element.js.map

@@ -15,8 +15,8 @@ Umbraco email integration plugin — send templated HTML emails from Umbraco usi
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 2.2.0           |
-| 17.x    | 10.0 | 2.2.0           |
+| 13.x    | 8.0  | 2.2.1           |
+| 17.x    | 10.0 | 2.2.1           |
 
 ## Installation
 
@@ -98,6 +98,10 @@ The `MailerApiController` exposes a test endpoint at `/umbraco/backoffice/api/Ma
 - Umbraco `GlobalSettings:Smtp` configuration
 
 ## Changelog
+
+### 2.2.1 — 2026-12-04
+
+The dashboard's "send a test email" never reached the server. The action was mapped at the site root (`/send-test`) instead of under the controller, so the dashboard's request matched nothing. It is now `/umbraco/api/mailer/send-test` on Umbraco 17 and `/umbraco/backoffice/api/MailerApi/send-test` on Umbraco 13.
 
 ### 2.2.0 — 2026-12-03
 

@@ -12,7 +12,7 @@ angular.module("umbraco").controller("PasswordSettingsDashboardController", [
 
         $scope.loadPolicy = function () {
             $scope.loading = true;
-            $http.get("/umbraco/api/passwordsettings/GetPolicy")
+            $http.get("/umbraco/backoffice/api/passwordsettings/GetPolicy")
                 .then(function (response) {
                     $scope.policy = response.data;
                 })
@@ -29,7 +29,7 @@ angular.module("umbraco").controller("PasswordSettingsDashboardController", [
             $scope.saving = true;
             $scope.successMessage = "";
             $scope.errorMessage = "";
-            $http.post("/umbraco/api/passwordsettings/SavePolicy", $scope.policy)
+            $http.post("/umbraco/backoffice/api/passwordsettings/SavePolicy", $scope.policy)
                 .then(function (response) {
                     $scope.policy = response.data;
                     $scope.successMessage = "Policy saved successfully.";
@@ -44,7 +44,7 @@ angular.module("umbraco").controller("PasswordSettingsDashboardController", [
 
         $scope.validatePassword = function () {
             if (!$scope.testPassword) return;
-            $http.post("/umbraco/api/passwordsettings/ValidatePassword", { password: $scope.testPassword })
+            $http.post("/umbraco/backoffice/api/passwordsettings/ValidatePassword", { password: $scope.testPassword })
                 .then(function (response) {
                     $scope.validationResult = response.data;
                 })

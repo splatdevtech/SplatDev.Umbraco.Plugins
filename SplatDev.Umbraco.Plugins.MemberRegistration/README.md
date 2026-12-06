@@ -42,6 +42,10 @@ to run by hand.
 
 ## Changelog
 
+### 2.4.1 — 2026-12-04
+
+The Umbraco 13 dashboard could not load or save anything. It called its API under `/umbraco/api/`, where Umbraco 13 does not read the backoffice login, so every request arrived anonymous and answered 401. The API now also answers under `/umbraco/backoffice/api/` on Umbraco 13, and the dashboard calls it there. Umbraco 17 is unchanged. The public `Register` and `VerifyEmail` endpoints keep their `/umbraco/api/` addresses.
+
 ### 2.4.0 — 2026-12-03
 
 Built against the latest minor releases of Umbraco: Umbraco 13.16.5 (up from 13.12.0) and Umbraco 17.8.2 (up from 17.3.4). These are now the minimum supported versions, so a site on an earlier 13.x or 17.x release must upgrade Umbraco before installing this version. No functional changes.

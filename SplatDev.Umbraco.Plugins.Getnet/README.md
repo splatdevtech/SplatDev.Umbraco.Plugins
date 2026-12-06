@@ -84,6 +84,10 @@ payment — so a site that never calls `RecordAsync` will show an empty dashboar
 
 ## Changelog
 
+### 1.3.1 — 2026-12-04
+
+The dashboard now loads on Umbraco 17. Its transactions table was created in Umbraco's database while the plugin reads its own (`umbraco/Data/getnet.db`, or the `GetnetDb` connection string), so every dashboard request failed. Sites that already installed an earlier version get the table created in the right place on the next start.
+
 ### 1.3.0 — 2026-12-03
 
 Built against the latest minor releases of Umbraco: Umbraco 13.16.5 (up from 13.12.0) and Umbraco 17.8.2 (up from 17.4.2). These are now the minimum supported versions, so a site on an earlier 13.x or 17.x release must upgrade Umbraco before installing this version. The backoffice client's build toolchain was also brought up to date (Vite 6.4.6, with patched transitive dependencies), closing published npm security advisories; the shipped JavaScript is unchanged. No functional changes.

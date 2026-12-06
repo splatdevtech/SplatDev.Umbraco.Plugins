@@ -11,7 +11,7 @@ AdPreview is an Umbraco property editor for building a small image advertisement
 
 ## Install
 
-Install `SplatDev.Umbraco.Plugins.AdPreview` into an Umbraco 17 site. The package also carries the Umbraco 13 target for existing installations.
+Install `SplatDev.Umbraco.Plugins.AdPreview` into an Umbraco 17 site.
 
 Create a property using the **Ad Preview** property editor schema. Edit the ad inline, save it, and publish the content as usual. The editor currently accepts an image URL; a future iteration can add the native media picker without changing the stored contract.
 
@@ -20,6 +20,10 @@ Create a property using the **Ad Preview** property editor schema. Edit the ad i
 The persisted value is JSON with the stable original field names. `overlay` controls whether title and description are rendered over the image. Preview links open in a new tab when `url` is provided.
 
 ## Changelog
+
+### 1.1.1 — 2026-12-04
+
+The README no longer lists Umbraco 13. This package is for Umbraco 17 only: it has no Umbraco 13 backoffice UI and is not supported on Umbraco 13. Nothing in the package itself changed.
 
 ### 1.1.0 — 2026-12-03
 

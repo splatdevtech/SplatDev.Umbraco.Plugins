@@ -17,8 +17,8 @@ Member type management plugin for Umbraco CMS — create, edit, and manage custo
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 2.4.0           |
-| 17.x    | 10.0 | 2.4.0           |
+| 13.x    | 8.0  | 2.4.1           |
+| 17.x    | 10.0 | 2.4.1           |
 
 ## Installation
 
@@ -66,6 +66,10 @@ npm run build
 - Client dashboard requires manual build step after package installation; assets are not pre-built in the NuGet package
 
 ## Changelog
+
+### 2.4.1 — 2026-12-04
+
+The Umbraco 13 dashboard could not load or save anything. It called its API under `/umbraco/api/`, where Umbraco 13 does not read the backoffice login, so every request arrived anonymous and answered 401. The API now also answers under `/umbraco/backoffice/api/` on Umbraco 13, and the dashboard calls it there. Umbraco 17 is unchanged.
 
 ### 2.4.0 — 2026-12-03
 

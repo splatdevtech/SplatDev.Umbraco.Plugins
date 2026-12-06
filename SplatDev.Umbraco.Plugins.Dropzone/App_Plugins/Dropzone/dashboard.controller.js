@@ -16,7 +16,7 @@
         vm.limits = null;
         vm.loadError = null;
 
-        var baseUrl = "/umbraco/api/dropzone/";
+        var baseUrl = "/umbraco/backoffice/api/dropzone/";
 
         function describeFailure(response) {
             if (response && (response.status === 401 || response.status === 403)) {

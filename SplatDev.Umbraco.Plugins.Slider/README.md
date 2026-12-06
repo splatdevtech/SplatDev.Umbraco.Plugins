@@ -21,8 +21,7 @@ Image slider plugin for Umbraco — stores slide data with EF Core, managed from
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 1.5.0           |
-| 17.x    | 10.0 | 1.5.0           |
+| 17.x    | 10.0 | 1.5.1           |
 
 ## Installation
 
@@ -93,6 +92,10 @@ from the slider's own settings; autoplay pauses on hover, while the tab is hidde
 for visitors who ask for reduced motion.
 
 ## Changelog
+
+### 1.5.1 — 2026-12-04
+
+The README no longer lists Umbraco 13. This package is for Umbraco 17 only: it has no Umbraco 13 backoffice UI and is not supported on Umbraco 13. Nothing in the package itself changed.
 
 ### 1.5.0 — 2026-12-03
 

@@ -1,6 +1,6 @@
 # ENotAssina
 
-e-Not Assina electronic signature integration for Umbraco. Supports document creation, sequential signing, webhook processing, PDF download, and a Lit 3 backoffice dashboard. Supports Umbraco 13 (net8.0) and Umbraco 17 (net10.0).
+e-Not Assina electronic signature integration for Umbraco. Supports document creation, sequential signing, webhook processing, PDF download, and a Lit 3 backoffice dashboard. Supports Umbraco 17 (net10.0).
 
 
 <!-- screenshot:start -->
@@ -15,8 +15,7 @@ e-Not Assina electronic signature integration for Umbraco. Supports document cre
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 1.3.0           |
-| 17.x    | 10.0 | 1.3.0           |
+| 17.x    | 10.0 | 1.3.1           |
 
 ## Installation
 
@@ -42,6 +41,10 @@ Add to `appsettings.json`:
 ```
 
 ## Changelog
+
+### 1.3.1 — 2026-12-04
+
+The README no longer lists Umbraco 13. This package is for Umbraco 17 only: it has no Umbraco 13 backoffice UI and is not supported on Umbraco 13. Nothing in the package itself changed.
 
 ### 1.3.0 — 2026-12-03
 

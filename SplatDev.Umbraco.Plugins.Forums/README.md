@@ -15,8 +15,8 @@ Discussion forums plugin for Umbraco 13 (net8.0) and Umbraco 17 (net10.0).
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 2.3.0           |
-| 17.x    | 10.0 | 2.3.0           |
+| 13.x    | 8.0  | 2.3.1           |
+| 17.x    | 10.0 | 2.3.1           |
 
 ## Installation
 
@@ -67,6 +67,10 @@ npm run build
 ```
 
 ## Changelog
+
+### 2.3.1 — 2026-12-04
+
+On Umbraco 13 the dashboard listed threads but could not lock, pin or delete them. The API now also answers under `/umbraco/backoffice/api/` on Umbraco 13 and the dashboard calls it there; Umbraco 13 only reads the backoffice login on that path, so under `/umbraco/api/` these calls arrived anonymous and answered 401. Umbraco 17 is unchanged.
 
 ### 2.3.0 — 2026-12-03
 

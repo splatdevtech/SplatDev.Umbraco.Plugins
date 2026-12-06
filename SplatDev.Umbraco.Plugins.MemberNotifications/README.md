@@ -11,7 +11,7 @@ Member-facing in-app notification system for Umbraco 17 (net10.0). Stores notifi
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 17.x    | 10.0 | 1.4.0           |
+| 17.x    | 10.0 | 1.4.1           |
 
 ## Installation
 
@@ -57,6 +57,10 @@ siblings) do not exist before Umbraco 17.4, which is why the package now require
 
 
 ## Changelog
+
+### 1.4.1 — 2026-12-04
+
+The settings screen under Members now loads, and the security notifications it configures are now sent. The settings store and the fourteen event handlers were never registered, so the screen's API failed and no event was acted on.
 
 ### 1.4.0 — 2026-12-03
 

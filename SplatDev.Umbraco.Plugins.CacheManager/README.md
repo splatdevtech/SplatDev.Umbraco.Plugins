@@ -15,8 +15,8 @@ Umbraco cache management and warming plugin — multi-layer caching with EF Core
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 2.2.0           |
-| 17.x    | 10.0 | 2.2.0           |
+| 13.x    | 8.0  | 2.2.1           |
+| 17.x    | 10.0 | 2.2.1           |
 
 ## Installation
 
@@ -85,6 +85,10 @@ Trigger manually from the backoffice dashboard or let the background service run
 - `Microsoft.EntityFrameworkCore` — DB context for cache tracking tables
 
 ## Changelog
+
+### 2.2.1 — 2026-12-04
+
+The Umbraco 13 Cache Warmer dashboard could not load or run anything. Its API was only routed where Umbraco 13 does not read the backoffice login, and the dashboard called action names (`ClearCache`, `GetStatistics`, ...) rather than the routes the API declares (`clear-cache`, `statistics`, ...). Both are fixed. Umbraco 17 is unchanged.
 
 ### 2.2.0 — 2026-12-03
 

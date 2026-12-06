@@ -3,7 +3,7 @@
 <!-- screenshot:start -->
 <!-- screenshot:end -->
 
-Umbraco Words API plugin — validate English word classification (noun detection) using the WordsAPI service via RapidAPI. Supports Umbraco 13 (net8.0) and Umbraco 17 (net10.0).
+Umbraco Words API plugin — validate English word classification (noun detection) using the WordsAPI service via RapidAPI. Supports Umbraco 17 (net10.0).
 
 [![NuGet](https://img.shields.io/nuget/v/SplatDev.Umbraco.Plugins.WordsApi.svg)](https://www.nuget.org/packages/SplatDev.Umbraco.Plugins.WordsApi)
 
@@ -11,8 +11,7 @@ Umbraco Words API plugin — validate English word classification (noun detectio
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 2.1.0           |
-| 17.x    | 10.0 | 2.1.0           |
+| 17.x    | 10.0 | 2.1.1           |
 
 ## Installation
 
@@ -83,6 +82,10 @@ if (!memoryCache.TryGetValue(cacheKey, out bool isNoun))
 | `DefinitionDetails` | `Definition` (string), `PartOfSpeech` (string) — e.g. "noun", "verb" |
 
 ## Changelog
+
+### 2.1.1 — 2026-12-04
+
+The README no longer lists Umbraco 13. This package is for Umbraco 17 only and is not supported on Umbraco 13. Nothing in the package itself changed.
 
 ### 2.1.0 — 2026-12-03
 

@@ -4,6 +4,7 @@ import { UmbElementMixin } from "@umbraco-cms/backoffice/element-api";
 import { BUNDLE_URL, SECTION_WRAPPER_STYLES } from "./pdfc-constants";
 import { API_BASE } from "./auth-adapter";
 import { createAuthFetch } from "./auth-fetch";
+import { createAuthEventSource } from "./auth-event-source";
 
 const styles = css([SECTION_WRAPPER_STYLES] as unknown as TemplateStringsArray);
 
@@ -47,6 +48,18 @@ export abstract class PdfcSectionWrapper extends UmbElementMixin(LitElement) {
         : input.url;
       return url.startsWith(API_BASE) ? authFetch(input, init) : original(input, init);
     };
+
+    // EventSource has the same problem and no way to add a header at all, so the review
+    // queue's /events stream answered 401. Streams under the API prefix are read through
+    // the authorised fetch instead; any other EventSource is the browser's own.
+    const NativeEventSource = window.EventSource;
+    const AuthEventSource = createAuthEventSource(authFetch);
+    window.EventSource = function (url: string | URL, init?: EventSourceInit) {
+      return url.toString().startsWith(API_BASE)
+        ? new AuthEventSource(url)
+        : new NativeEventSource(url, init);
+    } as unknown as typeof EventSource;
+    Object.assign(window.EventSource, { CONNECTING: 0, OPEN: 1, CLOSED: 2 });
   }
 
   private async _loadPdfcBundle(): Promise<void> {

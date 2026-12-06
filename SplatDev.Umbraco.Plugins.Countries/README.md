@@ -8,7 +8,7 @@
 
 <!-- screenshot:end -->
 
-Umbraco countries data plugin — seeds and maintains a `countries` database table with ISO country codes, names, and nationality data. Supports Umbraco 13 (net8.0) and Umbraco 17 (net10.0).
+Umbraco countries data plugin — seeds and maintains a `countries` database table with ISO country codes, names, and nationality data. Supports Umbraco 17 (net10.0).
 
 [![NuGet](https://img.shields.io/nuget/v/SplatDev.Umbraco.Plugins.Countries.svg)](https://www.nuget.org/packages/SplatDev.Umbraco.Plugins.Countries)
 
@@ -16,8 +16,7 @@ Umbraco countries data plugin — seeds and maintains a `countries` database tab
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 2.3.0           |
-| 17.x    | 10.0 | 2.3.0           |
+| 17.x    | 10.0 | 2.3.1           |
 
 ## Installation
 
@@ -84,6 +83,12 @@ var results = db.Fetch<Country>("WHERE enShortName LIKE @0", $"%{query}%");
 | `CountrySchemaMigrationComposer` | Registers the migration plan via Umbraco's `Upgrader` |
 
 ## Changelog
+
+### 2.3.1 — 2026-12-04
+
+The country picker now loads on Umbraco 17. Its script failed as it loaded ("Unsupported decorator location: field"), so the property editor never appeared on a document type.
+
+The README no longer lists Umbraco 13. This package is for Umbraco 17 only: it has no Umbraco 13 backoffice UI and is not supported on Umbraco 13. Nothing in the package itself changed.
 
 ### 2.3.0 — 2026-12-03
 

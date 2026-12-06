@@ -20,7 +20,6 @@ Static constant classes grouped under the `UmbracoCms.Plugins` namespace, all as
 
 | Framework | Umbraco version |
 |-----------|----------------|
-| net8.0    | Umbraco 13     |
 | net10.0   | Umbraco 17     |
 
 ## NuGet
@@ -41,6 +40,10 @@ This is a **headless library** — no backoffice dashboard, property editors, or
 This is a **headless library** — no backoffice dashboard, property editors, or UI components. It operates purely as a shared constants/helpers package registered via DI composition.
 
 ## Changelog
+
+### 2.0.6 — 2026-12-04
+
+The README no longer lists Umbraco 13. This package is for Umbraco 17 only and is not supported on Umbraco 13. Nothing in the package itself changed.
 
 ### 2.0.5 — 2026-10-28
 

@@ -4,18 +4,7 @@
     "/App_Plugins/CopyValue/angular/copyvalue.propertyeditor.controller.js"
   ],
   "css": [],
-  "propertyEditors": [
-    {
-      "alias": "SplatDev.CopyValue",
-      "name": "Copy Value",
-      "editor": {
-        "view": "/App_Plugins/CopyValue/angular/copyvalue.propertyeditor.html",
-        "valueType": "STRING"
-      },
-      "icon": "icon-documents",
-      "group": "Common"
-    }
-  ],
+  "propertyEditors": [],
   "gridEditors": [],
   "dashboards": [
     {

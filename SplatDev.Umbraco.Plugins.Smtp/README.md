@@ -15,8 +15,8 @@ SMTP email configuration UI for Umbraco backoffice — configure, test, and mana
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 2.5.0           |
-| 17.x    | 10.0 | 2.5.0           |
+| 13.x    | 8.0  | 2.5.1           |
+| 17.x    | 10.0 | 2.5.1           |
 
 ## Installation
 
@@ -68,6 +68,10 @@ After registration, the Smtp dashboard appears in the Umbraco backoffice. Naviga
 - No built-in email queue or retry mechanism; email delivery depends on the configured SMTP server
 
 ## Changelog
+
+### 2.5.1 — 2026-12-04
+
+The Umbraco 13 dashboard could not load or save anything. It called its API under `/umbraco/api/`, where Umbraco 13 does not read the backoffice login, so every request arrived anonymous and answered 401. The API now also answers under `/umbraco/backoffice/api/` on Umbraco 13, and the dashboard calls it there. Umbraco 17 is unchanged.
 
 ### 2.5.0 — 2026-12-03
 

@@ -11,7 +11,7 @@
 		<FileVersion>3.0.0</FileVersion>
 		<PackageId>SplatDev.Umbraco.Plugins.PdfCurator</PackageId>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
-		<Version>3.1.0</Version>
+		<Version>3.1.1</Version>
 		<Authors>SplatDev</Authors>
 		<Description>Umbraco 17 Book Library add-on — backoffice section with Dashboard, Library, Review, and Reports powered by PdfCurator.Web components.</Description>
 		<PackageTags>umbraco umbraco-marketplace pdf book library curator</PackageTags>
@@ -38,8 +38,8 @@
 		<PackageReference Include="Umbraco.Cms.Api.Management" Version="17.8.2" />
 		<PackageReference Include="Umbraco.Cms.Web.Common" Version="17.8.2" />
 		<PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.10" />
-		<PackageReference Include="PdfCurator.Core" Version="0.2.38" />
-		<PackageReference Include="PdfCurator.Web" Version="0.2.38" />
+		<PackageReference Include="PdfCurator.Core" Version="0.2.43" />
+		<PackageReference Include="PdfCurator.Web" Version="0.2.43" />
 	</ItemGroup>
 
 	<ItemGroup Condition="'$(TargetFramework)' == 'net8.0'">

@@ -36,6 +36,10 @@ This package configures presentation data only. It does not connect accounts, pu
 
 ## Changelog
 
+### 1.2.1 — 2026-12-04
+
+The property editor now loads on Umbraco 17. Its script failed as it loaded ("Unsupported decorator location: field"), so the editor never appeared on a document type.
+
 ### 1.2.0 — 2026-12-03
 
 Built against the latest minor releases of Umbraco: Umbraco 17.8.2 (up from 17.3.4). These are now the minimum supported versions, so a site on an earlier 17.x release must upgrade Umbraco before installing this version. The backoffice client's build toolchain was also brought up to date (Vite 6.4.6, with patched transitive dependencies), closing published npm security advisories; the shipped JavaScript is unchanged. No functional changes.
