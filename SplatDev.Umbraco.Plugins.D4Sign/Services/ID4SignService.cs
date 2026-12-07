@@ -19,7 +19,7 @@ public interface ID4SignService
         byte[] pdfBytes,
         CancellationToken ct = default);
 
-    /// <summary>Returns <c>true</c> if D4Sign reports the document as fully signed (statusId = "3").</summary>
+    /// <summary>Returns <c>true</c> if D4Sign reports the document as fully signed (statusId = "4", Finalizado).</summary>
     Task<bool> IsSignedAsync(string docUuid, CancellationToken ct = default);
 
     /// <summary>
@@ -28,6 +28,6 @@ public interface ID4SignService
     /// </summary>
     Task<byte[]?> DownloadSignedPdfAsync(string docUuid, CancellationToken ct = default);
 
-    /// <summary>Processes an inbound D4Sign webhook payload (document_signed, document_canceled …).</summary>
+    /// <summary>Processes an inbound D4Sign webhook payload (type_post 1 finished, 2 e-mail not delivered, 3 cancelled, 4 one signer signed).</summary>
     Task ProcessWebhookAsync(D4SignWebhookPayload payload, CancellationToken ct = default);
 }

@@ -35,20 +35,54 @@ public class D4SignApiController(
     // ── Webhook ───────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// Receives lifecycle events from D4Sign (document_signed, document_canceled, …).
+    /// Receives lifecycle events from D4Sign (form-data: uuid, type_post 1–4, message, email).
     /// Secure the URL by keeping it secret — store it only in D4Sign:WebhookUrl config.
     /// </summary>
     [AllowAnonymous]
     [HttpPost]
-    public async Task<IActionResult> Webhook(
-        [FromBody] D4SignWebhookPayload? payload,
-        CancellationToken ct)
+    public async Task<IActionResult> Webhook(CancellationToken ct)
     {
+        // D4Sign posts form-data with the id in "uuid". A [FromBody] JSON binding
+        // answered every real callback with 415, so read either shape here.
+        var payload = await ReadWebhookPayloadAsync(ct);
         if (payload is null || string.IsNullOrWhiteSpace(payload.UuidDocument))
             return BadRequest();
 
         await d4SignService.ProcessWebhookAsync(payload, ct);
         return Ok();
+    }
+
+    private async Task<D4SignWebhookPayload?> ReadWebhookPayloadAsync(CancellationToken ct)
+    {
+        if (Request.HasFormContentType)
+        {
+            var form = await Request.ReadFormAsync(ct);
+            string? Field(string name) => form.TryGetValue(name, out var v) ? v.ToString() : null;
+            return new D4SignWebhookPayload
+            {
+                UuidDocument = Field("uuid") ?? Field("uuid_document") ?? "",
+                TypePost     = Field("type_post") ?? "",
+                Message      = Field("message"),
+                Email        = Field("email"),
+            };
+        }
+
+        try
+        {
+            using var doc = await System.Text.Json.JsonDocument.ParseAsync(Request.Body, cancellationToken: ct);
+            var root = doc.RootElement;
+            if (root.ValueKind != System.Text.Json.JsonValueKind.Object) return null;
+            var payload = System.Text.Json.JsonSerializer.Deserialize<D4SignWebhookPayload>(root)
+                          ?? new D4SignWebhookPayload();
+            if (string.IsNullOrWhiteSpace(payload.UuidDocument) &&
+                root.TryGetProperty("uuid", out var uuid))
+                payload.UuidDocument = uuid.ToString();
+            return payload;
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return null;
+        }
     }
 
     // ── Dashboard API ─────────────────────────────────────────────────────────
