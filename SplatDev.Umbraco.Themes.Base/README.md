@@ -194,6 +194,10 @@ Other UmbracoCms themes depend on this package and override or extend:
 
 ## Changelog
 
+### 1.1.1 — 2026-12-06
+
+Requires Yaml2Schema 1.2.2, which stops this theme from adding a second copy of a property when another installed theme has already created the same document type. Before, installing two themes that share a type (Contact Page, for example) could leave the site unable to build its models.
+
 ### 1.1.0 — 2026-12-03
 
 Built against the latest minor releases of Umbraco: Umbraco 13.16.5 (up from 13.12.0) and Umbraco 17.8.2 (up from 17.3.4). These are now the minimum supported versions, so a site on an earlier 13.x or 17.x release must upgrade Umbraco before installing this version. No functional changes.

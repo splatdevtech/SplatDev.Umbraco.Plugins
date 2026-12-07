@@ -70,6 +70,12 @@ documentTypes:
 
 ## Changelog
 
+### 1.2.2 — 2026-12-06
+
+Updating an existing document type no longer adds a property the type already has. When the YAML put that property on a tab the type did not have yet, the whole tab was added without checking, so the type ended up with two properties of the same alias, and Models Builder then refused to build any model for the site. It happened whenever two themes defined the same type: install Portfolio and Corporate together and Contact Page gained a second `formHeadline`. Aliases are now compared case-insensitively, including properties inherited from compositions, and a new tab whose properties all already exist is not added.
+
+A site that already has the duplicate keeps it: open Settings → Document Types → Contact Page and delete the `formHeadline` on the Form tab. Its values are lost, but only the copy on the Content tab was ever shown on the page.
+
 ### 1.2.1 — 2026-12-04
 
 The README no longer lists Umbraco 13. This package is for Umbraco 17 only: it has no Umbraco 13 backoffice UI and is not supported on Umbraco 13. Nothing in the package itself changed.

@@ -337,7 +337,42 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
             existing.AllowedAsRoot = yaml.AllowAsRoot;
             existing.IsElement = yaml.IsElement;
 
-            // Merge tabs and properties — additive only, existing properties are never removed
+            // Merge tabs and properties — additive only, existing properties are never removed.
+            // An alias already on the type is skipped whichever tab it is on, and
+            // whether the YAML tab is new or not: two themes that both define a
+            // type (contactPage in Corporate and Portfolio) put the same property
+            // on different tabs, and a second copy stops Models Builder from
+            // building any model at all. Aliases compare case-insensitively, as
+            // Umbraco's do.
+            var seen = new HashSet<string>(
+                (existing.PropertyTypes ?? [])
+                    .Concat(existing.CompositionPropertyTypes ?? [])
+                    .Select(p => p.Alias),
+                StringComparer.OrdinalIgnoreCase);
+
+            // A type that composes this one may already define the alias itself
+            // (Blog's blogPost has its own title and composes basePage). Adding it
+            // here makes Umbraco reject the save with an InvalidCompositionException,
+            // which aborted the whole theme install on every startup.
+            var definedByComposer = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var composer in _contentTypeService.GetComposedOf(existing.Id) ?? [])
+                foreach (var p in composer.PropertyTypes ?? [])
+                    definedByComposer.TryAdd(p.Alias, composer.Alias);
+
+            bool AlreadyDefined(string alias)
+            {
+                if (seen.Contains(alias))
+                    return true;
+                if (definedByComposer.TryGetValue(alias, out var composerAlias))
+                {
+                    _logger?.LogWarning(
+                        "Property '{PropertyAlias}' not added to DocumentType '{DocTypeAlias}': '{ComposerAlias}' composes it and already defines that alias.",
+                        alias, existing.Alias, composerAlias);
+                    return true;
+                }
+                return false;
+            }
+
             foreach (var tab in yaml.Tabs ?? [])
             {
                 var tabAlias = _shortStringHelper.CleanStringForSafeAlias(tab.Name);
@@ -349,6 +384,9 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
                     var newTab = new PropertyGroup(false) { Name = tab.Name, Alias = tabAlias, SortOrder = tab.SortOrder };
                     foreach (var property in tab.Properties)
                     {
+                        if (AlreadyDefined(property.Alias))
+                            continue;
+
                         var dtName = dataTypeNameByAlias.TryGetValue(property.DataType, out var mapped) ? mapped : property.DataType;
                         var dataType = _dataTypeService.GetDataType(dtName);
                         if (dataType == null)
@@ -367,8 +405,12 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
                             SortOrder = property.SortOrder,
                             ValidationRegExp = property.ValidationRegExp ?? string.Empty
                         });
+                        seen.Add(property.Alias);
                     }
-                    existing.PropertyGroups.Add(newTab);
+                    // A tab whose every property was already on the type would
+                    // only add an empty tab to the editor.
+                    if (newTab.PropertyTypes!.Count > 0 || tab.Properties.Count == 0)
+                        existing.PropertyGroups.Add(newTab);
                 }
                 else
                 {
@@ -380,10 +422,7 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
                     // InvalidCompositionException on Save.
                     foreach (var property in tab.Properties)
                     {
-                        if (existingTab.PropertyTypes?.Any(p => p.Alias == property.Alias) == true)
-                            continue;
-
-                        if (existing.PropertyTypes.Any(p => p.Alias == property.Alias))
+                        if (AlreadyDefined(property.Alias))
                             continue;
 
                         var dtName = dataTypeNameByAlias.TryGetValue(property.DataType, out var mapped) ? mapped : property.DataType;
@@ -404,6 +443,7 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
                             SortOrder = property.SortOrder,
                             ValidationRegExp = property.ValidationRegExp ?? string.Empty
                         });
+                        seen.Add(property.Alias);
                     }
                 }
             }
