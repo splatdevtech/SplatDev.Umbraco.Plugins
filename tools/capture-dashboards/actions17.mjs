@@ -96,6 +96,7 @@ const withElement = (tag, url, body) => page.evaluate(async ([tag, url, body]) =
   finally { host.remove(); }
 }, [tag, url, body]);
 
+let frontEndPage = null;
 const checks = {
   /** The success message used to be cleared in the same tick it was set. */
   async ToastNotifications() {
@@ -211,6 +212,105 @@ const checks = {
     }
   },
 
+  /**
+   * The public side: a probe template invokes every plugin view component on a published
+   * page, which is then fetched anonymously. Each component must render or decline cleanly;
+   * one that throws, or cannot be found, fails here instead of on someone's live page.
+   */
+  async FrontEnd() {
+    const M = "/umbraco/management/api/v1";
+    const probe = "auditProbe" + Date.now();
+    const id = () => crypto.randomUUID();
+    const made = {};
+    const must = async (r, what) => { if (r.status >= 300) throw new Error(`${what}: ${r.status} ${JSON.stringify(r.body).slice(0, 300)}`); return r; };
+    const calls = [
+      ["TwoFactor", "null"], ["AdminBar", "new { nodeId = Model.Id }"], ["Analytics", "new { nodeId = Model.Id }"],
+      ["Blog", "null"], ["CopyValue", "null"], ["CustomLogin", "null"], ["DefaultValue", "null"], ["Faqs", "null"],
+      ["HiddenContent", "null"], ["LgpdConsent", "null"], ["MemberGroups", "null"], ["MemberLogin", "null"],
+      ["MemberRegistration", "null"], ["MemberTypes", "null"], ["MostViewed", "null"], ["NewsTicker", "null"],
+      ["NewsletterSubscribe", "null"], ["OnOff", "null"], ["PasswordSettings", "null"], ["PhotoGallery", "null"],
+      ["QuickPoll", "null"], ["Restricted", "null"], ["Rsvp", "new { eventId = 0 }"], ["Slider", "null"],
+      ["StarRatings", "new { contentKey = Model.Key }"], ["Survey", "new { surveyId = 0 }"], ["Tweets", "null"],
+      ["VisitorCounter", "null"],
+    ];
+    const content = `@inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage
+@{ Layout = null; }
+<!DOCTYPE html><html><head><title>${probe}</title></head><body>
+@foreach (var (name, args) in new (string, object?)[] { ${calls.map(([n, a]) => `("${n}", ${a})`).join(", ")} })
+{
+    Microsoft.AspNetCore.Html.IHtmlContent? html = null; string? err = null;
+    try { html = await Component.InvokeAsync(name, args ?? new { }); }
+    catch (Exception ex) { err = ex.GetType().Name + ": " + ex.GetBaseException().Message; }
+    if (err != null) { <section data-vc-error="@name">@err</section> }
+    else { <section data-vc="@name">@html</section> }
+}
+</body></html>`;
+    try {
+      const tpl = { id: id(), name: probe, alias: probe, content };
+      await must(await api(`${M}/template`, { method: "POST", body: JSON.stringify(tpl) }), "create template");
+      made.template = tpl.id;
+      const t = { id: id(), alias: probe, name: probe, icon: "icon-document", allowedAsRoot: true, variesByCulture: false,
+        variesBySegment: false, isElement: false, allowedDocumentTypes: [], compositions: [], allowedTemplates: [{ id: tpl.id }],
+        defaultTemplate: { id: tpl.id }, collection: null, description: null,
+        cleanup: { preventCleanup: false, keepAllVersionsNewerThanDays: null, keepLatestVersionPerDayForDays: null }, containers: [], properties: [] };
+      await must(await api(`${M}/document-type`, { method: "POST", body: JSON.stringify(t) }), "create page type");
+      made.type = t.id;
+      const d = { id: id(), parent: null, documentType: { id: t.id }, template: { id: tpl.id }, values: [], variants: [{ culture: null, segment: null, name: probe }] };
+      await must(await api(`${M}/document`, { method: "POST", body: JSON.stringify(d) }), "create page");
+      made.doc = d.id;
+      await must(await api(`${M}/document/${d.id}/publish`, { method: "PUT", body: JSON.stringify({ publishSchedules: [{ culture: null }] }) }), "publish page");
+
+      const urls = (await api(`${M}/document/urls?id=${d.id}`)).body;
+      const path = urls?.[0]?.urlInfos?.[0]?.url ?? `/${probe.toLowerCase()}/`;
+      let res, html = "";
+      for (let i = 0; i < 10; i++) {          // the published cache can lag a moment behind publish
+        res = await fetch(new URL(path, BASE).href, { redirect: "manual" });
+        html = await res.text();
+        if (res.status === 200 && html.includes("data-vc")) break;
+        await new Promise((r) => setTimeout(r, 1000));
+      }
+      made.headers = Object.fromEntries(res.headers);
+      if (res.status !== 200 || !html.includes("data-vc")) {
+        report("FrontEnd page", "FAIL", `${path} answered ${res.status}: ${html.replace(/\s+/g, " ").slice(0, 300)}`);
+        return;
+      }
+      report("FrontEnd page", "pass", `${path} served the probe template anonymously`);
+      for (const [name] of calls) {
+        const err = html.match(new RegExp(`data-vc-error="${name}">([\\s\\S]*?)</section>`));
+        const ok = html.match(new RegExp(`data-vc="${name}">([\\s\\S]*?)</section>`));
+        if (err) report(`view ${name}`, "FAIL", err[1].replace(/&#x27;|&quot;/g, "'").replace(/\s+/g, " ").slice(0, 220));
+        else if (ok) report(`view ${name}`, "pass", `${ok[1].length} chars: ${ok[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 110)}`);
+        else report(`view ${name}`, "FAIL", "no output for it at all");
+      }
+      // Security: response headers on a public page
+      const h = made.headers;
+      const want = ["x-content-type-options", "x-frame-options", "referrer-policy", "permissions-policy", "content-security-policy"];
+      const missing = want.filter((k) => !h[k]);
+      report("Security headers", missing.length ? "FAIL" : "pass",
+        missing.length ? `missing ${missing.join(", ")}; got ${Object.keys(h).join(", ")}` : want.map((k) => `${k}: ${h[k]}`).join("; ").slice(0, 200));
+
+      // VisitorCounter / MostViewed: what their components show must move after more visits
+      const section = (html, n) => (html.match(new RegExp(`data-vc="${n}">([\\s\\S]*?)</section>`)) || [])[1]?.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() ?? "";
+      const before = { VisitorCounter: section(html, "VisitorCounter"), MostViewed: section(html, "MostViewed") };
+      for (let i = 0; i < 3; i++) await fetch(new URL(path, BASE).href, { headers: { "user-agent": `Mozilla/5.0 auditProbe ${i}` } });
+      await new Promise((r) => setTimeout(r, 3000));
+      const after = await (await fetch(new URL(path, BASE).href)).text();
+      for (const n of ["VisitorCounter", "MostViewed"]) {
+        const a = section(after, n);
+        report(`${n} records visits`, a !== before[n] ? "pass" : "FAIL", `before "${before[n].slice(0, 70)}" after "${a.slice(0, 70)}"`);
+      }
+      made.path = path;
+      frontEndPage = made;
+    } finally {
+      const left = [];
+      const del = async (u, what) => { const r = await api(u, { method: "DELETE" }); if (r.status >= 300) left.push(`${what} ${r.status}`); };
+      if (made.doc) await del(`${M}/document/${made.doc}`, "page");
+      if (made.type) await del(`${M}/document-type/${made.type}`, "page type");
+      if (made.template) await del(`${M}/template/${made.template}`, "template");
+      if (left.length) report("FrontEnd cleanup", "FAIL", left.join(", "));
+    }
+  },
+
   /** Anything named auditProbe still on the site is left over from a run; remove it. */
   async Residue() {
     const M = "/umbraco/management/api/v1";
@@ -223,12 +323,14 @@ const checks = {
     const docs = await list("tree/document/root?skip=0&take=500");
     const types = await list("tree/document-type/root?skip=0&take=500&foldersOnly=false");
     const groups = await list("member-group?skip=0&take=500");
-    const found = docs.length + types.length + groups.length;
+    const templates = await list("tree/template/root?skip=0&take=500");
+    const found = docs.length + types.length + groups.length + templates.length;
     for (const d of docs) await api(`${M}/document/${d.id}`, { method: "DELETE" });
     for (const t of types) await api(`${M}/document-type/${t.id}`, { method: "DELETE" });
     for (const g of groups) await api(`${M}/member-group/${g.id}`, { method: "DELETE" });
+    for (const t of templates) await api(`${M}/template/${t.id}`, { method: "DELETE" });
     report("no probe residue", found ? "FAIL" : "pass",
-      found ? `removed ${docs.length} pages, ${types.length} page types, ${groups.length} member groups left by an earlier run` : "nothing named auditProbe on the site");
+      found ? `removed ${docs.length} pages, ${types.length} page types, ${groups.length} member groups, ${templates.length} templates left by an earlier run` : "nothing named auditProbe on the site");
   },
 
   /** Route changed in v2.15.0 and was never exercised. */

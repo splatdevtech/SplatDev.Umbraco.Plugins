@@ -101,6 +101,15 @@ const dashboardsFor = async (section) => {
   return dashCache.get(section);
 };
 
+// The backoffice registers plugin controllers as their scripts arrive, which can be after
+// the page looks ready. Whichever plugin was audited first used to be reported as "not
+// registered" (2fa, alphabetically), so wait until the set stops growing.
+for (let last = -1, i = 0; i < 30; i++) {
+  const n = (await registeredControllers()).size;
+  if (n === last) break;
+  last = n; await page.waitForTimeout(1000);
+}
+
 const results = [];
 for (const p of targets) {
   const r = { plugin: p.plugin, problems: [], notes: [], pages: [] };
