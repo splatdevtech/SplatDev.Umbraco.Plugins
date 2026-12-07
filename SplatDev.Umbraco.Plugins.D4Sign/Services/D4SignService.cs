@@ -62,8 +62,16 @@ public class D4SignService(
             var response = await Http.GetAsync($"/api/v1/documents/{docUuid}", ct);
             if (!response.IsSuccessStatusCode) return false;
 
-            var info = await response.Content.ReadFromJsonAsync<D4SignDocumentInfo>(cancellationToken: ct);
-            return info?.StatusId == "3";
+            // D4Sign answers with a one-element array, not an object, and "signed" is
+            // status 4 (Finalizado) — 3 is "Aguardando Assinaturas", still unsigned.
+            using var doc = await JsonDocument.ParseAsync(
+                await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+            var info = doc.RootElement.ValueKind == JsonValueKind.Array
+                ? doc.RootElement.EnumerateArray().FirstOrDefault()
+                : doc.RootElement;
+            return info.ValueKind == JsonValueKind.Object &&
+                   info.TryGetProperty("statusId", out var statusId) &&
+                   statusId.ToString() == StatusFinished;
         }
         catch (Exception ex)
         {
@@ -76,9 +84,21 @@ public class D4SignService(
     {
         try
         {
-            var response = await Http.GetAsync($"/api/v1/documents/{docUuid}/download", ct);
+            // A GET here answers an empty 200, which used to come back as a zero-byte "PDF".
+            // The API wants a POST and returns a short-lived URL to fetch the file from.
+            var response = await Http.PostAsJsonAsync(
+                $"/api/v1/documents/{docUuid}/download",
+                new { type = "PDF", language = "pt" }, ct);
             if (!response.IsSuccessStatusCode) return null;
-            return await response.Content.ReadAsByteArrayAsync(ct);
+
+            var link = await response.Content.ReadFromJsonAsync<D4SignDownloadLink>(cancellationToken: ct);
+            if (string.IsNullOrWhiteSpace(link?.Url)) return null;
+
+            // Plain client: the link is pre-signed, so the API credentials are not appended to it.
+            var file = await httpClientFactory.CreateClient().GetAsync(link.Url, ct);
+            if (!file.IsSuccessStatusCode) return null;
+            var bytes = await file.Content.ReadAsByteArrayAsync(ct);
+            return bytes.Length > 0 ? bytes : null;
         }
         catch (Exception ex)
         {
@@ -192,9 +212,11 @@ public class D4SignService(
         public string UuidDocument { get; set; } = "";
     }
 
-    private sealed class D4SignDocumentInfo
+    private const string StatusFinished = "4";
+
+    private sealed class D4SignDownloadLink
     {
-        [JsonPropertyName("statusId")]
-        public string StatusId { get; set; } = "";
+        [JsonPropertyName("url")]
+        public string Url { get; set; } = "";
     }
 }

@@ -15,7 +15,7 @@ D4Sign digital signature integration for Umbraco. Supports document upload, sign
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 17.x    | 10.0 | 1.3.1           |
+| 17.x    | 10.0 | 1.3.2           |
 
 ## Installation
 
@@ -42,6 +42,14 @@ Add to `appsettings.json`:
 ```
 
 ## Changelog
+
+### 1.3.2 — 2026-12-07
+
+Three fixes, found by running the plugin against a live D4Sign account:
+
+- A signed contract is now reported as signed. The status check read D4Sign's answer as a single object when the API returns a list, so it failed on every call and answered "not signed". It also treated status 3 (*Aguardando Assinaturas*) as done; the finished status is 4 (*Finalizado*).
+- Downloading a signed PDF returns the file. It used to send a GET, which D4Sign answers with an empty response, so the plugin returned a zero-byte PDF. It now requests the download link and fetches the PDF from it.
+- The webhook accepts D4Sign's callbacks. D4Sign posts form-data with the document id in `uuid`; the endpoint only read JSON with `uuid_document`, so every callback was refused. It now reads both. `type_post` is `1` document finished, `2` e-mail not delivered, `3` cancelled, `4` one signer signed.
 
 ### 1.3.1 — 2026-12-04
 
