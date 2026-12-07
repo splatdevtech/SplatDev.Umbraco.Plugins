@@ -281,5 +281,48 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Tests
             Assert.Equal(new[] { "summary" }, tab.PropertyTypes!.Select(p => p.Alias).ToArray());
             _mockDocTypeService.Verify(x => x.Save(basePage.Object), Times.Once);
         }
+        [Fact]
+        public void CreateDocumentTypes_Create_SkipsAliasItsCompositionAlreadyDefines()
+        {
+            // The other install order: Base created basePage with a title first,
+            // then Blog creates blogPost with its own title composing basePage.
+            var dataType = new Mock<IDataType>();
+            dataType.Setup(x => x.EditorAlias).Returns("Umbraco.TextBox");
+            _mockDataTypeService.Setup(x => x.GetDataType(It.IsAny<string>())).Returns(dataType.Object);
+
+            var basePage = new Mock<IContentType>();
+            basePage.Setup(x => x.Alias).Returns("basePage");
+            basePage.Setup(x => x.PropertyTypes).Returns(new[] { new PropertyType(_shortStringHelper, dataType.Object) { Alias = "title" } });
+            _mockDocTypeService.Setup(x => x.Get("basePage")).Returns(basePage.Object);
+            _mockDocTypeService.Setup(x => x.Get("blogPost")).Returns((IContentType?)null);
+
+            IContentType? saved = null;
+            _mockDocTypeService.Setup(x => x.Save(It.IsAny<IContentType>(), It.IsAny<int>()))
+                .Callback<IContentType, int>((ct, _) => saved ??= ct);
+
+            _creator.CreateDocumentTypes(new List<YamlDocumentType>
+            {
+                new YamlDocumentType
+                {
+                    Alias = "blogPost", Name = "Blog Post",
+                    Tabs = new()
+                    {
+                        new YamlTab
+                        {
+                            Name = "Content",
+                            Properties = new()
+                            {
+                                new YamlProperty { Alias = "Title", Name = "Title", DataType = "textString" },
+                                new YamlProperty { Alias = "body", Name = "Body", DataType = "textString" },
+                            }
+                        }
+                    }
+                    ,Compositions = new() { "basePage" }
+                }
+            });
+
+            Assert.NotNull(saved);
+            Assert.Equal(new[] { "body" }, saved!.PropertyTypes.Select(p => p.Alias).ToArray());
+        }
     }
 }

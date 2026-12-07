@@ -198,6 +198,8 @@ Other UmbracoCms themes depend on this package and override or extend:
 
 Requires Yaml2Schema 1.2.2, which stops this theme from adding a second copy of a property when another installed theme has already created the same document type. Before, installing two themes that share a type (Contact Page, for example) could leave the site unable to build its models.
 
+It also fixes this theme failing to install at all alongside Blog, Conference, Hotel or Portfolio, retrying and failing on every startup. Their page types compose Base Page and already define their own `title` or `heroImage`, so Base Page is now installed without those two; the Home and Standard Page templates then show the page name and no hero image, as they already do when those fields are empty.
+
 ### 1.1.0 — 2026-12-03
 
 Built against the latest minor releases of Umbraco: Umbraco 13.16.5 (up from 13.12.0) and Umbraco 17.8.2 (up from 17.3.4). These are now the minimum supported versions, so a site on an earlier 13.x or 17.x release must upgrade Umbraco before installing this version. No functional changes.

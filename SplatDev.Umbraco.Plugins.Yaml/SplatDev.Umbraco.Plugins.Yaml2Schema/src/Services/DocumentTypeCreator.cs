@@ -148,6 +148,20 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
                     // InvalidCompositionException on Save.
                     var seenPropertyAliases = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
+                    // Aliases the compositions already provide. Another theme may have
+                    // created basePage with a title before this one defines its own
+                    // title on a type composing basePage; adding both makes Umbraco
+                    // reject the save with an InvalidCompositionException.
+                    var inheritedFrom = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                    foreach (var compAlias in yamlDocType.Compositions ?? [])
+                    {
+                        var comp = _contentTypeService.Get(compAlias);
+                        if (comp == null)
+                            continue;
+                        foreach (var p in (comp.PropertyTypes ?? []).Concat(comp.CompositionPropertyTypes ?? []))
+                            inheritedFrom.TryAdd(p.Alias, comp.Alias);
+                    }
+
                     // Add tabs and properties
                     foreach (var tab in yamlDocType.Tabs ?? [])
                     {
@@ -167,6 +181,16 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
                                     "Duplicate property alias '{PropertyAlias}' detected in DocumentType '{DocTypeAlias}'. Skipping.",
                                     property.Alias,
                                     yamlDocType.Alias);
+                                continue;
+                            }
+
+                            if (inheritedFrom.TryGetValue(property.Alias, out var compositionAlias))
+                            {
+                                _logger?.LogWarning(
+                                    "Property '{PropertyAlias}' not added to DocumentType '{DocTypeAlias}': its composition '{CompositionAlias}' already defines that alias.",
+                                    property.Alias,
+                                    yamlDocType.Alias,
+                                    compositionAlias);
                                 continue;
                             }
 
