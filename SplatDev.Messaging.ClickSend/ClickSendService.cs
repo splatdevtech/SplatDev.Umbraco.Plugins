@@ -68,7 +68,26 @@ public sealed class ClickSendService : ISmsService
             if (response.IsSuccessStatusCode)
             {
                 var result = JsonSerializer.Deserialize<ClickSendResponse>(rawBody);
-                var messageId = result?.Data?.Messages?.FirstOrDefault()?.MessageId;
+                var message = result?.Data?.Messages?.FirstOrDefault();
+                var messageId = message?.MessageId;
+
+                // ClickSend answers HTTP 200 "SUCCESS" for the request even when it queued
+                // nothing: each message carries its own status (INVALID_RECIPIENT,
+                // COUNTRY_NOT_ENABLED, INSUFFICIENT_CREDIT, ...). Only "SUCCESS" was sent.
+                if (!string.Equals(message?.Status, "SUCCESS", StringComparison.OrdinalIgnoreCase))
+                {
+                    var status = message?.Status ?? "NO_MESSAGE_RESULT";
+                    _logger.LogWarning("ClickSend did not queue the SMS to {To}: {Status}", to, status);
+                    return new SmsSendResult
+                    {
+                        Success = false,
+                        MessageId = messageId,
+                        Error = $"ClickSend did not send the message: {status}",
+                        StatusCode = (int)response.StatusCode,
+                        RawResponse = rawBody,
+                    };
+                }
+
                 _logger.LogInformation("ClickSend SMS sent to {To}, messageId={MessageId}", to, messageId);
                 return new SmsSendResult
                 {
