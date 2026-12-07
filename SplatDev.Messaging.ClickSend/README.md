@@ -96,6 +96,10 @@ Returns `SmsSendResult` with `Success`, `MessageId`, `Error`, `StatusCode`, `Raw
 
 ## Changelog
 
+### 1.0.4 — 2026-12-07
+
+`SendAsync` no longer reports a message as sent when ClickSend refused it. ClickSend answers a send request with HTTP 200 and `SUCCESS` even when it queued nothing, and puts the real outcome on each message: `INVALID_RECIPIENT`, `COUNTRY_NOT_ENABLED` (the destination country is not enabled on the account), `INSUFFICIENT_CREDIT` and so on. Those used to come back as `Success = true`. Now only a message whose own status is `SUCCESS` counts as sent; anything else returns `Success = false` with ClickSend's status in `Error`.
+
 ### 1.0.3 — 2026-10-28
 
 Documentation only: the README now carries a bug-report link. No code changes.
