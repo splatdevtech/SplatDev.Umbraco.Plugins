@@ -15,7 +15,7 @@ Import YAML document type definitions into Umbraco — creates and updates conte
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 17.x    | 10.0 | 1.2.1           |
+| 17.x    | 10.0 | 1.2.2           |
 
 ## Installation
 
@@ -69,6 +69,14 @@ documentTypes:
 - YAML format must match the structure produced by `Schema2Yaml`; hand-written YAML files may fail validation
 
 ## Changelog
+
+### 1.2.2 — 2026-12-06
+
+Updating an existing document type no longer adds a property the type already has. When the YAML put that property on a tab the type did not have yet, the whole tab was added without checking, so the type ended up with two properties of the same alias, and Models Builder then refused to build any model for the site. It happened whenever two themes defined the same type: install Portfolio and Corporate together and Contact Page gained a second `formHeadline`. Aliases are now compared case-insensitively, including properties inherited from compositions, and a new tab whose properties all already exist is not added.
+
+A property is also no longer added when a composition already provides it, or when a type composing the one being updated already defines it. Either way Umbraco rejected the save, and because that error was rethrown the rest of the YAML file was abandoned too: on a site with Blog, Conference, Hotel or Portfolio installed, the Base theme failed to install on every startup because their page types already had their own `title` and `heroImage`. The property is now skipped with a warning in the log naming the type that already has it.
+
+A site that already has the duplicate keeps it: open Settings → Document Types → Contact Page and delete the `formHeadline` on the Form tab. Its values are lost, but only the copy on the Content tab was ever shown on the page.
 
 ### 1.2.1 — 2026-12-04
 

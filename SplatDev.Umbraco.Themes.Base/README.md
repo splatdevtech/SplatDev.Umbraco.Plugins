@@ -29,8 +29,8 @@ Foundation theme package for Umbraco 13 / Umbraco 17. Provides reusable document
 
 | Umbraco Version | .NET Target | Package Version |
 |-----------------|-------------|-----------------|
-| 13.x            | net8.0      | 1.1.0           |
-| 17.x            | net10.0     | 1.1.0           |
+| 13.x            | net8.0      | 1.1.1           |
+| 17.x            | net10.0     | 1.1.1           |
 
 **NuGet dependency:** `SplatDev.Umbraco.Plugins.Yaml2Schema` 1.0.35+
 
@@ -193,6 +193,12 @@ Other UmbracoCms themes depend on this package and override or extend:
 ---
 
 ## Changelog
+
+### 1.1.1 — 2026-12-06
+
+Requires Yaml2Schema 1.2.2, which stops this theme from adding a second copy of a property when another installed theme has already created the same document type. Before, installing two themes that share a type (Contact Page, for example) could leave the site unable to build its models.
+
+It also fixes this theme failing to install at all alongside Blog, Conference, Hotel or Portfolio, retrying and failing on every startup. Their page types compose Base Page and already define their own `title` or `heroImage`, so Base Page is now installed without those two; the Home and Standard Page templates then show the page name and no hero image, as they already do when those fields are empty.
 
 ### 1.1.0 — 2026-12-03
 
