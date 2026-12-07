@@ -22,7 +22,7 @@ public class BancoInterPixService(
 
     private string BaseUrl => new BancoInterSettings
     {
-        Sandbox = bool.TryParse(configuration["BancoInter:Sandbox"], out var sb) && sb
+        Sandbox = BancoInterConfiguration.IsSandbox(configuration)
     }.BaseUrl;
 
     private async Task<HttpClient> BuildClientAsync(CancellationToken ct)

@@ -172,7 +172,7 @@ public class BancoInterApiController(
     [HttpGet]
     public IActionResult GetStatus()
     {
-        var sandbox = !bool.TryParse(configuration["BancoInter:Sandbox"], out var sb) || sb;
+        var sandbox = BancoInterConfiguration.IsSandbox(configuration);
 
         return Ok(new
         {
