@@ -105,8 +105,8 @@ const report = async (name, verdict, detail) => {
  * Runs one check in the page. The body returns { verdict?, detail } or throws with the
  * reason. `allow5xx` is for actions expected to fail outside the plugin (no SMTP server).
  */
-async function check(name, body, { allow5xx = false } = {}) {
-  if (ONLY.length && !ONLY.includes(name)) return;
+async function check(name, body, { allow5xx = false, for: deps = null } = {}) {
+  if (ONLY.length && !ONLY.includes(name) && !(deps && deps.some((d) => ONLY.includes(d)))) return;
   bad = []; trace = [];
   let out;
   try {
@@ -317,8 +317,67 @@ await check("DropzoneFolder", `${need}
     for (let i = 0; i < 2; i++) await $http.post(media + "DeleteById?id=" + folder.id).catch(() => {});
   }`);
 
+// The site has no pages of its own, so one is made: a template that invokes every plugin
+// view component, a page type with umbracoNaviHide that allows it, and a published page.
+// HiddenContent, Restricted and FrontEnd act on it; Unseed removes all three.
+const VIEW_CALLS = [
+  ["TwoFactor", "null"], ["AdminBar", "new { nodeId = Model.Id }"], ["Analytics", "new { nodeId = Model.Id }"],
+  ["Blog", "null"], ["CopyValue", "null"], ["CustomLogin", "null"], ["DefaultValue", "null"], ["Faqs", "null"],
+  ["HiddenContent", "null"], ["LgpdConsent", "null"], ["MemberGroups", "null"], ["MemberLogin", "null"],
+  ["MemberRegistration", "null"], ["MemberTypes", "null"], ["MostViewed", "null"], ["NewsTicker", "null"],
+  ["NewsletterSubscribe", "null"], ["OnOff", "null"], ["PasswordSettings", "null"], ["PhotoGallery", "null"],
+  ["QuickPoll", "null"], ["Restricted", "null"], ["Rsvp", "new { eventId = 0 }"], ["Slider", "null"],
+  ["StarRatings", "new { contentKey = Model.Key }"], ["Survey", "new { surveyId = 0 }"], ["Tweets", "null"],
+  ["VisitorCounter", "null"],
+];
+const PROBE_TEMPLATE = `@inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage
+@{ Layout = null; }
+<!DOCTYPE html><html><head><title>audit probe</title></head><body>
+@foreach (var (name, args) in new (string, object?)[] { ${VIEW_CALLS.map(([n, a]) => `("${n}", ${a})`).join(", ")} })
+{
+    Microsoft.AspNetCore.Html.IHtmlContent? html = null; string? err = null;
+    try { html = await Component.InvokeAsync(name, args ?? new { }); }
+    catch (Exception ex) { err = ex.GetType().Name + ": " + ex.GetBaseException().Message; }
+    if (err != null) { <section data-vc-error="@name">@err</section> }
+    else { <section data-vc="@name">@html</section> }
+}
+</body></html>`;
+
+await check("Seed", `${need}
+  const alias = A.probe.replace(/-/g, "");
+  const tplR = A.get("templateResource"), ctR = A.get("contentTypeResource"), cR = A.get("contentResource");
+  A.seed = {};
+  const tpl = await tplR.getScaffold(-1);
+  Object.assign(tpl, { name: alias, alias, content: ${JSON.stringify(PROBE_TEMPLATE)} });
+  const savedTpl = await tplR.save(tpl);
+  A.seed.template = savedTpl.id;
+  const ct = await ctR.getScaffold(-1);
+  Object.assign(ct, { name: alias, alias, allowAsRoot: true, allowedTemplates: [savedTpl], defaultTemplate: savedTpl, icon: "icon-document" });
+  ct.groups = [{ name: "Content", alias: "content", sortOrder: 0, type: 0, properties: [{ alias: "umbracoNaviHide", label: "Hide",
+    description: "", dataTypeId: -49, validation: { mandatory: false, pattern: null }, sortOrder: 0, labelOnTop: false,
+    allowCultureVariant: false, allowSegmentVariant: false }] }];
+  const savedCt = await ctR.save(ct, [], []);
+  A.seed.type = savedCt.id;
+  // Saving the page type leaves the template holding Umbraco's default body, so the probe
+  // body is written after it and read back.
+  const t2 = await tplR.getById(savedTpl.id);
+  t2.content = ${JSON.stringify(PROBE_TEMPLATE)};
+  await tplR.save(t2);
+  need(((await tplR.getById(savedTpl.id)).content || "").includes("data-vc"), "template body did not save");
+  const c = await cR.getScaffold(-1, alias);
+  c.variants[0].name = A.probe; c.variants[0].save = true; c.variants[0].publish = true;
+  const saved = await cR.publish(c, true, [], false);
+  A.seed.doc = saved.id; A.seed.key = saved.key; A.seed.name = A.probe;
+  const $http = A.get("$http");
+  const g = (await $http.post("/umbraco/backoffice/umbracoapi/membergroup/PostSave", { id: 0, name: A.probe })).data;
+  need(g && g.id, "member group was not created");
+  A.seed.group = { id: g.id, key: g.key, name: g.name };
+  A.seed.url = (saved.urls && saved.urls[0] && saved.urls[0].text) || ("/" + A.probe + "/");
+  need(saved.id, "page was not created");
+  return { detail: "template, page type and published page '" + A.probe + "' at " + A.seed.url };`, { for: ["HiddenContent", "Restricted", "FrontEnd"] });
+
 await check("HiddenContent", `${need}
-  const node = await A.firstContentNode();
+  const node = (A.seed && A.seed.key) ? A.seed : await A.firstContentNode();
   if (!node) return { verdict: "skipped", detail: "the test site has no content" };
   const s = A.ctrl("HiddenContentDashboardController"); await A.settle();
   if (s.hidden.some((h) => String(h.key) === String(node.key))) return { verdict: "skipped", detail: "first node already hidden" };
@@ -332,11 +391,12 @@ await check("HiddenContent", `${need}
   return { detail: "hide, list, show '" + node.name + "'" };`);
 
 await check("Restricted", `${need}
-  const node = await A.firstContentNode();
+  const node = (A.seed && A.seed.key) ? A.seed : await A.firstContentNode();
   if (!node) return { verdict: "skipped", detail: "the test site has no content" };
   const s = A.ctrl("RestrictedDashboardController"); await A.settle();
   if ((s.restricted || []).some((e) => String(e.node.key) === String(node.key))) return { verdict: "skipped", detail: "first node already restricted" };
   s.node = { key: node.key, name: node.name };
+  if (A.seed && A.seed.group) s.groups = [{ key: A.seed.group.key, name: A.seed.group.name }];
   s.loginPage = { key: node.key, name: node.name };
   s.errorPage = { key: node.key, name: node.name };
   s.save(); await A.settle();
@@ -347,14 +407,71 @@ await check("Restricted", `${need}
   need(!(s.restricted || []).some((x) => String(x.node.key) === String(node.key)), "still restricted after remove");
   return { detail: "restrict, list, unrestrict '" + node.name + "'" };`);
 
+// FrontEnd: the seeded page fetched anonymously, as a visitor would.
+if (!ONLY.length || ONLY.includes("FrontEnd")) {
+  const seed = await page.evaluate(() => window.__A.seed || null);
+  if (!seed || !seed.url) await report("FrontEnd page", "FAIL", "no seeded page to fetch");
+  else {
+    const url = new URL(seed.url, BASE).href;
+    let res, html = "";
+    for (let i = 0; i < 10; i++) {
+      res = await fetch(url, { redirect: "manual" }); html = await res.text();
+      if (res.status === 200 && html.includes("data-vc")) break;
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+    if (res.status !== 200 || !html.includes("data-vc")) await report("FrontEnd page", "FAIL", `${seed.url} answered ${res.status} (${html.length} bytes; ${[...res.headers].map(([k, v]) => k + "=" + v.slice(0, 40)).join(", ")}): ${html.replace(/\s+/g, " ").slice(0, 300)}`);
+    else {
+      await report("FrontEnd page", "pass", `${seed.url} served the probe template anonymously`);
+      for (const [name] of VIEW_CALLS) {
+        const err = html.match(new RegExp(`data-vc-error="${name}">([\\s\\S]*?)</section>`));
+        const ok = html.match(new RegExp(`data-vc="${name}">([\\s\\S]*?)</section>`));
+        if (err) await report(`view ${name}`, "FAIL", err[1].replace(/&#x27;|&quot;/g, "'").replace(/\s+/g, " ").slice(0, 220));
+        else if (ok) await report(`view ${name}`, "pass", `${ok[1].length} chars: ${ok[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 110)}`);
+        else await report(`view ${name}`, "FAIL", "no output for it at all");
+      }
+      const h = Object.fromEntries(res.headers);
+      const want = ["x-content-type-options", "x-frame-options", "referrer-policy", "permissions-policy", "content-security-policy"];
+      const missing = want.filter((k) => !h[k]);
+      await report("Security headers", missing.length ? "FAIL" : "pass", missing.length ? `missing ${missing.join(", ")}; got ${Object.keys(h).join(", ")}` : "all five present");
+    }
+  }
+}
+
+if (process.env.KEEP_SEED) console.log("KEEP_SEED: seeded page left in place");
+else await check("Unseed", `
+  if (!A.seed) return { verdict: "skipped", detail: "nothing was seeded" };
+  const left = [];
+  const cR = A.get("contentResource"), ctR = A.get("contentTypeResource"), tplR = A.get("templateResource");
+  const del = async (what, f) => { try { await f(); } catch (e) { left.push(what + " " + ((e && e.status) || (e && e.message) || e)); } };
+  if (A.seed.doc) { await del("page", () => cR.deleteById(A.seed.doc)); await del("page from recycle bin", () => cR.deleteById(A.seed.doc)); }
+  if (A.seed.type) await del("page type", () => ctR.deleteById(A.seed.type));
+  if (A.seed.template) await del("template", () => tplR.deleteById(A.seed.template));
+  if (A.seed.group) await del("member group", () => A.get("$http").post("/umbraco/backoffice/umbracoapi/membergroup/DeleteById?id=" + A.seed.group.id));
+  A.seed = null;
+  if (left.length) throw new Error("left behind: " + left.join(", "));
+  return { detail: "page, page type, template and member group removed" };`, { for: ["HiddenContent", "Restricted", "FrontEnd"] });
+
 await check("Residue", `
   const $http = A.get("$http");
   const kids = async (id) => ((await $http.get("/umbraco/backoffice/umbracoapi/entity/GetChildren?id=" + id + "&type=Media")).data || [])
     .filter((x) => /^audit-probe/.test(x.name || ""));
   const groups = ((await $http.get("/umbraco/backoffice/umbracoapi/usergroups/GetUserGroups")).data || []).filter((g) => /^audit-probe/.test(g.name));
-  const left = [...(await kids(-1)).map((x) => "media " + x.name), ...(await kids(-21)).map((x) => "recycle bin " + x.name), ...groups.map((g) => "user group " + g.name)];
-  if (left.length) throw new Error("left behind: " + left.join(", "));
-  return { detail: "nothing named audit-probe in media, the recycle bin or user groups" };`);
+  const docs = async (id) => ((await $http.get("/umbraco/backoffice/umbracoapi/entity/GetChildren?id=" + id + "&type=Document")).data || []).filter((x) => /^audit-?probe/i.test(x.name || ""));
+  const all = async (type) => ((await $http.get("/umbraco/backoffice/umbracoapi/entity/GetAll?type=" + type)).data || []).filter((x) => /^audit-?probe/i.test(x.name || ""));
+  const left = [...(await docs(-1)).map((x) => "page " + x.name), ...(await docs(-20)).map((x) => "content recycle bin " + x.name),
+    ...(await all("DocumentType")).map((x) => "page type " + x.name), ...(await all("MemberGroup")).map((x) => "member group " + x.name), ...(await all("Template")).map((x) => "template " + x.name),
+    ...(await kids(-1)).map((x) => "media " + x.name), ...(await kids(-21)).map((x) => "recycle bin " + x.name), ...groups.map((g) => "user group " + g.name)];
+  if (left.length) {
+    // Remove what an earlier run left, then still fail: a probe that leaves residue is a bug.
+    const U = "/umbraco/backoffice/umbracoapi/";
+    const quiet = (p) => p.catch(() => {});
+    for (const d of [...(await docs(-1)), ...(await docs(-20))]) { await quiet($http.post(U + "content/DeleteById?id=" + d.id)); await quiet($http.post(U + "content/DeleteById?id=" + d.id)); }
+    for (const t of await all("DocumentType")) await quiet($http.post(U + "contenttype/DeleteById?id=" + t.id));
+    for (const t of await all("Template")) await quiet($http.post(U + "template/DeleteById?id=" + t.id));
+    for (const g of await all("MemberGroup")) await quiet($http.post(U + "membergroup/DeleteById?id=" + g.id));
+    throw new Error("left behind (now removed): " + left.join(", "));
+  }
+  return { detail: "nothing named audit-probe in content, page types, templates, media, the recycle bins or user groups" };`);
 
 // Property editors: each plugin alias must be one Umbraco offers when creating a data type,
 // and its view must compile and render under a stand-in property model without an error.
