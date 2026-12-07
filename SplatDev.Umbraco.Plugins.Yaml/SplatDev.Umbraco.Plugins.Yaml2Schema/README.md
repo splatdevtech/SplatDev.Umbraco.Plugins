@@ -15,7 +15,7 @@ Import YAML document type definitions into Umbraco — creates and updates conte
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 17.x    | 10.0 | 1.2.1           |
+| 17.x    | 10.0 | 1.2.2           |
 
 ## Installation
 
