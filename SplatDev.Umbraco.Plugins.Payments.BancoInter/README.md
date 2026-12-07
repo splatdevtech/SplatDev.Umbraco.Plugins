@@ -15,7 +15,7 @@ Banco Inter payment integration for Umbraco — supports Pix (immediate and due 
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 17.x    | 10.0 | 1.4.1           |
+| 17.x    | 10.0 | 1.4.2           |
 
 ## Installation
 
@@ -36,9 +36,9 @@ Add to `appsettings.json`:
   "BancoInter": {
     "ClientId": "your-client-id",
     "ClientSecret": "your-client-secret",
-    "CertificatePath": "/path/to/certificate.pfx",
-    "CertificatePassword": "certificate-password",
-    "Environment": "sandbox"
+    "CertificatePath": "/path/to/Inter_API_Certificado.crt",
+    "CertificateKeyPath": "/path/to/Inter_API_Chave.key",
+    "Sandbox": true
   },
   "ConnectionStrings": {
     "umbracoDbDSN": "Server=localhost;Database=umbraco;Trusted_Connection=True;"
@@ -46,7 +46,9 @@ Add to `appsettings.json`:
 }
 ```
 
-Set `Environment: sandbox` for testing, `production` for live transactions.
+Inter requires mutual TLS on every call, so the certificate is not optional. Use the `.crt`/`.key` pair downloaded with the application from Inter's developer portal, as above, or a PKCS#12 bundle: `CertificatePath` pointing at the `.pfx`/`.p12` plus `CertificatePassword`, with no `CertificateKeyPath`. A path that does not exist fails on the first call rather than sending the request without a certificate.
+
+`"Sandbox": true` calls `cdpj-sandbox.partners.uatinter.co`; `false` calls production. `"Environment": "sandbox"` or `"production"` is accepted too. With neither set the plugin uses the sandbox, so production is only ever reached when asked for.
 
 ## API Endpoints
 
@@ -76,11 +78,17 @@ Set `Environment: sandbox` for testing, `production` for live transactions.
 
 - API route prefix is `bancointersandbox` — production routing may use a different prefix
 - Banking endpoints expose balance and statement data without granular access control
-- Certificate-based authentication is required and managed by the `SplatDev.Payments.BancoInter` library
+- Certificate-based (mTLS) authentication is required; the certificate is attached by this plugin from `BancoInter:CertificatePath`
 - Direct project reference to `SplatDev.Payments.BancoInter` (not a NuGet package dependency)
 - Webhook payload signature verification is handled at the library level
 
 ## Changelog
+
+### 1.4.2 — 2026-12-07
+
+Banco Inter calls can now succeed. Inter requires a client certificate on every request, the token included. The plugin read `CertificatePath` from configuration and then never attached it, so every Pix, Boleto and Banking call was refused, in the sandbox and in production alike. The certificate is now attached to all of them: either the `.crt`/`.key` pair Inter issues (`CertificatePath` + `CertificateKeyPath`), or a `.pfx` with `CertificatePassword`.
+
+The environment setting now works as documented. This README said `"Environment": "sandbox"`, but the plugin only read `"Sandbox": true`, so a site configured from the README called Inter's production API, while the dashboard status reported "sandbox". Both keys are read now. With neither set, the plugin uses the sandbox everywhere; before, the API calls went to production and the dashboard said sandbox.
 
 ### 1.4.1 — 2026-12-04
 

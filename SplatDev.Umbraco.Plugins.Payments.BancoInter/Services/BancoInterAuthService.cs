@@ -19,7 +19,7 @@ public class BancoInterAuthService(
     {
         ClientId = configuration["BancoInter:ClientId"] ?? string.Empty,
         ClientSecret = configuration["BancoInter:ClientSecret"] ?? string.Empty,
-        Sandbox = bool.TryParse(configuration["BancoInter:Sandbox"], out var sb) && sb,
+        Sandbox = BancoInterConfiguration.IsSandbox(configuration),
         CertificatePath = configuration["BancoInter:CertificatePath"],
         CertificateKeyPath = configuration["BancoInter:CertificateKeyPath"]
     };
