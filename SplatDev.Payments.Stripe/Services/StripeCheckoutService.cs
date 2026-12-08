@@ -17,7 +17,7 @@ public sealed class StripeCheckoutService(
         {
             global::Stripe.StripeConfiguration.ApiKey = _settings.SecretKey;
 
-            var unitAmountCents = (long)(request.UnitAmount * 100);
+            var unitAmountCents = StripeAmount.ToMinorUnits(request.UnitAmount, request.Currency);
 
             var options = new global::Stripe.Checkout.SessionCreateOptions
             {
