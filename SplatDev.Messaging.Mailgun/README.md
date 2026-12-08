@@ -115,6 +115,10 @@ No other NuGet dependencies — the `mailgun_csharp` SDK was replaced with direc
 
 ## Changelog
 
+### 1.0.4 — 2026-12-08
+
+`MailgunResult.MessageId` now holds the message id Mailgun assigned (`<…@your-domain>`), the same value Mailgun puts in its webhook events. It used to hold Mailgun's entire JSON reply, so it never matched anything. The full reply is still available in `Message` on failure.
+
 ### 1.0.3 — 2026-10-28
 
 Documentation only: the README now carries a bug-report link. No code changes.
