@@ -14,8 +14,8 @@ PagBank (PagSeguro) payment integration for Umbraco — create hosted checkouts 
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 3.0.0           |
-| 17.x    | 10.0 | 3.0.0           |
+| 13.x    | 8.0  | 3.0.1           |
+| 17.x    | 10.0 | 3.0.1           |
 
 ## Installation
 
@@ -87,6 +87,10 @@ window.location.href = checkoutUrl;
 - The plugin calls PagBank directly; it does not use the `SplatDev.Payments.PagSeguro` library.
 
 ## Changelog
+
+### 3.0.1 — 2026-12-08
+
+`GetTransactionStatus` now reports a paid checkout as paid. Once a buyer pays, PagBank lists the resulting order on the checkout but leaves out its charges, and the checkout itself stays `ACTIVE`, so 3.0.0 kept answering `ACTIVE` after the money had arrived. The status is now read from the order (`PAID`, `WAITING`, `DECLINED` and so on), using the most recent order that has a charge, and the checkout's own status is returned only while nothing has been paid. Found by paying a boleto in PagBank's sandbox.
 
 ### 3.0.0 — 2026-12-08
 

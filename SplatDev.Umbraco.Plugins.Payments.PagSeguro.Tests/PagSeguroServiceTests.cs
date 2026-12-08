@@ -30,12 +30,16 @@ public class PagSeguroServiceTests
         public string? Body;
         public HttpStatusCode Status = HttpStatusCode.OK;
         public string Response = "{}";
+        public Dictionary<string, string> ByPath = new();
+        public List<string> Paths = new();
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             Request = request;
+            Paths.Add(request.RequestUri!.AbsolutePath);
             Body = request.Content is null ? null : await request.Content.ReadAsStringAsync(ct);
-            return new HttpResponseMessage(Status) { Content = new StringContent(Response, Encoding.UTF8, "application/json") };
+            var body = ByPath.TryGetValue(request.RequestUri!.AbsolutePath, out var routed) ? routed : Response;
+            return new HttpResponseMessage(Status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
         }
     }
 
@@ -182,6 +186,55 @@ public class PagSeguroServiceTests
         };
 
         Assert.Equal("PAID", await Create(handler).GetTransactionStatus("CHEC_1"));
+    }
+
+    // What the sandbox actually returned after a boleto was paid: the checkout lists the order
+    // but not its charges, and stays ACTIVE. The charge status lives only on the order.
+    [Fact]
+    public async Task GetTransactionStatus_reads_the_order_when_the_checkout_omits_its_charges()
+    {
+        var handler = new Recorder
+        {
+            ByPath =
+            {
+                ["/checkouts/CHEC_1"] = """{"id":"CHEC_1","status":"ACTIVE","orders":[{"id":"ORDE_1","charges":[]}]}""",
+                ["/orders/ORDE_1"] = """{"id":"ORDE_1","charges":[{"id":"CHAR_1","status":"PAID","payment_method":{"type":"BOLETO"}}]}""",
+            },
+        };
+
+        Assert.Equal("PAID", await Create(handler).GetTransactionStatus("CHEC_1"));
+        Assert.Equal(new[] { "/checkouts/CHEC_1", "/orders/ORDE_1" }, handler.Paths);
+    }
+
+    [Fact]
+    public async Task GetTransactionStatus_uses_the_latest_order_with_a_charge()
+    {
+        var handler = new Recorder
+        {
+            ByPath =
+            {
+                ["/checkouts/CHEC_1"] = """{"id":"CHEC_1","status":"ACTIVE","orders":[{"id":"ORDE_1"},{"id":"ORDE_2"}]}""",
+                ["/orders/ORDE_1"] = """{"id":"ORDE_1","charges":[{"status":"DECLINED"}]}""",
+                ["/orders/ORDE_2"] = """{"id":"ORDE_2","charges":[{"status":"PAID"}]}""",
+            },
+        };
+
+        Assert.Equal("PAID", await Create(handler).GetTransactionStatus("CHEC_1"));
+    }
+
+    [Fact]
+    public async Task GetTransactionStatus_falls_back_to_the_checkout_status_when_orders_have_no_charges()
+    {
+        var handler = new Recorder
+        {
+            ByPath =
+            {
+                ["/checkouts/CHEC_1"] = """{"id":"CHEC_1","status":"ACTIVE","orders":[{"id":"ORDE_1","charges":[]}]}""",
+                ["/orders/ORDE_1"] = """{"id":"ORDE_1","charges":[]}""",
+            },
+        };
+
+        Assert.Equal("ACTIVE", await Create(handler).GetTransactionStatus("CHEC_1"));
     }
 
     [Fact]
