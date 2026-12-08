@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Umbraco.Cms.Web.Common.Controllers;
 using SplatDev.Umbraco.Plugins.Payments.PagSeguro.Services;
@@ -22,12 +23,12 @@ public class PagSeguroApiController : ControllerBase
         // used to treat a 200 from this endpoint as "connected to PagSeguro", which it
         // answers just as happily with nothing configured at all — so an untouched
         // install claimed a live production connection.
+        // PagBank's current API authenticates with the token alone; the e-mail the legacy
+        // API also needed is no longer read.
         return Ok(new
         {
-            config.Email,
             config.Sandbox,
-            Configured = !string.IsNullOrWhiteSpace(config.Email)
-                         && !string.IsNullOrWhiteSpace(config.Token),
+            Configured = !string.IsNullOrWhiteSpace(config.Token),
         });
     }
 
@@ -40,20 +41,36 @@ public class PagSeguroApiController : ControllerBase
         if (request.Amount <= 0)
             return BadRequest("Amount must be greater than zero.");
 
-        var checkoutUrl = await _service.CreateTransaction(
-            request.OrderRef, request.Amount, request.Description ?? request.OrderRef);
+        try
+        {
+            var checkout = await _service.CreateTransaction(
+                request.OrderRef, request.Amount, request.Description ?? request.OrderRef, HttpContext.RequestAborted);
 
-        return Ok(new { checkoutUrl });
+            return Ok(new { checkoutId = checkout.CheckoutId, checkoutUrl = checkout.PaymentUrl, status = checkout.Status });
+        }
+        catch (PagSeguroApiException ex)
+        {
+            return StatusCode(StatusCodes.Status502BadGateway, new { error = ex.Message });
+        }
     }
 
     [HttpGet]
     public async Task<IActionResult> GetTransactionStatus(string code)
     {
+        // "code" is kept as the parameter name so existing callers still bind; it now
+        // carries the checkout id (CHEC_…) that CreateTransaction returns.
         if (string.IsNullOrWhiteSpace(code))
             return BadRequest("code is required.");
 
-        var status = await _service.GetTransactionStatus(code);
-        return Ok(new { code, status });
+        try
+        {
+            var status = await _service.GetTransactionStatus(code, HttpContext.RequestAborted);
+            return Ok(new { code, status });
+        }
+        catch (PagSeguroApiException ex)
+        {
+            return StatusCode(StatusCodes.Status502BadGateway, new { error = ex.Message });
+        }
     }
 }
 

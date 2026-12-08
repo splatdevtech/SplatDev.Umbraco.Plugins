@@ -502,4 +502,5 @@
     </Project>
   </Folder>
   <Project Path="SplatDev.Umbraco.Plugins.AdPreview/SplatDev.Umbraco.Plugins.AdPreview.csproj" />
+  <Project Path="SplatDev.Umbraco.Plugins.Payments.PagSeguro.Tests/SplatDev.Umbraco.Plugins.Payments.PagSeguro.Tests.csproj" />
 </Solution>

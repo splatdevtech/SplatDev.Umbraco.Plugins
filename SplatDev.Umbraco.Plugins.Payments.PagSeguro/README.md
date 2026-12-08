@@ -6,7 +6,7 @@
 
 <!-- screenshot:end -->
 
-PagSeguro payment integration for Umbraco — create checkout sessions, track transactions, and manage payment status from a backoffice dashboard.
+PagBank (PagSeguro) payment integration for Umbraco — create hosted checkouts through PagBank's current API, look up their payment status, and test both from a backoffice dashboard.
 
 [![NuGet](https://img.shields.io/nuget/v/SplatDev.Umbraco.Plugins.Payments.PagSeguro.svg)](https://www.nuget.org/packages/SplatDev.Umbraco.Plugins.Payments.PagSeguro)
 
@@ -14,8 +14,8 @@ PagSeguro payment integration for Umbraco — create checkout sessions, track tr
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 2.3.0           |
-| 17.x    | 10.0 | 2.3.0           |
+| 13.x    | 8.0  | 3.0.0           |
+| 17.x    | 10.0 | 3.0.0           |
 
 ## Installation
 
@@ -34,8 +34,7 @@ Add to `appsettings.json`:
 ```json
 {
   "PagSeguro": {
-    "Email": "your-email@example.com",
-    "Token": "your-api-token",
+    "Token": "your-pagbank-api-token",
     "Sandbox": true
   },
   "ConnectionStrings": {
@@ -44,41 +43,58 @@ Add to `appsettings.json`:
 }
 ```
 
-Set `Sandbox: true` for testing, `false` for production.
+The plugin uses PagBank's current REST API (`https://api.pagseguro.com`, or `https://sandbox.api.pagseguro.com` when `Sandbox` is `true`). `Sandbox` defaults to `false`, which means production. `Token` is a PagBank API token, sent as a Bearer header. Generate it in PagBank under **Perfis de Integração › Vendedor › Credenciais**; the sandbox and production accounts each have their own.
+
+### Upgrading from 2.x
+
+2.x used the legacy v2 XML API, which refuses the tokens PagBank issues today. In 3.0:
+
+- `PagSeguro:Email` is no longer read; remove it. Replace `PagSeguro:Token` with a token from the current API if yours is a legacy one.
+- `CreateTransaction` returns `checkoutId` along with `checkoutUrl`. The payment page is now `pagamento.pagseguro.uol.com.br`.
+- `GetTransactionStatus?code=` takes that `checkoutId` (`CHEC_…`), not a legacy transaction code. It returns PagBank's status names: the charge status once paid (`PAID`, `WAITING`, `IN_ANALYSIS`, `DECLINED`, `CANCELED`), otherwise the checkout's (`ACTIVE`, `INACTIVE`, `EXPIRED`). The old numeric codes (`1`–`7`) are gone.
+- `IPagSeguroService.CreateTransaction` returns a `PagSeguroCheckoutResult` instead of a URL string. When PagBank refuses a request, it throws `PagSeguroApiException` with PagBank's own error message, and the API endpoints answer 502 with `{ "error": "…" }`.
 
 ## API Endpoints
 
 | Method | Route | Description |
 |--------|-------|-------------|
-| GET | `/umbraco/api/pagseguro/GetConfig` | Returns public config (email, sandbox mode) |
-| POST | `/umbraco/api/pagseguro/CreateTransaction` | Initiate a payment transaction |
-| GET | `/umbraco/api/pagseguro/GetTransactionStatus?code=` | Query transaction status |
+| GET | `/umbraco/api/pagseguro/GetConfig` | Whether a token is configured, and the sandbox flag. The token itself is never returned. |
+| POST | `/umbraco/api/pagseguro/CreateTransaction` | Creates a PagBank hosted checkout and returns its id and payment URL |
+| GET | `/umbraco/api/pagseguro/GetTransactionStatus?code=` | Status of a checkout, by the `checkoutId` above |
 
 ## Usage
 
 ```javascript
-// Create a transaction
+// Create a checkout and send the customer to PagBank's payment page
 const response = await fetch('/umbraco/api/pagseguro/CreateTransaction', {
     method: 'POST',
     body: JSON.stringify({
-        reference: 'ORDER-001',
+        orderRef: 'ORDER-001',
         amount: 99.90,
         description: 'Product purchase'
     }),
     headers: { 'Content-Type': 'application/json' }
 });
-const { paymentUrl } = await response.json();
-window.location.href = paymentUrl;
+const { checkoutId, checkoutUrl } = await response.json();
+// keep checkoutId with the order to look its status up later
+window.location.href = checkoutUrl;
 ```
 
 ## Known Limitations
 
-- No built-in checkout UI or front-end integration — API-only payment initiation
-- The `Token` config value is never exposed to the frontend (only Email and Sandbox are returned by `GetConfig`)
-- No webhook/IPN handling in the Umbraco plugin layer; depends on the parent `SplatDev.Payments.PagSeguro` library
-- Lower-level API calls are delegated to the `SplatDev.Payments.PagSeguro` library
+- One line item per checkout: the order reference, amount and description become a single item. The customer chooses card, Pix or boleto on PagBank's page.
+- No webhook endpoint. Poll `GetTransactionStatus`, or receive PagBank's notifications in your own controller.
+- The plugin calls PagBank directly; it does not use the `SplatDev.Payments.PagSeguro` library.
 
 ## Changelog
+
+### 3.0.0 — 2026-12-08
+
+Moves to PagBank's current API. 2.x called the legacy v2 XML checkout (`ws.pagseguro.uol.com.br`, with the e-mail and token in the query string), which refuses the tokens PagBank issues today, so creating a transaction failed for any new account. Checkouts are now created through `POST /checkouts` with a Bearer token, and the customer is sent to PagBank's hosted payment page, where card, Pix and boleto are offered.
+
+Breaking: `PagSeguro:Email` is no longer used, `GetTransactionStatus` takes the new `checkoutId` and returns PagBank's status names, and `IPagSeguroService.CreateTransaction` returns a `PagSeguroCheckoutResult`. See "Upgrading from 2.x" above. PagBank's refusals are now reported with their own message instead of an unhandled 500, the dashboard's "configured" check needs only the token, and amounts are rounded to centavos instead of truncated.
+
+The current API was checked against a PagBank sandbox account: it authenticates (a wrong token gets 401), but this account's sandbox answers every `/checkouts` call with an empty 500, even a malformed one, so the full flow was tested against PagBank's documented responses rather than a live checkout.
 
 ### 2.3.0 — 2026-12-03
 

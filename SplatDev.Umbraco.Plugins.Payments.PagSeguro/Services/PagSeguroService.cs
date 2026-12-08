@@ -1,80 +1,174 @@
-using System.Text;
-using System.Xml.Linq;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.Extensions.Configuration;
 using SplatDev.Umbraco.Plugins.Payments.PagSeguro.Models;
 
 namespace SplatDev.Umbraco.Plugins.Payments.PagSeguro.Services;
 
-public class PagSeguroService : IPagSeguroService
+/// <summary>
+/// PagBank (PagSeguro) hosted checkout through the current REST API,
+/// https://developer.pagbank.com.br/reference/criar-checkout.
+/// </summary>
+/// <remarks>
+/// Up to 2.3.0 this called the legacy v2 XML API (<c>ws.pagseguro.uol.com.br/v2/checkout</c>
+/// with email + token in the query string), which refuses the tokens PagBank issues today.
+/// </remarks>
+public class PagSeguroService(IHttpClientFactory httpClientFactory, IConfiguration configuration) : IPagSeguroService
 {
-    private readonly IHttpClientFactory _httpClientFactory;
-    private readonly IConfiguration _configuration;
+    public const string HttpClientName = "PagSeguro";
+    public const string SandboxBaseUrl = "https://sandbox.api.pagseguro.com";
+    public const string ProductionBaseUrl = "https://api.pagseguro.com";
 
-    public PagSeguroService(IHttpClientFactory httpClientFactory, IConfiguration configuration)
-    {
-        _httpClientFactory = httpClientFactory;
-        _configuration = configuration;
-    }
+    // PagBank's limits on checkout fields.
+    private const int MaxItemName = 100;
+    private const int MaxReferenceId = 64;
 
-    public PagSeguroConfig GetConfig()
+    public PagSeguroConfig GetConfig() => new()
     {
-        return new PagSeguroConfig
+        Token = configuration["PagSeguro:Token"] ?? string.Empty,
+        Sandbox = bool.TryParse(configuration["PagSeguro:Sandbox"], out var sb) && sb,
+    };
+
+    public async Task<PagSeguroCheckoutResult> CreateTransaction(
+        string orderRef, decimal amount, string description, CancellationToken ct = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(orderRef);
+        if (amount <= 0) throw new ArgumentOutOfRangeException(nameof(amount), "Amount must be greater than zero.");
+
+        var body = new
         {
-            Email   = _configuration["PagSeguro:Email"] ?? string.Empty,
-            Token   = _configuration["PagSeguro:Token"] ?? string.Empty,
-            Sandbox = bool.TryParse(_configuration["PagSeguro:Sandbox"], out var sb) && sb
+            reference_id = Truncate(orderRef, MaxReferenceId),
+            items = new[]
+            {
+                new
+                {
+                    reference_id = "1",
+                    name = Truncate(string.IsNullOrWhiteSpace(description) ? orderRef : description, MaxItemName),
+                    quantity = 1,
+                    // PagBank takes centavos. Round, never truncate: 0.29 * 100 must stay 29.
+                    unit_amount = (long)Math.Round(amount * 100, 0, MidpointRounding.AwayFromZero),
+                },
+            },
         };
+
+        using var response = await CreateClient().PostAsJsonAsync("checkouts", body, ct);
+        using var doc = await ReadAsync(response, ct);
+        var root = doc.RootElement;
+
+        var id = GetString(root, "id");
+        var payUrl = FindLink(root, "PAY");
+        if (string.IsNullOrEmpty(id) || string.IsNullOrEmpty(payUrl))
+            throw new PagSeguroApiException((int)response.StatusCode,
+                "PagBank created the checkout but returned no id or payment link.");
+
+        return new PagSeguroCheckoutResult(id, payUrl, GetString(root, "status") ?? string.Empty);
     }
 
-    private string BaseUrl(bool sandbox) =>
-        sandbox
-            ? "https://ws.sandbox.pagseguro.uol.com.br"
-            : "https://ws.pagseguro.uol.com.br";
+    public async Task<string> GetTransactionStatus(string checkoutId, CancellationToken ct = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(checkoutId);
 
-    public async Task<string> CreateTransaction(string orderRef, decimal amount, string description)
+        using var response = await CreateClient().GetAsync($"checkouts/{Uri.EscapeDataString(checkoutId)}", ct);
+        using var doc = await ReadAsync(response, ct);
+        var root = doc.RootElement;
+
+        // Once paid, the checkout carries the order(s) it produced; their charge status is
+        // what the caller wants to know. Before that only the checkout's own status exists.
+        return FindChargeStatus(root) ?? GetString(root, "status") ?? string.Empty;
+    }
+
+    private HttpClient CreateClient()
     {
         var config = GetConfig();
-        var client = _httpClientFactory.CreateClient();
+        if (string.IsNullOrWhiteSpace(config.Token))
+            throw new PagSeguroApiException(0, "PagSeguro:Token is not configured.");
 
-        var xmlBody = new XDocument(
-            new XElement("checkout",
-                new XElement("currency", "BRL"),
-                new XElement("reference", orderRef),
-                new XElement("items",
-                    new XElement("item",
-                        new XElement("id", "1"),
-                        new XElement("description", description),
-                        new XElement("amount", amount.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)),
-                        new XElement("quantity", "1")
-                    )
-                )
-            )
-        );
-
-        var url = $"{BaseUrl(config.Sandbox)}/v2/checkout?email={Uri.EscapeDataString(config.Email)}&token={config.Token}";
-        var content = new StringContent(xmlBody.ToString(), Encoding.UTF8, "application/xml");
-
-        var response = await client.PostAsync(url, content);
-        response.EnsureSuccessStatusCode();
-
-        var responseXml = await response.Content.ReadAsStringAsync();
-        var doc = XDocument.Parse(responseXml);
-        var code = doc.Root?.Element("code")?.Value ?? string.Empty;
-
-        return $"{BaseUrl(config.Sandbox)}/v2/checkout/payment.html?code={code}";
+        var client = httpClientFactory.CreateClient(HttpClientName);
+        client.BaseAddress = new Uri((config.Sandbox ? SandboxBaseUrl : ProductionBaseUrl) + "/");
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", config.Token);
+        client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+        return client;
     }
 
-    public async Task<string> GetTransactionStatus(string code)
+    private static async Task<JsonDocument> ReadAsync(HttpResponseMessage response, CancellationToken ct)
     {
-        var config = GetConfig();
-        var client = _httpClientFactory.CreateClient();
+        var text = await response.Content.ReadAsStringAsync(ct);
 
-        var url = $"{BaseUrl(config.Sandbox)}/v3/transactions/{code}?email={Uri.EscapeDataString(config.Email)}&token={config.Token}";
-        var response = await client.GetAsync(url);
-        response.EnsureSuccessStatusCode();
+        if (!response.IsSuccessStatusCode)
+            throw new PagSeguroApiException((int)response.StatusCode, DescribeError((int)response.StatusCode, text));
 
-        var responseXml = await response.Content.ReadAsStringAsync();
-        var doc = XDocument.Parse(responseXml);
-        return doc.Root?.Element("status")?.Value ?? string.Empty;
+        try
+        {
+            return JsonDocument.Parse(text);
+        }
+        catch (JsonException)
+        {
+            throw new PagSeguroApiException((int)response.StatusCode, "PagBank returned a response that is not JSON.");
+        }
     }
+
+    // PagBank reports refusals as {"error_messages":[{"code","error","description","parameter_name"}]}.
+    internal static string DescribeError(int statusCode, string body)
+    {
+        var prefix = $"PagBank returned HTTP {statusCode}";
+        if (string.IsNullOrWhiteSpace(body))
+            return prefix + " with an empty body.";
+
+        try
+        {
+            using var doc = JsonDocument.Parse(body);
+            if (doc.RootElement.ValueKind == JsonValueKind.Object
+                && doc.RootElement.TryGetProperty("error_messages", out var errors)
+                && errors.ValueKind == JsonValueKind.Array)
+            {
+                var parts = errors.EnumerateArray().Select(e =>
+                {
+                    var text = GetString(e, "description") ?? GetString(e, "error") ?? GetString(e, "code") ?? "error";
+                    var param = GetString(e, "parameter_name");
+                    return string.IsNullOrEmpty(param) ? text : $"{param}: {text}";
+                }).ToList();
+                if (parts.Count > 0)
+                    return $"{prefix}: {string.Join("; ", parts)}";
+            }
+        }
+        catch (JsonException)
+        {
+            // fall through to the generic message
+        }
+
+        return $"{prefix}: {Truncate(body, 300)}";
+    }
+
+    private static string? FindLink(JsonElement root, string rel)
+    {
+        if (!root.TryGetProperty("links", out var links) || links.ValueKind != JsonValueKind.Array)
+            return null;
+
+        return links.EnumerateArray()
+            .Where(l => string.Equals(GetString(l, "rel"), rel, StringComparison.OrdinalIgnoreCase))
+            .Select(l => GetString(l, "href"))
+            .FirstOrDefault(h => !string.IsNullOrEmpty(h));
+    }
+
+    private static string? FindChargeStatus(JsonElement root)
+    {
+        if (!root.TryGetProperty("orders", out var orders) || orders.ValueKind != JsonValueKind.Array)
+            return null;
+
+        return orders.EnumerateArray()
+            .Where(o => o.TryGetProperty("charges", out var c) && c.ValueKind == JsonValueKind.Array)
+            .SelectMany(o => o.GetProperty("charges").EnumerateArray())
+            .Select(c => GetString(c, "status"))
+            .LastOrDefault(s => !string.IsNullOrEmpty(s));
+    }
+
+    private static string? GetString(JsonElement element, string name) =>
+        element.ValueKind == JsonValueKind.Object
+        && element.TryGetProperty(name, out var value)
+        && value.ValueKind == JsonValueKind.String
+            ? value.GetString()
+            : null;
+
+    private static string Truncate(string value, int max) => value.Length <= max ? value : value[..max];
 }

@@ -1,14 +1,14 @@
-import { unsafeCSS as C, LitElement as O, html as c, css as P, state as i, customElement as R } from "@umbraco-cms/backoffice/external/lit";
-import { UmbElementMixin as D } from "@umbraco-cms/backoffice/element-api";
-import { UMB_AUTH_CONTEXT as U } from "@umbraco-cms/backoffice/auth";
+import { unsafeCSS as w, LitElement as P, html as d, css as R, state as i, customElement as D } from "@umbraco-cms/backoffice/external/lit";
+import { UmbElementMixin as I } from "@umbraco-cms/backoffice/element-api";
+import { UMB_AUTH_CONTEXT as A } from "@umbraco-cms/backoffice/auth";
 import { UMB_NOTIFICATION_CONTEXT as z } from "@umbraco-cms/backoffice/notification";
-function A(o) {
+function U(o) {
   let t = null, e = null;
-  const l = o.consumeContext.bind(o), d = new Promise((n) => {
-    l(U, async (s) => {
-      var f;
+  const l = o.consumeContext.bind(o), c = new Promise((n) => {
+    l(A, async (s) => {
+      var p;
       try {
-        t = await ((f = s == null ? void 0 : s.getLatestToken) == null ? void 0 : f.call(s)) ?? null;
+        t = await ((p = s == null ? void 0 : s.getLatestToken) == null ? void 0 : p.call(s)) ?? null;
       } catch {
         t = null;
       }
@@ -18,28 +18,37 @@ function A(o) {
   return l(z, (n) => {
     e = n;
   }), async (n, s = {}) => {
-    await d;
-    const f = new Headers(s.headers);
-    t && !f.has("Authorization") && f.set("Authorization", `Bearer ${t}`);
-    const u = await fetch(n, { ...s, credentials: "same-origin", headers: f });
+    await c;
+    const p = new Headers(s.headers);
+    t && !p.has("Authorization") && p.set("Authorization", `Bearer ${t}`);
+    const u = await fetch(n, { ...s, credentials: "same-origin", headers: p });
     if (!u.ok) {
-      const y = u.status === 401 || u.status === 403, L = y ? "Not authorised" : "Could not load data", $ = y ? `The backoffice token was ${t ? "sent but rejected" : "not available"} (${u.status}). Anything shown below may be empty because the request was refused, not because there is nothing to show.` : `The request failed with ${u.status}. Anything shown below may be incomplete.`;
-      console.error(`[SplatDev] ${u.status} from ${String(n)} — ${$}`), e == null || e.peek("danger", { data: { headline: L, message: $ } });
+      const y = u.status === 401 || u.status === 403, L = y ? "Not authorised" : "Could not load data", k = y ? `The backoffice token was ${t ? "sent but rejected" : "not available"} (${u.status}). Anything shown below may be empty because the request was refused, not because there is nothing to show.` : `The request failed with ${u.status}. Anything shown below may be incomplete.`;
+      console.error(`[SplatDev] ${u.status} from ${String(n)} — ${k}`), e == null || e.peek("danger", { data: { headline: L, message: k } });
     }
     return u;
   };
 }
-var N = Object.defineProperty, B = Object.getOwnPropertyDescriptor, k = (o) => {
+var N = Object.defineProperty, B = Object.getOwnPropertyDescriptor, E = (o) => {
   throw TypeError(o);
 }, a = (o, t, e, l) => {
-  for (var d = l > 1 ? void 0 : l ? B(t, e) : t, n = o.length - 1, s; n >= 0; n--)
-    (s = o[n]) && (d = (l ? s(t, e, d) : s(d)) || d);
-  return l && d && N(t, e, d), d;
-}, E = (o, t, e) => t.has(o) || k("Cannot " + e), x = (o, t, e) => (E(o, t, "read from private field"), e ? e.call(o) : t.get(o)), w = (o, t, e) => t.has(o) ? k("Cannot add the same private member more than once") : t instanceof WeakSet ? t.add(o) : t.set(o, e), v = (o, t, e) => (E(o, t, "access private method"), e), h, g, b;
-const m = "/umbraco/api/pagseguro", S = "#00B1EB", T = "#0ECC8B", p = C(S), _ = C(T);
-let r = class extends D(O) {
+  for (var c = l > 1 ? void 0 : l ? B(t, e) : t, n = o.length - 1, s; n >= 0; n--)
+    (s = o[n]) && (c = (l ? s(t, e, c) : s(c)) || c);
+  return l && c && N(t, e, c), c;
+}, S = (o, t, e) => t.has(o) || E("Cannot " + e), x = (o, t, e) => (S(o, t, "read from private field"), e ? e.call(o) : t.get(o)), C = (o, t, e) => t.has(o) ? E("Cannot add the same private member more than once") : t instanceof WeakSet ? t.add(o) : t.set(o, e), v = (o, t, e) => (S(o, t, "access private method"), e), h, g, b;
+const m = "/umbraco/api/pagseguro", T = "#00B1EB", O = "#0ECC8B", f = w(T), _ = w(O);
+async function $(o) {
+  const t = await o.text();
+  try {
+    const e = JSON.parse(t);
+    if (e && typeof e.error == "string") return e.error;
+  } catch {
+  }
+  return `HTTP ${o.status}: ${t || o.statusText}`;
+}
+let r = class extends I(P) {
   constructor() {
-    super(...arguments), w(this, g), w(this, h, A(this)), this._connStatus = "unknown", this._config = null, this._configError = "", this._txOrderRef = "", this._txAmount = "10.00", this._txDescription = "", this._txLoading = !1, this._txCheckoutUrl = "", this._txError = "", this._stCode = "", this._stLoading = !1, this._stStatus = "", this._stError = "", this._loadError = null;
+    super(...arguments), C(this, g), C(this, h, U(this)), this._connStatus = "unknown", this._config = null, this._configError = "", this._txOrderRef = "", this._txAmount = "10.00", this._txDescription = "", this._txLoading = !1, this._txCheckoutUrl = "", this._txCheckoutId = "", this._txError = "", this._stCode = "", this._stLoading = !1, this._stStatus = "", this._stError = "", this._loadError = null;
   }
   // ── Lifecycle ──
   connectedCallback() {
@@ -60,7 +69,7 @@ let r = class extends D(O) {
     if (!this._txOrderRef.trim()) return;
     const o = parseFloat(this._txAmount);
     if (!(isNaN(o) || o <= 0)) {
-      this._txLoading = !0, this._txCheckoutUrl = "", this._txError = "";
+      this._txLoading = !0, this._txCheckoutUrl = "", this._txCheckoutId = "", this._txError = "";
       try {
         const t = await x(this, h).call(this, `${m}/CreateTransaction`, {
           method: "POST",
@@ -73,11 +82,9 @@ let r = class extends D(O) {
         });
         if (v(this, g, b).call(this, t)) {
           const e = await t.json();
-          this._txCheckoutUrl = e.checkoutUrl ?? "";
-        } else {
-          const e = await t.text();
-          this._txError = `HTTP ${t.status}: ${e || t.statusText}`;
-        }
+          this._txCheckoutUrl = e.checkoutUrl ?? "", this._txCheckoutId = e.checkoutId ?? "", this._txCheckoutId && (this._stCode = this._txCheckoutId);
+        } else
+          this._txError = await $(t);
       } catch (t) {
         this._txError = t instanceof Error ? t.message : String(t);
       } finally {
@@ -93,10 +100,8 @@ let r = class extends D(O) {
         if (v(this, g, b).call(this, o)) {
           const t = await o.json();
           this._stStatus = t.status ?? "(sem status)";
-        } else {
-          const t = await o.text();
-          this._stError = `HTTP ${o.status}: ${t || o.statusText}`;
-        }
+        } else
+          this._stError = await $(o);
       } catch (o) {
         this._stError = o instanceof Error ? o.message : String(o);
       } finally {
@@ -121,8 +126,8 @@ let r = class extends D(O) {
   }
   render() {
     var o;
-    return c`
-      ${this._loadError ? c`<div class="splatdev-load-error" role="alert">${this._loadError}</div>` : ""}
+    return d`
+      ${this._loadError ? d`<div class="splatdev-load-error" role="alert">${this._loadError}</div>` : ""}
       <!-- Header -->
       <div class="dashboard-header">
         <div class="brand-logo"><span>PS</span></div>
@@ -137,26 +142,26 @@ let r = class extends D(O) {
       </div>
 
       <!-- Config error notice -->
-      ${this._configError ? c`<div class="notice notice--error">
+      ${this._configError ? d`<div class="notice notice--error">
             <strong>Erro ao carregar configuração:</strong> ${this._configError}.
             Verifique as credenciais em <code>appsettings.json</code> (seção
             <code>PagSeguro</code>).
           </div>` : ""}
 
       <!-- Nothing configured: say so, rather than letting every action fail later -->
-      ${this._connStatus === "unconfigured" ? c`<div class="notice notice--warn">
+      ${this._connStatus === "unconfigured" ? d`<div class="notice notice--warn">
             <strong>Nenhuma credencial configurada.</strong> Defina
-            <code>PagSeguro:Email</code> e <code>PagSeguro:Token</code> em
-            <code>appsettings.json</code>. Sem elas, criar uma transação ou consultar
-            um status vai falhar no PagSeguro.
+            <code>PagSeguro:Token</code> em <code>appsettings.json</code> com o token
+            da API PagBank (Perfis de Integração › Vendedor › Credenciais). Sem ele,
+            criar uma transação ou consultar um status vai falhar no PagBank.
           </div>` : ""}
 
       <!-- Config info cards -->
       <div class="info-grid">
         <div class="info-card">
-          <div class="info-card__label">E-mail da conta</div>
+          <div class="info-card__label">API</div>
           <div class="info-card__value info-card__value--blue">
-            ${this._config && this._config.email || "—"}
+            ${this._config == null ? "—" : this._config.sandbox ? "sandbox.api.pagseguro.com" : "api.pagseguro.com"}
           </div>
         </div>
         <div class="info-card">
@@ -221,22 +226,25 @@ let r = class extends D(O) {
             label="Criar transação"
             ?disabled=${this._txLoading || !this._txOrderRef.trim()}
             @click=${this._createTransaction}
-            style="--uui-button-background-color:${S};--uui-button-background-color-hover:${T};--uui-button-contrast:#fff;--uui-button-contrast-hover:#fff"
+            style="--uui-button-background-color:${T};--uui-button-background-color-hover:${O};--uui-button-contrast:#fff;--uui-button-contrast-hover:#fff"
           >
             ${this._txLoading ? "Criando…" : "Criar transação"}
           </uui-button>
         </div>
 
-        ${this._txError ? c`<div class="notice notice--error" style="margin-top:12px;margin-bottom:0">
+        ${this._txError ? d`<div class="notice notice--error" style="margin-top:12px;margin-bottom:0">
               ${this._txError}
             </div>` : ""}
 
-        ${this._txCheckoutUrl ? c`
+        ${this._txCheckoutUrl ? d`
             <div class="result-box">
-              <div class="result-label">URL de checkout</div>
+              <div class="result-label">URL de pagamento</div>
               <a href="${this._txCheckoutUrl}" target="_blank" rel="noopener noreferrer">
                 ${this._txCheckoutUrl}
               </a>
+              ${this._txCheckoutId ? d`<div style="margin-top:6px;font-size:.8125rem;color:var(--uui-color-text-alt,#6b7280)">
+                    ID do checkout: <code>${this._txCheckoutId}</code>
+                  </div>` : ""}
             </div>` : ""}
       </uui-box>
 
@@ -244,11 +252,11 @@ let r = class extends D(O) {
       <uui-box headline="Consultar status da transação">
         <div class="form-row">
           <div class="form-col">
-            <span class="field-label">Código da transação *</span>
+            <span class="field-label">ID do checkout *</span>
             <input
               class="native-input"
               type="text"
-              placeholder="ex.: 9E884542-81B3-4419-9A75-BCC6FB495EF1"
+              placeholder="ex.: CHEC_9E884542-81B3-4419-9A75-BCC6FB495EF1"
               .value=${this._stCode}
               @input=${(t) => this._stCode = t.target.value}
             />
@@ -266,16 +274,16 @@ let r = class extends D(O) {
           </uui-button>
         </div>
 
-        ${this._stError ? c`<div class="notice notice--error" style="margin-top:12px;margin-bottom:0">
+        ${this._stError ? d`<div class="notice notice--error" style="margin-top:12px;margin-bottom:0">
               ${this._stError}
             </div>` : ""}
 
-        ${this._stStatus ? c`
+        ${this._stStatus ? d`
             <div class="result-box">
               <div class="result-label">Status</div>
               <span class="tx-status-badge">${this._stStatus}</span>
               <div style="margin-top:6px;font-size:.8125rem;color:var(--uui-color-text-alt,#6b7280)">
-                Código: <code>${this._stCode}</code>
+                Checkout: <code>${this._stCode}</code>
               </div>
             </div>` : ""}
       </uui-box>
@@ -283,7 +291,7 @@ let r = class extends D(O) {
       <!-- Config hint -->
       <uui-box headline="Configuração">
         <div class="notice notice--info" style="margin-bottom:0">
-          As credenciais (Token, Email, Sandbox) são gerenciadas em
+          As credenciais (Token, Sandbox) são gerenciadas em
           <code>appsettings.json</code> na seção <code>PagSeguro</code>.
           Defina <code>Sandbox: true</code> para testes e <code>false</code>
           para produção.
@@ -307,7 +315,7 @@ g = /* @__PURE__ */ new WeakSet();
 b = function(o) {
   return o.ok ? (this._loadError = null, !0) : (this._loadError = o.status === 401 || o.status === 403 ? "You are not authorised to do that. The request was refused, so anything shown below may be incomplete." : `The request did not succeed — the server returned ${o.status}${o.statusText ? ` ${o.statusText}` : ""}.`, !1);
 };
-r.styles = P`
+r.styles = R`
     :host {
       display: block;
       padding: var(--uui-size-layout-1, 24px);
@@ -326,7 +334,7 @@ r.styles = P`
       width: 44px;
       height: 44px;
       border-radius: 10px;
-      background: linear-gradient(135deg, ${p}, ${_});
+      background: linear-gradient(135deg, ${f}, ${_});
       display: flex;
       align-items: center;
       justify-content: center;
@@ -404,7 +412,7 @@ r.styles = P`
       color: var(--uui-color-text, #111827);
       word-break: break-all;
     }
-    .info-card__value--blue  { color: ${p}; }
+    .info-card__value--blue  { color: ${f}; }
     .info-card__value--green { color: ${_}; }
     .info-card__value--warn  { color: #d97706; }
 
@@ -438,7 +446,7 @@ r.styles = P`
       outline: none;
     }
     .native-input:focus {
-      border-color: ${p};
+      border-color: ${f};
       box-shadow: 0 0 0 3px rgba(0, 177, 235, 0.15);
     }
 
@@ -450,7 +458,7 @@ r.styles = P`
       margin-bottom: 14px;
       line-height: 1.5;
     }
-    .notice--info    { background: #e0f5fd; color: #0c4a6e; border-left: 3px solid ${p}; }
+    .notice--info    { background: #e0f5fd; color: #0c4a6e; border-left: 3px solid ${f}; }
     .notice--success { background: #d1fae5; color: #064e3b; border-left: 3px solid ${_}; }
     .notice--warn    { background: #fffbeb; color: #92400e; border-left: 3px solid #f59e0b; }
     .notice--error   { background: #fef2f2; color: #991b1b; border-left: 3px solid #ef4444; }
@@ -465,7 +473,7 @@ r.styles = P`
       background: var(--uui-color-surface-alt, #f9fafb);
     }
     .result-box a {
-      color: ${p};
+      color: ${f};
       font-weight: 600;
       word-break: break-all;
     }
@@ -547,6 +555,9 @@ a([
 ], r.prototype, "_txCheckoutUrl", 2);
 a([
   i()
+], r.prototype, "_txCheckoutId", 2);
+a([
+  i()
 ], r.prototype, "_txError", 2);
 a([
   i()
@@ -564,7 +575,7 @@ a([
   i()
 ], r.prototype, "_loadError", 2);
 r = a([
-  R("pagseguro-dashboard")
+  D("pagseguro-dashboard")
 ], r);
 const G = r;
 export {
