@@ -56,9 +56,12 @@ namespace SplatDev.Payments.Stripe.Services
                 PaymentMethod = paymentMethodId,
                 Description = description,
                 Metadata = metadata,
+                // With a payment method supplied this is a server-side charge, so it must not
+                // need a redirect. Leaving the option unset let Stripe apply the account's
+                // redirect-capable methods, and every confirm then failed asking for a return_url.
                 AutomaticPaymentMethods = paymentMethodId is null
                     ? new PIntentAutomaticPMOptions { Enabled = true }
-                    : null
+                    : new PIntentAutomaticPMOptions { Enabled = true, AllowRedirects = "never" }
             };
 
             var service = new PIntentService();
@@ -70,9 +73,24 @@ namespace SplatDev.Payments.Stripe.Services
             string? paymentMethodId = null,
             CancellationToken ct = default)
         {
+            return await ConfirmPaymentIntentAsync(paymentIntentId, paymentMethodId, returnUrl: null, ct);
+        }
+
+        /// <summary>
+        /// Confirms a payment intent whose payment methods may redirect the customer
+        /// (3-D Secure, bank redirects), which Stripe refuses to confirm without a return URL.
+        /// </summary>
+        public async Task<PIntent> ConfirmPaymentIntentAsync(
+            string paymentIntentId,
+            string? paymentMethodId,
+            string? returnUrl,
+            CancellationToken ct = default)
+        {
             var options = new PIntentConfirmOptions();
             if (paymentMethodId is not null)
                 options.PaymentMethod = paymentMethodId;
+            if (returnUrl is not null)
+                options.ReturnUrl = returnUrl;
 
             var service = new PIntentService();
             return await service.ConfirmAsync(paymentIntentId, options, cancellationToken: ct);

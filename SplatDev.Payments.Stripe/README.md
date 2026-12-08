@@ -162,7 +162,7 @@ For Stripe test mode:
 
 ## Dependencies
 
-- `Stripe.net` 46.2.1
+- `Stripe.net` 47.2.0
 - `Microsoft.EntityFrameworkCore.SqlServer` (8.0.20 / 10.0.7)
 - `SplatDev.Payments`
 
@@ -171,6 +171,12 @@ For Stripe test mode:
 MIT — SplatDev Ltda
 
 ## Changelog
+
+### 1.2.0 — 2026-12-08
+
+Checkout charged a hundred times too much in zero-decimal currencies. Amounts were always multiplied by 100, so a ¥1,000 checkout asked Stripe for ¥100,000; it is now converted to each currency's minor unit (JPY, KRW, CLP and the other zero-decimal currencies unchanged, KWD, BHD and the other three-decimal currencies times 1000), and amounts round instead of truncating.
+
+`StripeService.ConfirmPaymentIntentAsync` failed for every payment intent created with a payment method, with Stripe asking for a `return_url`. A payment intent created with a payment method is now limited to methods that need no redirect, and a new overload takes a `returnUrl` for flows that do redirect. Both were found by running the package against a Stripe test account.
 
 ### 1.1.2 — 2026-12-03
 
