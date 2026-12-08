@@ -20,10 +20,21 @@ const CSS_GREEN = unsafeCSS(COLOR_GREEN);
 type ConnStatus = "unknown" | "checking" | "configured" | "unconfigured" | "error";
 
 interface PagSeguroConfig {
-  email: string;
   sandbox: boolean;
-  /** Whether an account e-mail and token are both present in configuration. */
+  /** Whether a PagBank API token is present in configuration. */
   configured: boolean;
+}
+
+/** The plugin answers PagBank refusals with 502 and {"error": "..."}; show that message. */
+async function describeFailure(r: Response): Promise<string> {
+  const text = await r.text();
+  try {
+    const body = JSON.parse(text);
+    if (body && typeof body.error === "string") return body.error;
+  } catch {
+    /* not JSON */
+  }
+  return `HTTP ${r.status}: ${text || r.statusText}`;
 }
 
 @customElement("pagseguro-dashboard")
@@ -256,6 +267,7 @@ export class PagSeguroDashboardElement extends UmbElementMixin(LitElement) {
   @state() private _txDescription = "";
   @state() private _txLoading = false;
   @state() private _txCheckoutUrl = "";
+  @state() private _txCheckoutId = "";
   @state() private _txError = "";
 
   // GetTransactionStatus form
@@ -300,6 +312,7 @@ export class PagSeguroDashboardElement extends UmbElementMixin(LitElement) {
 
     this._txLoading = true;
     this._txCheckoutUrl = "";
+    this._txCheckoutId = "";
     this._txError = "";
     try {
       const r = await this.#fetch(`${API}/CreateTransaction`, {
@@ -314,9 +327,11 @@ export class PagSeguroDashboardElement extends UmbElementMixin(LitElement) {
       if (this.#responseOk(r)) {
         const body = await r.json();
         this._txCheckoutUrl = body.checkoutUrl ?? "";
+        this._txCheckoutId = body.checkoutId ?? "";
+        // The status lookup takes this id, so hand it straight over.
+        if (this._txCheckoutId) this._stCode = this._txCheckoutId;
       } else {
-        const text = await r.text();
-        this._txError = `HTTP ${r.status}: ${text || r.statusText}`;
+        this._txError = await describeFailure(r);
       }
     } catch (e) {
       this._txError = e instanceof Error ? e.message : String(e);
@@ -338,8 +353,7 @@ export class PagSeguroDashboardElement extends UmbElementMixin(LitElement) {
         const body = await r.json();
         this._stStatus = body.status ?? "(sem status)";
       } else {
-        const text = await r.text();
-        this._stError = `HTTP ${r.status}: ${text || r.statusText}`;
+        this._stError = await describeFailure(r);
       }
     } catch (e) {
       this._stError = e instanceof Error ? e.message : String(e);
@@ -412,18 +426,22 @@ export class PagSeguroDashboardElement extends UmbElementMixin(LitElement) {
       ${this._connStatus === "unconfigured"
         ? html`<div class="notice notice--warn">
             <strong>Nenhuma credencial configurada.</strong> Defina
-            <code>PagSeguro:Email</code> e <code>PagSeguro:Token</code> em
-            <code>appsettings.json</code>. Sem elas, criar uma transação ou consultar
-            um status vai falhar no PagSeguro.
+            <code>PagSeguro:Token</code> em <code>appsettings.json</code> com o token
+            da API PagBank (Perfis de Integração › Vendedor › Credenciais). Sem ele,
+            criar uma transação ou consultar um status vai falhar no PagBank.
           </div>`
         : ""}
 
       <!-- Config info cards -->
       <div class="info-grid">
         <div class="info-card">
-          <div class="info-card__label">E-mail da conta</div>
+          <div class="info-card__label">API</div>
           <div class="info-card__value info-card__value--blue">
-            ${this._config ? this._config.email || "—" : "—"}
+            ${this._config == null
+              ? "—"
+              : this._config.sandbox
+                ? "sandbox.api.pagseguro.com"
+                : "api.pagseguro.com"}
           </div>
         </div>
         <div class="info-card">
@@ -514,10 +532,15 @@ export class PagSeguroDashboardElement extends UmbElementMixin(LitElement) {
         ${this._txCheckoutUrl
           ? html`
             <div class="result-box">
-              <div class="result-label">URL de checkout</div>
+              <div class="result-label">URL de pagamento</div>
               <a href="${this._txCheckoutUrl}" target="_blank" rel="noopener noreferrer">
                 ${this._txCheckoutUrl}
               </a>
+              ${this._txCheckoutId
+                ? html`<div style="margin-top:6px;font-size:.8125rem;color:var(--uui-color-text-alt,#6b7280)">
+                    ID do checkout: <code>${this._txCheckoutId}</code>
+                  </div>`
+                : ""}
             </div>`
           : ""}
       </uui-box>
@@ -526,11 +549,11 @@ export class PagSeguroDashboardElement extends UmbElementMixin(LitElement) {
       <uui-box headline="Consultar status da transação">
         <div class="form-row">
           <div class="form-col">
-            <span class="field-label">Código da transação *</span>
+            <span class="field-label">ID do checkout *</span>
             <input
               class="native-input"
               type="text"
-              placeholder="ex.: 9E884542-81B3-4419-9A75-BCC6FB495EF1"
+              placeholder="ex.: CHEC_9E884542-81B3-4419-9A75-BCC6FB495EF1"
               .value=${this._stCode}
               @input=${(e: Event) =>
                 (this._stCode = (e.target as HTMLInputElement).value)}
@@ -561,7 +584,7 @@ export class PagSeguroDashboardElement extends UmbElementMixin(LitElement) {
               <div class="result-label">Status</div>
               <span class="tx-status-badge">${this._stStatus}</span>
               <div style="margin-top:6px;font-size:.8125rem;color:var(--uui-color-text-alt,#6b7280)">
-                Código: <code>${this._stCode}</code>
+                Checkout: <code>${this._stCode}</code>
               </div>
             </div>`
           : ""}
@@ -570,7 +593,7 @@ export class PagSeguroDashboardElement extends UmbElementMixin(LitElement) {
       <!-- Config hint -->
       <uui-box headline="Configuração">
         <div class="notice notice--info" style="margin-bottom:0">
-          As credenciais (Token, Email, Sandbox) são gerenciadas em
+          As credenciais (Token, Sandbox) são gerenciadas em
           <code>appsettings.json</code> na seção <code>PagSeguro</code>.
           Defina <code>Sandbox: true</code> para testes e <code>false</code>
           para produção.

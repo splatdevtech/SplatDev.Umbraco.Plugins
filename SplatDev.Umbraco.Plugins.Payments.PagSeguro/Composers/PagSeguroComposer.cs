@@ -13,7 +13,7 @@ public class PagSeguroComposer : IComposer
 {
     public void Compose(IUmbracoBuilder builder)
     {
-        builder.Services.AddHttpClient();
+        builder.Services.AddHttpClient(PagSeguroService.HttpClientName);
 
         builder.Services.AddScoped<IPagSeguroService, PagSeguroService>();
 
