@@ -12,8 +12,8 @@ Mailgun email provider for `SplatDev.Messaging` — sends emails via the Mailgun
 
 | .NET | Umbraco | Package Version |
 |------|---------|-----------------|
-| 8.0  | 13      | 1.0.3           |
-| 10.0 | 17      | 1.0.3           |
+| 8.0  | 13      | 1.0.4           |
+| 10.0 | 17      | 1.0.4           |
 
 ## Installation
 
@@ -114,6 +114,10 @@ No other NuGet dependencies — the `mailgun_csharp` SDK was replaced with direc
 **SplatDev.Messaging.Mailgun** — part of the [SplatDev.Umbraco.Plugins](https://github.com/SplatDev-Ltda/SplatDev.Umbraco.Plugins) suite. Licensed under MIT. &copy; SplatDev Ltda.
 
 ## Changelog
+
+### 1.0.4 — 2026-12-08
+
+`MailgunResult.MessageId` now holds the message id Mailgun assigned (`<…@your-domain>`), the same value Mailgun puts in its webhook events. It used to hold Mailgun's entire JSON reply, so it never matched anything. The full reply is still available in `Message` on failure.
 
 ### 1.0.3 — 2026-10-28
 

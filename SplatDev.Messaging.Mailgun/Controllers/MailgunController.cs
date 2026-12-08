@@ -83,7 +83,7 @@ public class MailgunController : IMessagingController<MailgunMessage, MailgunRes
                     Success = true,
                     Message = "Send successful",
                     StatusCode = (int)response.StatusCode,
-                    MessageId = responseBody,
+                    MessageId = ReadMessageId(responseBody),
                 };
             }
 
@@ -133,6 +133,21 @@ public class MailgunController : IMessagingController<MailgunMessage, MailgunRes
         }
 
         return await SendMessageAsync(mailgunMessage);
+    }
+
+    // Mailgun answers {"id":"<...>","message":"Queued. Thank you."}. MessageId used to carry
+    // that whole body, so callers storing it to match webhook events never got a match.
+    private static string? ReadMessageId(string body)
+    {
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(body);
+            return doc.RootElement.TryGetProperty("id", out var id) ? id.GetString() : null;
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return null;
+        }
     }
 
     private bool _disposed;
