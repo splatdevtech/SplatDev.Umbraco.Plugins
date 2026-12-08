@@ -33,7 +33,6 @@ dotnet add package SplatDev.Payments.PagSeguro
       "PagSeguro": {
         "Token": "YOUR_PAGBANK_TOKEN",
         "Environment": "Sandbox",
-        "WebhookSecret": "YOUR_WEBHOOK_SECRET",
         "TimeoutSeconds": 30
       }
     }
@@ -112,7 +111,9 @@ public async Task<IActionResult> Webhook()
     using var reader = new StreamReader(Request.Body);
     var rawBody = await reader.ReadToEndAsync();
 
-    if (!_pagSeguro.VerifyWebhookSignatureAsync(rawBody, Request.Headers["X-Hub-Signature"]))
+    // PagBank signs with your API token: x-authenticity-token = sha256("{token}-{body}").
+    // Read the body as-is; re-serializing it changes the hash.
+    if (!await _pagSeguro.VerifyWebhookSignatureAsync(rawBody, Request.Headers["x-authenticity-token"].ToString()))
         return Unauthorized();
 
     var payload = JsonSerializer.Deserialize<PagSeguroWebhookPayload>(rawBody);
@@ -135,6 +136,10 @@ Built on `System.Text.Json` — no third-party JSON library required.
 *SplatDev — pragmatic tools for .NET developers.*
 
 ## Changelog
+
+### 1.1.0 — 2026-12-08
+
+`VerifyWebhookSignatureAsync` rejected every genuine PagBank notification. It compared an HMAC keyed with `WebhookSecret` against the header, but PagBank sends the SHA-256 of `{API token}-{raw body}` in `x-authenticity-token`. It now checks exactly that, using the configured `Token`, with a constant-time comparison. `WebhookSecret` is ignored and marked obsolete, as is `ComputeHmacSha256`; the new `ComputeAuthenticityToken` produces PagBank's value. The README example also read the wrong header (`X-Hub-Signature`) and called the async method without `await`.
 
 ### 1.0.3 — 2026-10-28
 
