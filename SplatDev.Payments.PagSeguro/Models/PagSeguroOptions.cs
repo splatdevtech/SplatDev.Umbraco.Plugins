@@ -12,6 +12,8 @@ namespace SplatDev.Payments.PagSeguro.Models
 
         public string Token { get; set; } = string.Empty;
         public PagSeguroEnvironment Environment { get; set; } = PagSeguroEnvironment.Sandbox;
+        /// <summary>Not used. PagBank signs notifications with the API <see cref="Token"/>.</summary>
+        [System.Obsolete("PagBank signs notifications with the API token; this value is ignored.")]
         public string WebhookSecret { get; set; } = string.Empty;
         public int TimeoutSeconds { get; set; } = 30;
 

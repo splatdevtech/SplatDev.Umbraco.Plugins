@@ -65,15 +65,32 @@ namespace SplatDev.Payments.PagSeguro.Services
             return (await response.Content.ReadFromJsonAsync<PagSeguroChargeResponse>(JsonOpts))!;
         }
 
-        public async Task<bool> VerifyWebhookSignatureAsync(string rawBody, string signatureHeader)
+        /// <summary>
+        /// Checks that a notification came from PagBank. PagBank sends the SHA-256 of
+        /// <c>{token}-{raw body}</c>, hex-encoded, in the <c>x-authenticity-token</c> header,
+        /// using the same API token the calls authenticate with.
+        /// See https://developer.pagbank.com.br/devpagbank/reference/confirmar-autenticidade-da-notificacao.
+        /// </summary>
+        /// <param name="rawBody">The request body exactly as received; reformatting it breaks the check.</param>
+        /// <param name="signatureHeader">The value of the <c>x-authenticity-token</c> header.</param>
+        public Task<bool> VerifyWebhookSignatureAsync(string rawBody, string signatureHeader)
         {
-            if (string.IsNullOrEmpty(_options.WebhookSecret))
-                return false;
+            if (string.IsNullOrEmpty(_options.Token) || string.IsNullOrEmpty(signatureHeader) || rawBody is null)
+                return Task.FromResult(false);
 
-            var computed = ComputeHmacSha256(rawBody, _options.WebhookSecret);
-            return string.Equals(computed, signatureHeader, StringComparison.OrdinalIgnoreCase);
+            var expected = Encoding.ASCII.GetBytes(ComputeAuthenticityToken(rawBody, _options.Token));
+            var received = Encoding.ASCII.GetBytes(signatureHeader.Trim().ToLowerInvariant());
+            return Task.FromResult(CryptographicOperations.FixedTimeEquals(expected, received));
         }
 
+        /// <summary>Hex SHA-256 of <c>{token}-{payload}</c>, as PagBank computes <c>x-authenticity-token</c>.</summary>
+        public static string ComputeAuthenticityToken(string payload, string token)
+        {
+            var hash = SHA256.HashData(Encoding.UTF8.GetBytes(token + "-" + payload));
+            return Convert.ToHexString(hash).ToLowerInvariant();
+        }
+
+        [Obsolete("PagBank does not sign notifications with an HMAC. Use ComputeAuthenticityToken.")]
         public static string ComputeHmacSha256(string payload, string secret)
         {
             using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret));
