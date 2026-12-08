@@ -69,13 +69,29 @@ public class PagSeguroService(IHttpClientFactory httpClientFactory, IConfigurati
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(checkoutId);
 
-        using var response = await CreateClient().GetAsync($"checkouts/{Uri.EscapeDataString(checkoutId)}", ct);
+        var client = CreateClient();
+        using var response = await client.GetAsync($"checkouts/{Uri.EscapeDataString(checkoutId)}", ct);
         using var doc = await ReadAsync(response, ct);
         var root = doc.RootElement;
 
-        // Once paid, the checkout carries the order(s) it produced; their charge status is
-        // what the caller wants to know. Before that only the checkout's own status exists.
-        return FindChargeStatus(root) ?? GetString(root, "status") ?? string.Empty;
+        // Once a buyer pays, the checkout lists the order(s) it produced, and their charge
+        // status is what the caller wants to know. The checkout itself stays ACTIVE. PagBank
+        // lists those orders with an empty "charges" array, though, so the charge has to be
+        // read from the order. Before any payment only the checkout's own status exists.
+        var status = FindChargeStatus(root);
+        if (status is null)
+        {
+            foreach (var orderId in Enumerable.Reverse(OrderIds(root)))
+            {
+                using var orderResponse = await client.GetAsync($"orders/{Uri.EscapeDataString(orderId)}", ct);
+                using var order = await ReadAsync(orderResponse, ct);
+                status = LastChargeStatus(order.RootElement);
+                if (status is not null)
+                    break;
+            }
+        }
+
+        return status ?? GetString(root, "status") ?? string.Empty;
     }
 
     private HttpClient CreateClient()
@@ -151,17 +167,23 @@ public class PagSeguroService(IHttpClientFactory httpClientFactory, IConfigurati
             .FirstOrDefault(h => !string.IsNullOrEmpty(h));
     }
 
-    private static string? FindChargeStatus(JsonElement root)
-    {
-        if (!root.TryGetProperty("orders", out var orders) || orders.ValueKind != JsonValueKind.Array)
-            return null;
+    private static IEnumerable<JsonElement> Orders(JsonElement root) =>
+        root.TryGetProperty("orders", out var orders) && orders.ValueKind == JsonValueKind.Array
+            ? orders.EnumerateArray()
+            : [];
 
-        return orders.EnumerateArray()
-            .Where(o => o.TryGetProperty("charges", out var c) && c.ValueKind == JsonValueKind.Array)
-            .SelectMany(o => o.GetProperty("charges").EnumerateArray())
-            .Select(c => GetString(c, "status"))
-            .LastOrDefault(s => !string.IsNullOrEmpty(s));
-    }
+    private static string? FindChargeStatus(JsonElement root) =>
+        Orders(root).Select(LastChargeStatus).LastOrDefault(s => s is not null);
+
+    private static List<string> OrderIds(JsonElement root) =>
+        Orders(root).Select(o => GetString(o, "id")).Where(id => !string.IsNullOrEmpty(id)).Select(id => id!).ToList();
+
+    private static string? LastChargeStatus(JsonElement order) =>
+        order.ValueKind == JsonValueKind.Object
+        && order.TryGetProperty("charges", out var charges)
+        && charges.ValueKind == JsonValueKind.Array
+            ? charges.EnumerateArray().Select(c => GetString(c, "status")).LastOrDefault(s => !string.IsNullOrEmpty(s))
+            : null;
 
     private static string? GetString(JsonElement element, string name) =>
         element.ValueKind == JsonValueKind.Object
