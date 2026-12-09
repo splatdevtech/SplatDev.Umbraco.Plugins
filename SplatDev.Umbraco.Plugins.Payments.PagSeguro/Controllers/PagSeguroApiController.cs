@@ -1,10 +1,22 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Umbraco.Cms.Web.Common.Authorization;
 using Umbraco.Cms.Web.Common.Controllers;
 using SplatDev.Umbraco.Plugins.Payments.PagSeguro.Services;
 
 namespace SplatDev.Umbraco.Plugins.Payments.PagSeguro.Controllers;
 
+/// <remarks>
+/// Backoffice users only. CreateTransaction used to accept anonymous requests with the
+/// amount taken from the request body, so anyone who found the URL could open a PagBank
+/// checkout for any sum against the site's account. A storefront should call
+/// <see cref="IPagSeguroService.CreateTransaction"/> from its own server code, with the
+/// price looked up from its catalogue rather than taken from the browser.
+/// GetTransactionStatus stays anonymous: it only reports the status of a checkout whose
+/// id the caller already holds, which is what a public return page needs.
+/// </remarks>
+[Authorize(Policy = AuthorizationPolicies.BackOfficeAccess)]
 [Route("umbraco/api/pagseguro/[action]")]
 public class PagSeguroApiController : ControllerBase
 {
@@ -55,6 +67,7 @@ public class PagSeguroApiController : ControllerBase
     }
 
     [HttpGet]
+    [AllowAnonymous]
     public async Task<IActionResult> GetTransactionStatus(string code)
     {
         // "code" is kept as the parameter name so existing callers still bind; it now

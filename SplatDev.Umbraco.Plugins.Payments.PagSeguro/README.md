@@ -14,8 +14,8 @@ PagBank (PagSeguro) payment integration for Umbraco — create hosted checkouts 
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 3.0.1           |
-| 17.x    | 10.0 | 3.0.1           |
+| 13.x    | 8.0  | 4.0.0           |
+| 17.x    | 10.0 | 4.0.0           |
 
 ## Installation
 
@@ -56,28 +56,35 @@ The plugin uses PagBank's current REST API (`https://api.pagseguro.com`, or `htt
 
 ## API Endpoints
 
-| Method | Route | Description |
-|--------|-------|-------------|
-| GET | `/umbraco/api/pagseguro/GetConfig` | Whether a token is configured, and the sandbox flag. The token itself is never returned. |
-| POST | `/umbraco/api/pagseguro/CreateTransaction` | Creates a PagBank hosted checkout and returns its id and payment URL |
-| GET | `/umbraco/api/pagseguro/GetTransactionStatus?code=` | Status of a checkout, by the `checkoutId` above |
+| Method | Route | Access | Description |
+|--------|-------|--------|-------------|
+| GET | `/umbraco/api/pagseguro/GetConfig` | Backoffice | Whether a token is configured, and the sandbox flag. The token itself is never returned. |
+| POST | `/umbraco/api/pagseguro/CreateTransaction` | Backoffice | Creates a PagBank hosted checkout and returns its id and payment URL. Used by the dashboard's test checkout. |
+| GET | `/umbraco/api/pagseguro/GetTransactionStatus?code=` | Anonymous | Status of a checkout, by the `checkoutId` above |
+
+`CreateTransaction` is not a storefront endpoint: the amount comes from the request, so an open endpoint lets anyone open a checkout for any sum against your account. Create checkouts from your own server code instead, with the price taken from your catalogue.
 
 ## Usage
 
+```csharp
+// In your own controller: the price comes from your catalogue, never from the browser.
+public class CheckoutController(IPagSeguroService pagSeguro, IOrderRepository orders) : Controller
+{
+    [HttpPost]
+    public async Task<IActionResult> Pay(int orderId, CancellationToken ct)
+    {
+        var order = await orders.Get(orderId, ct);
+        var checkout = await pagSeguro.CreateTransaction(order.Reference, order.Total, order.Description, ct);
+        order.PagBankCheckoutId = checkout.CheckoutId;   // look its status up later
+        await orders.Save(order, ct);
+        return Redirect(checkout.PaymentUrl);
+    }
+}
+```
+
 ```javascript
-// Create a checkout and send the customer to PagBank's payment page
-const response = await fetch('/umbraco/api/pagseguro/CreateTransaction', {
-    method: 'POST',
-    body: JSON.stringify({
-        orderRef: 'ORDER-001',
-        amount: 99.90,
-        description: 'Product purchase'
-    }),
-    headers: { 'Content-Type': 'application/json' }
-});
-const { checkoutId, checkoutUrl } = await response.json();
-// keep checkoutId with the order to look its status up later
-window.location.href = checkoutUrl;
+// A public return page can read the status without signing in
+const { status } = await (await fetch(`/umbraco/api/pagseguro/GetTransactionStatus?code=${checkoutId}`)).json();
 ```
 
 ## Known Limitations
@@ -87,6 +94,10 @@ window.location.href = checkoutUrl;
 - The plugin calls PagBank directly; it does not use the `SplatDev.Payments.PagSeguro` library.
 
 ## Changelog
+
+### 4.0.0 — 2026-12-09
+
+`CreateTransaction` and `GetConfig` now require a signed-in backoffice user. `CreateTransaction` used to accept anonymous requests and took the amount from the request body, so anyone who found the URL could open a PagBank checkout for any sum against the site's account. The dashboard is unaffected. Breaking for a storefront that posted to `CreateTransaction` from the browser: call `IPagSeguroService.CreateTransaction` from your own server code instead, with the price looked up on the server (see Usage). `GetTransactionStatus` stays anonymous, so public return pages keep working.
 
 ### 3.0.1 — 2026-12-08
 
