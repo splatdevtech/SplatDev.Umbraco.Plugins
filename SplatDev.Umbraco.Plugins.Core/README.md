@@ -41,6 +41,10 @@ This is a **headless library** — no backoffice dashboard, property editors, or
 
 ## Changelog
 
+### 2.0.7 — 2026-12-10
+
+No longer tagged for the Umbraco Marketplace. This is a shared constants library that other SplatDev plugins build on, not something to install on its own, and the Marketplace lists only packages that depend on Umbraco itself, so the tag never produced a listing. Nothing in the package changed.
+
 ### 2.0.6 — 2026-12-04
 
 The README no longer lists Umbraco 13. This package is for Umbraco 17 only and is not supported on Umbraco 13. Nothing in the package itself changed.

@@ -15,8 +15,8 @@ Umbraco email integration plugin — send templated HTML emails from Umbraco usi
 
 | Umbraco | .NET | Package Version |
 |---------|------|-----------------|
-| 13.x    | 8.0  | 2.2.1           |
-| 17.x    | 10.0 | 2.2.1           |
+| 13.x    | 8.0  | 2.2.2           |
+| 17.x    | 10.0 | 2.2.2           |
 
 ## Installation
 
@@ -98,6 +98,10 @@ The `MailerApiController` exposes a test endpoint at `/umbraco/backoffice/api/Ma
 - Umbraco `GlobalSettings:Smtp` configuration
 
 ## Changelog
+
+### 2.2.2 — 2026-12-10
+
+The dashboard's test send now says what went wrong. A missing setting, or the mail provider refusing the message, used to come back as an empty 500, so the dashboard could only show "Failed to send email: 500". It now names the settings still missing under `Umbraco:CMS:Global:Smtp` (`From`, and for Microsoft Graph `TenantId`, `Username` and `Password`), or passes on the provider's own reason. An empty address is refused before anything is sent.
 
 ### 2.2.1 — 2026-12-04
 

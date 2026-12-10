@@ -46,6 +46,22 @@ namespace SplatDev.Umbraco.Plugins.Mailer.Services
             //    _tenant, _settings.Host, _settings.Port);
         }
 
+        /// <summary>
+        /// The Umbraco:CMS:Global:Smtp settings a send needs but does not have. Empty when the
+        /// mailer is ready. A local relay (Host = localhost) needs only From; Microsoft Graph
+        /// also needs the tenant and the app registration's client id and secret.
+        /// </summary>
+        public IReadOnlyList<string> MissingSettings()
+        {
+            var missing = new List<string>();
+            if (string.IsNullOrWhiteSpace(_settings?.From)) missing.Add("From");
+            if (_settings?.Host?.Equals("localhost") ?? false) return missing;
+            if (string.IsNullOrWhiteSpace(_tenant)) missing.Add("TenantId");
+            if (string.IsNullOrWhiteSpace(_settings?.Username)) missing.Add("Username (the app's client id)");
+            if (string.IsNullOrWhiteSpace(_settings?.Password)) missing.Add("Password (the app's client secret)");
+            return missing;
+        }
+
         public bool CanSendRequiredEmail() => true;
 
         public async Task SendAsync(EmailMessage message, string emailType)
