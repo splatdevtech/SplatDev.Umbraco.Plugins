@@ -18,6 +18,7 @@ public sealed class PublishedKitContentSource(
     IDocumentNavigationQueryService navigation,
     IPublishedContentStatusFilteringService statusFiltering,
     ILanguageService languageService,
+    IPublicAccessService publicAccess,
     KitNodeReader reader) : IKitContentSource
 {
     public IReadOnlyList<KitNode> GetNodes(string contentTypeAlias, string culture)
@@ -51,8 +52,7 @@ public sealed class PublishedKitContentSource(
                     continue;
                 }
 
-                var varies = published.ContentType.VariesByCulture();
-                if (!KitPublishFilter.IsVisible(varies, varies ? published.IsPublished(culture) : published.IsPublished()))
+                if (!KitPublishFilter.IsVisible(published, culture, publicAccess))
                 {
                     continue;
                 }
