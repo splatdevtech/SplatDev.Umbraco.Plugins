@@ -1,5 +1,6 @@
 using System.Reflection;
 using HotChocolate;
+using HotChocolate.Types;
 using HotChocolate.Authorization;
 using HotChocolate.Execution;
 using AspNetAuthorizationOptions = Microsoft.AspNetCore.Authorization.AuthorizationOptions;
@@ -14,6 +15,12 @@ using global::Umbraco.Cms.Core.DependencyInjection;
 using global::Umbraco.Cms.Core.Models.PublishedContent;
 
 namespace SplatDev.Umbraco.Headless.GraphQL.Tests.Configuration;
+
+[ExtendObjectType(typeof(SplatDev.Umbraco.Headless.GraphQL.Properties.TypedProperties))]
+public class TypedPropertiesStub
+{
+    public string? Stub() => null;
+}
 
 public class GraphQLSetupTests
 {
@@ -54,6 +61,7 @@ public class GraphQLSetupTests
         var services = new ServiceCollection();
         services.AddSingleton<IKitContentSource>(new FakeKitSource());
         services.AddSingleton(Mock.Of<IVariationContextAccessor>());
+        services.AddLogging();
 
         var umbraco = new Mock<IUmbracoBuilder>();
         umbraco.SetupGet(b => b.Services).Returns(services);
@@ -67,6 +75,10 @@ public class GraphQLSetupTests
         // The same entry point the composer uses; nothing here re-implements the decision.
         GraphQLSetup.Configure(options, settings);
         options.RequestExecutorBuilder.AddQueryType<HotChocolateQueryObject>();
+        options.RequestExecutorBuilder.AddAuthorization();
+        // Upstream fills TypedProperties per content type at startup from Umbraco; the bare harness has none.
+        options.RequestExecutorBuilder.AddTypeExtension<TypedPropertiesStub>();
+        options.RequestExecutorBuilder.AddInterfaceType<SplatDev.Umbraco.Headless.GraphQL.Common.Properties.PropertyValue>();
 
         return await options.RequestExecutorBuilder.BuildRequestExecutorAsync();
     }
@@ -181,6 +193,23 @@ public class GraphQLSetupTests
                 Assert.Null(policies.GetPolicy(PolicyOf(type)!));
             }
         }
+    }
+
+    [Fact]
+    public async Task WithCredentials_SchemaHasContentMediaAndKitFieldsButNoMemberFields()
+    {
+        var executor = await BuildAsync(new GraphQLSettings { ApiKey = Key, Secret = Secret });
+        var query = executor.Schema.QueryType;
+
+        string[] expected =
+        [
+            "contentAtRoot", "contentByContentType", "contentByGuid", "contentById", "contentByRoute", "contentByTag",
+            "mediaAtRoot", "mediaByContentType", "mediaByGuid", "mediaById",
+            "courses",
+        ];
+        Assert.All(expected, name => Assert.True(query.Fields.ContainsField(name), name));
+        Assert.DoesNotContain(query.Fields, f => f.Name.StartsWith("member", StringComparison.OrdinalIgnoreCase)
+            || f.Name.StartsWith("findMember", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
