@@ -280,6 +280,48 @@ documentTypes:
             dataType: urlPicker
             description: "Primary call-to-action button displayed in the header navigation"
 
+  # ── Brand Settings (composition for kit roots) ─
+  # Kits compose this, together with siteRoot, into their root type. The kit layout
+  # (/Views/SdKit/_SdLayout.cshtml) turns these into --sd-* CSS custom properties;
+  # values that fail validation are dropped, so the component defaults apply.
+  - alias: sdBrandSettings
+    name: Brand Settings
+    icon: icon-palette
+    allowAsRoot: false
+    allowedChildTypes: []
+    update: true
+    tabs:
+      - name: Brand
+        properties:
+          - alias: brandPrimary
+            name: Primary Colour
+            dataType: colorPicker
+            description: "Main brand colour (buttons, links, highlights)"
+          - alias: brandAccent
+            name: Accent Colour
+            dataType: colorPicker
+            description: "Secondary colour for accents and emphasis"
+          - alias: brandInk
+            name: Ink Colour
+            dataType: colorPicker
+            description: "Main text colour"
+          - alias: brandSurface
+            name: Surface Colour
+            dataType: colorPicker
+            description: "Page background colour"
+          - alias: fontDisplay
+            name: Display Font
+            dataType: textStringShort
+            description: "Font family for headings, e.g. Space Grotesk. Letters, digits, spaces and hyphens only; must already be loaded by the site."
+          - alias: fontBody
+            name: Body Font
+            dataType: textStringShort
+            description: "Font family for body text, e.g. Inter. Letters, digits, spaces and hyphens only; must already be loaded by the site."
+          - alias: radius
+            name: Corner Radius
+            dataType: textStringShort
+            description: "Corner radius for cards and buttons, in px or rem (e.g. 8px or 1rem)"
+
   # ── Home Page ─────────────────────────────
   - alias: homePage
     name: Home Page

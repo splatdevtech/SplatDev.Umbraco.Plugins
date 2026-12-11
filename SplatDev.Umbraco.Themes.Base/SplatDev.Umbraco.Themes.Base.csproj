@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk.Razor">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <LangVersion>latest</LangVersion>
@@ -18,6 +18,14 @@
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>icon.png</PackageIcon>
     <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
+    <!-- Razor SDK: only Views/SdKit/** is compiled into the assembly (see the Content items below). -->
+    <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
+    <!-- wwwroot ships through the None/CopyToOutput item below, as before; it must not also
+         become a static web asset in the package. -->
+    <StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>
+    <!-- The Razor SDK would otherwise turn **/*.json, wwwroot/** and every .cshtml into packed
+         Content; the only Content this project has is the explicit SdKit item below. -->
+    <EnableDefaultContentItems>false</EnableDefaultContentItems>
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
@@ -36,6 +44,15 @@
     <None Include="README.md" Pack="true" PackagePath="\" />
     <None Include="umbraco-marketplace.json" Pack="true" PackagePath="\" />
     <None Include="icon.png" Pack="true" PackagePath="\" />
+  </ItemGroup>
+  <!--
+    Razor compiles the .cshtml Content items. Only the kit shell is
+    meant to be compiled: Yaml2Schema never copies template files to a site, so the kits point
+    their templates at the compiled /Views/SdKit/_SdLayout.cshtml. The legacy views stay loose
+    files exactly as before (their _ViewImports names a namespace that does not exist).
+  -->
+  <ItemGroup>
+    <Content Include="Views\SdKit\**\*.cshtml" Pack="false" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Views\**\*">

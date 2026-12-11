@@ -1,0 +1,160 @@
+@inherits UmbracoViewPage
+@inject IVariationContextAccessor VariationContextAccessor
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@*
+    Kit page shell, compiled into SplatDev.Umbraco.Themes.Base. Kit templates set
+    Layout = "/Views/SdKit/_SdLayout.cshtml". Sections: head, header, footer, scripts.
+    Every root read is guarded with HasProperty, so a root without siteRoot or
+    sdBrandSettings still renders. Html.Raw is used twice only: for the validated
+    BrandTokens output and for the System.Text.Json import map.
+*@
+@{
+    var page = Model;
+    var root = page?.Root();
+
+    string? RootString(string alias) =>
+        root != null && root.HasProperty(alias) && root.HasValue(alias) ? root.Value<string>(alias) : null;
+    Link? RootLink(string alias) =>
+        root != null && root.HasProperty(alias) && root.HasValue(alias) ? root.Value<Link>(alias) : null;
+    string? PageString(string alias) =>
+        page != null && page.HasProperty(alias) && page.HasValue(alias) ? page.Value<string>(alias) : null;
+    bool IsHiddenFromMenu(IPublishedContent child) =>
+        child.HasProperty("hideFromMenu") && child.Value<bool>("hideFromMenu");
+    string MenuLabel(IPublishedContent child)
+    {
+        var title = child.HasProperty("menuTitle") && child.HasValue("menuTitle") ? child.Value<string>("menuTitle") : null;
+        return string.IsNullOrWhiteSpace(title) ? child.Name : title;
+    }
+
+    var culture = SdPage.Culture(VariationContextAccessor);
+    var lang = string.IsNullOrWhiteSpace(culture) ? "en" : culture;
+    var graphQl = SdPage.GraphQLPath(Configuration);
+
+    var pageTitle = ViewBag.Title as string ?? page?.Name ?? "Page";
+    var metaTitle = PageString("metaTitle");
+    var metaDescription = PageString("metaDescription");
+    var noIndex = page != null && page.HasProperty("noIndex") && page.Value<bool>("noIndex");
+    var canonical = PageString("canonical");
+    var displayTitle = !string.IsNullOrWhiteSpace(metaTitle) ? metaTitle : pageTitle;
+
+    var brandCss = BrandTokens.Render(BrandTokens.FromContent(root));
+
+    var siteName = RootString("siteName") ?? root?.Name ?? string.Empty;
+    var siteTagline = RootString("siteTagline");
+    var logo = root != null && root.HasProperty("siteLogo") && root.HasValue("siteLogo")
+        ? root.Value<IPublishedContent>("siteLogo")
+        : null;
+    var logoUrl = logo?.Url();
+    var homeUrl = root?.Url() ?? "/";
+
+    var navLinks = root?.Children()?
+        .Where(c => c.IsVisible() && !IsHiddenFromMenu(c))
+        .Select(c => (Label: MenuLabel(c), Url: c.Url()))
+        .Where(l => !string.IsNullOrWhiteSpace(l.Url))
+        .ToList() ?? new List<(string Label, string Url)>();
+
+    var headerCta = RootLink("headerCta");
+    var copyright = RootString("copyright");
+    var social = new[]
+        {
+            (Alias: "linkedIn", Label: "LinkedIn"),
+            (Alias: "twitter", Label: "X (Twitter)"),
+            (Alias: "facebook", Label: "Facebook"),
+            (Alias: "instagram", Label: "Instagram"),
+        }
+        .Select(s => (s.Label, Link: RootLink(s.Alias)))
+        .Where(s => !string.IsNullOrWhiteSpace(s.Link?.Url))
+        .ToList();
+}
+<!DOCTYPE html>
+<html lang="@lang" data-sd-culture="@culture" data-sd-graphql="@graphQl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@displayTitle</title>
+    @if (!string.IsNullOrWhiteSpace(metaDescription))
+    {
+        <meta name="description" content="@metaDescription" />
+    }
+    @if (noIndex)
+    {
+        <meta name="robots" content="noindex, nofollow" />
+    }
+    @if (!string.IsNullOrWhiteSpace(canonical))
+    {
+        <link rel="canonical" href="@canonical" />
+    }
+    @if (!string.IsNullOrEmpty(brandCss))
+    {
+        <style>@Html.Raw(brandCss)</style>
+    }
+    <script type="importmap">@Html.Raw(SdPage.ImportMapJson())</script>
+    <script type="module" src="/App_Plugins/ThemesBase/dist/core.js?v=@SdPage.AssetVersion"></script>
+    @await RenderSectionAsync("head", required: false)
+</head>
+<body>
+    @if (IsSectionDefined("header"))
+    {
+        @await RenderSectionAsync("header", required: false)
+    }
+    else
+    {
+        <sd-nav>
+            <a slot="logo" href="@homeUrl">
+                @if (!string.IsNullOrWhiteSpace(logoUrl))
+                {
+                    <img src="@logoUrl" alt="@siteName" />
+                }
+                else
+                {
+                    @siteName
+                }
+            </a>
+            @foreach (var link in navLinks)
+            {
+                <a slot="links" href="@link.Url">@link.Label</a>
+            }
+            @if (!string.IsNullOrWhiteSpace(headerCta?.Url))
+            {
+                var ctaTarget = string.IsNullOrWhiteSpace(headerCta.Target) ? null : headerCta.Target;
+                <a slot="cta" href="@headerCta.Url" target="@ctaTarget" rel="@(ctaTarget == "_blank" ? "noopener noreferrer" : null)">@(string.IsNullOrWhiteSpace(headerCta.Name) ? "Get started" : headerCta.Name)</a>
+            }
+        </sd-nav>
+    }
+
+    <main id="main-content">@RenderBody()</main>
+
+    @if (IsSectionDefined("footer"))
+    {
+        @await RenderSectionAsync("footer", required: false)
+    }
+    else
+    {
+        <sd-footer>
+            <a slot="logo" href="@homeUrl">@siteName</a>
+            @if (!string.IsNullOrWhiteSpace(siteTagline))
+            {
+                <p>@siteTagline</p>
+            }
+            @foreach (var item in social)
+            {
+                <a slot="social" href="@item.Link!.Url" target="_blank" rel="noopener noreferrer">@item.Label</a>
+            }
+            @foreach (var link in navLinks)
+            {
+                <a slot="nav" href="@link.Url">@link.Label</a>
+            }
+            @if (!string.IsNullOrWhiteSpace(copyright))
+            {
+                <span slot="legal">@copyright</span>
+            }
+        </sd-footer>
+    }
+
+    <sd-consent-banner accept-label="Accept all" reject-label="Essential only" banner-label="Cookie consent">
+        We use cookies to keep this site working and, with your permission, to understand how it is used.
+    </sd-consent-banner>
+
+    @await RenderSectionAsync("scripts", required: false)
+</body>
+</html>
