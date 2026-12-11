@@ -1,5 +1,8 @@
+using System.Reflection;
 using HotChocolate.Execution.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using SplatDev.Umbraco.Headless.GraphQL.Defaults.ContentItems;
+using SplatDev.Umbraco.Headless.GraphQL.Defaults.MediaItems;
 using SplatDev.Umbraco.Headless.GraphQL.Kit;
 
 namespace SplatDev.Umbraco.Headless.GraphQL.Configuration;
@@ -37,6 +40,24 @@ public static class GraphQLSetup
         return true;
     }
 
+    private static readonly MethodInfo AddQueryMethod =
+        typeof(UHeadlessExtensions).GetMethod(nameof(UHeadlessExtensions.AddQuery))!;
+
+    /// <summary>
+    /// The generic upstream queries <see cref="Configure"/> registers: none without credentials; with
+    /// them, every content and media query. Member queries are never registered, because no kit needs
+    /// them and member data is the most sensitive in the site.
+    /// </summary>
+    internal static IReadOnlyList<Type> GenericQueryTypes(bool hasCredentials) => hasCredentials
+        ?
+        [
+            typeof(ContentAtRootQuery), typeof(ContentByContentTypeQuery), typeof(ContentByGuidQuery),
+            typeof(ContentByIdQuery), typeof(ContentByRouteQuery), typeof(ContentByTagQuery),
+            typeof(MediaAtRootQuery), typeof(MediaByContentTypeQuery), typeof(MediaByGuidQuery),
+            typeof(MediaByIdQuery),
+        ]
+        : [];
+
     /// <summary>
     /// Without credentials only the anonymous kit fields are registered; the generic content, media and
     /// member queries are never added. With credentials they are added, each guarded by its own policy.
@@ -53,6 +74,11 @@ public static class GraphQLSetup
                 ApiKey = settings.ApiKey!,
                 Secret = settings.Secret!,
             }).AddDefaults().AddQuery<KitQuery>();
+
+            foreach (var type in GenericQueryTypes(hasCredentials: true))
+            {
+                AddQueryMethod.MakeGenericMethod(type).Invoke(null, [options]);
+            }
         }
         else
         {

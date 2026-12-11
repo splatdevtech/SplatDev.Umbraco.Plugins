@@ -2,7 +2,9 @@ using System.Reflection;
 using HotChocolate;
 using HotChocolate.Authorization;
 using HotChocolate.Execution;
+using AspNetAuthorizationOptions = Microsoft.AspNetCore.Authorization.AuthorizationOptions;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Moq;
 using SplatDev.Umbraco.Headless.GraphQL.Configuration;
 using SplatDev.Umbraco.Headless.GraphQL.Defaults.ContentItems;
@@ -83,7 +85,7 @@ public class GraphQLSetupTests
     }
 
     [Fact]
-    public void WithCredentials_GenericFieldsCarryAuthorizePolicy()
+    public void UpstreamGenericQueries_CarryAuthorizePolicy()
     {
         var assembly = typeof(UHeadlessOptions).Assembly;
         var queryTypes = assembly.GetTypes()
@@ -116,6 +118,69 @@ public class GraphQLSetupTests
         }
 
         Assert.Empty(offenders);
+    }
+
+    private static (ServiceProvider Provider, UHeadlessOptions Options) Configured(GraphQLSettings settings)
+    {
+        var services = new ServiceCollection();
+        var umbraco = new Mock<IUmbracoBuilder>();
+        umbraco.SetupGet(b => b.Services).Returns(services);
+        var options = new UHeadlessOptions
+        {
+            RequestExecutorBuilder = services.AddGraphQLServer(),
+            UmbracoBuilder = umbraco.Object,
+        };
+        GraphQLSetup.Configure(options, settings);
+        return (services.BuildServiceProvider(), options);
+    }
+
+    private static string? PolicyOf(Type queryType) =>
+        (string?)queryType.GetField("PolicyName", BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy)?.GetRawConstantValue();
+
+    private static IEnumerable<Type> UpstreamQueries(string ns) =>
+        typeof(UHeadlessOptions).Assembly.GetTypes().Where(t =>
+            t.IsClass && !t.IsAbstract && t.Namespace == ns && typeof(IGraphQLQuery).IsAssignableFrom(t));
+
+    [Fact]
+    public void WithCredentials_RegistersContentAndMediaQueriesAndNoMemberQueries()
+    {
+        var (provider, _) = Configured(new GraphQLSettings { ApiKey = Key, Secret = Secret });
+        var policies = provider.GetRequiredService<IOptions<AspNetAuthorizationOptions>>().Value;
+
+        var expected = UpstreamQueries("SplatDev.Umbraco.Headless.GraphQL.Defaults.ContentItems")
+            .Concat(UpstreamQueries("SplatDev.Umbraco.Headless.GraphQL.Defaults.MediaItems")).ToList();
+        Assert.Equal(10, expected.Count);
+        Assert.Equal(expected.OrderBy(t => t.Name), GraphQLSetup.GenericQueryTypes(true).OrderBy(t => t.Name));
+
+        // ApplyConfiguration of each registered query adds its policy: that is what Configure actually did.
+        foreach (var type in expected)
+        {
+            Assert.NotNull(policies.GetPolicy(PolicyOf(type)!));
+        }
+
+        var members = UpstreamQueries("SplatDev.Umbraco.Headless.GraphQL.Defaults.Members").ToList();
+        Assert.NotEmpty(members);
+        foreach (var type in members)
+        {
+            Assert.Null(policies.GetPolicy(PolicyOf(type)!));
+        }
+
+    }
+
+    [Fact]
+    public void NoCredentials_RegistersNoGenericQueries()
+    {
+        var (provider, _) = Configured(new GraphQLSettings());
+        var policies = provider.GetRequiredService<IOptions<AspNetAuthorizationOptions>>().Value;
+
+        Assert.Empty(GraphQLSetup.GenericQueryTypes(false));
+        foreach (var ns in new[] { "ContentItems", "MediaItems", "Members" })
+        {
+            foreach (var type in UpstreamQueries("SplatDev.Umbraco.Headless.GraphQL.Defaults." + ns))
+            {
+                Assert.Null(policies.GetPolicy(PolicyOf(type)!));
+            }
+        }
     }
 
     [Fact]
