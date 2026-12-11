@@ -56,7 +56,7 @@ public class GraphQLSetupTests
         Assert.Throws<InvalidOperationException>(() =>
             GraphQLSetup.HasCredentials(new GraphQLSettings { ApiKey = new string('k', 31), Secret = Secret }));
 
-    private static async Task<IRequestExecutor> BuildAsync(GraphQLSettings settings)
+    private static async Task<IRequestExecutor> BuildAsync(GraphQLSettings settings, params string[] documentTypeNames)
     {
         var services = new ServiceCollection();
         services.AddSingleton<IKitContentSource>(new FakeKitSource());
@@ -80,7 +80,37 @@ public class GraphQLSetupTests
         options.RequestExecutorBuilder.AddTypeExtension<TypedPropertiesStub>();
         options.RequestExecutorBuilder.AddInterfaceType<SplatDev.Umbraco.Headless.GraphQL.Common.Properties.PropertyValue>();
 
+        // Stand-ins for the object types the upstream type module generates per document type,
+        // named the way it names them: the alias with its first letter upper-cased.
+        foreach (var name in documentTypeNames)
+        {
+            options.RequestExecutorBuilder.AddType(new ObjectType(d => d.Name(name).Field("stub").Type<StringType>().Resolve("x")));
+        }
+
         return await options.RequestExecutorBuilder.BuildRequestExecutorAsync();
+    }
+
+    /// <summary>
+    /// The upstream type module adds an object type per document type, named after its alias. Kit
+    /// output types named Course, PricingPlan and so on collided with a site's own doc types (the
+    /// baseline has a pricingPlan type) and stopped the site at startup; so would the kit's own
+    /// kitCourse... aliases. Kit types must not share a name with any of these.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task KitTypes_DoNotCollideWithDocumentTypeNames(bool withCredentials)
+    {
+        string[] docTypes =
+        [
+            "Course", "CaseStudy", "Article", "PricingPlan", "Testimonial", "ChangelogEntry", "AppConfig",
+            "KitCourse", "KitCaseStudy", "KitArticle", "KitPricingPlan", "KitTestimonial", "KitChangelogEntry", "KitAppConfig",
+        ];
+        var settings = withCredentials ? new GraphQLSettings { ApiKey = Key, Secret = Secret } : new GraphQLSettings();
+
+        var executor = await BuildAsync(settings, docTypes);
+
+        Assert.True(executor.Schema.QueryType.Fields.ContainsField("pricingPlans"));
     }
 
     [Fact]
@@ -177,6 +207,24 @@ public class GraphQLSetupTests
             Assert.Null(policies.GetPolicy(PolicyOf(type)!));
         }
 
+    }
+
+    /// <summary>
+    /// The upstream type module builds a GraphQL type for every document type in the site whatever
+    /// queries are registered, and maps each property through the property map, falling back to the
+    /// DEFAULT mapping. Without AddDefaults that mapping is missing and the site fails to start as soon
+    /// as any document type has a property whose editor is not mapped (found live on the baseline).
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PropertyMap_ResolvesAnUnmappedEditor_InBothModes(bool withCredentials)
+    {
+        var (_, options) = Configured(withCredentials ? new GraphQLSettings { ApiKey = Key, Secret = Secret } : new GraphQLSettings());
+
+        var name = options.PropertyMap.GetPropertyTypeName("anyType", "anyProperty", "Some.Unmapped.Editor");
+
+        Assert.False(string.IsNullOrEmpty(name));
     }
 
     [Fact]

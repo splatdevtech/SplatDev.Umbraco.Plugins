@@ -82,8 +82,11 @@ public static class GraphQLSetup
         }
         else
         {
+            // AddDefaults registers property mappings only, no queries. The upstream type module builds a
+            // type for every document type in either mode and falls back to the DEFAULT mapping, so
+            // without it the site fails to start on the first property with an unmapped editor.
             options.DisableAuthorization = true;
-            options.AddQuery<KitQuery>();
+            options.AddDefaults().AddQuery<KitQuery>();
         }
 
         ConfigureExecutor(options.RequestExecutorBuilder, settings);
