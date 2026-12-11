@@ -37,6 +37,7 @@ public abstract class MemberByUsernameQuery<TMemberItem> : IGraphQLQuery
 
     public const string ClaimValue = "member.by.username.query";
 
+    [GraphQLIgnore]
     public virtual void ApplyConfiguration(UHeadlessOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
