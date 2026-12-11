@@ -1,5 +1,5 @@
-import { i as p, n as i, r as _, a as h, b as l, t as v, A as H } from "./chunks/state-CxhrYE5D.js";
-const b = p`
+import { i as d, n as i, r as j, a as c, b as l, t as p, A as D } from "./chunks/state-CxhrYE5D.js";
+const u = d`
   :host {
     display: block;
     box-sizing: border-box;
@@ -55,93 +55,93 @@ const b = p`
     grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
   }
 `;
-class P extends Error {
-  constructor(e, a = {}) {
-    super(e), this.name = "GqlError", this.code = a.code, this.status = a.status;
+class N extends Error {
+  constructor(e, o = {}) {
+    super(e), this.name = "GqlError", this.code = o.code, this.status = o.status;
   }
 }
-function z(r = document.documentElement) {
+function R(t = document.documentElement) {
   return {
-    endpoint: r.getAttribute("data-sd-graphql") || "/graphql",
-    culture: r.getAttribute("data-sd-culture") || r.getAttribute("lang") || ""
+    endpoint: t.getAttribute("data-sd-graphql") || "/graphql",
+    culture: t.getAttribute("data-sd-culture") || t.getAttribute("lang") || ""
   };
 }
-const g = /* @__PURE__ */ new Map();
-function le() {
-  g.clear();
+const y = /* @__PURE__ */ new Map();
+function we() {
+  y.clear();
 }
-function ce(r, e, a = {}) {
-  const s = a.config ?? z(), t = { ...e };
-  t.culture === void 0 && s.culture && (t.culture = s.culture);
-  const o = `${s.endpoint}|${s.culture}|${r}|${JSON.stringify(t)}`, n = g.get(o);
+function xe(t, e, o = {}) {
+  const s = o.config ?? R(), r = { ...e };
+  r.culture === void 0 && s.culture && (r.culture = s.culture);
+  const a = `${s.endpoint}|${s.culture}|${t}|${JSON.stringify(r)}`, n = y.get(a);
   if (n) return n;
-  const M = a.fetchImpl ?? fetch;
-  let L = g.get(o);
-  if (!L) {
-    const C = (async () => {
-      var q, D;
-      const m = await M(s.endpoint, {
+  const K = o.fetchImpl ?? fetch;
+  let I = y.get(a);
+  if (!I) {
+    const L = (async () => {
+      var M, U;
+      const g = await K(s.endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ query: r, variables: t })
+        body: JSON.stringify({ query: t, variables: r })
       });
-      if (!m.ok) throw new P(`GraphQL request failed (${m.status})`, { status: m.status });
-      let O;
+      if (!g.ok) throw new N(`GraphQL request failed (${g.status})`, { status: g.status });
+      let P;
       try {
-        O = await m.json();
+        P = await g.json();
       } catch {
-        throw new P("GraphQL response was not valid JSON", { status: m.status });
+        throw new N("GraphQL response was not valid JSON", { status: g.status });
       }
-      if ((q = O.errors) != null && q.length) {
-        const T = O.errors[0];
-        throw new P(T.message ?? "GraphQL error", { code: (D = T.extensions) == null ? void 0 : D.code, status: m.status });
+      if ((M = P.errors) != null && M.length) {
+        const G = P.errors[0];
+        throw new N(G.message ?? "GraphQL error", { code: (U = G.extensions) == null ? void 0 : U.code, status: g.status });
       }
-      return O.data;
+      return P.data;
     })();
-    L = C, g.set(o, C), C.catch(() => {
-      g.get(o) === C && g.delete(o);
+    I = L, y.set(a, L), L.catch(() => {
+      y.get(a) === L && y.delete(a);
     });
   }
-  return R(L, a.signal);
+  return Q(I, o.signal);
 }
-function R(r, e) {
-  return e ? e.aborted ? Promise.reject(new DOMException("Aborted", "AbortError")) : new Promise((a, s) => {
-    const t = () => s(new DOMException("Aborted", "AbortError"));
-    e.addEventListener("abort", t, { once: !0 }), r.then(a, s).finally(() => e.removeEventListener("abort", t));
-  }) : r;
+function Q(t, e) {
+  return e ? e.aborted ? Promise.reject(new DOMException("Aborted", "AbortError")) : new Promise((o, s) => {
+    const r = () => s(new DOMException("Aborted", "AbortError"));
+    e.addEventListener("abort", r, { once: !0 }), t.then(o, s).finally(() => e.removeEventListener("abort", r));
+  }) : t;
 }
-const de = `query Courses($category: String, $first: Int, $skip: Int, $culture: String) {
+const $e = `query Courses($category: String, $first: Int, $skip: Int, $culture: String) {
   courses(category: $category, first: $first, skip: $skip, culture: $culture) {
     key name url category summary imageUrl startDate durationHours format classSize seatsLeft enrolUrl
   }
-}`, pe = `query CaseStudies($industry: String, $first: Int, $skip: Int, $culture: String) {
+}`, ke = `query CaseStudies($industry: String, $first: Int, $skip: Int, $culture: String) {
   caseStudies(industry: $industry, first: $first, skip: $skip, culture: $culture) {
     key name url industry summary imageUrl
   }
-}`, ue = `query Articles($first: Int, $skip: Int, $culture: String) {
+}`, Se = `query Articles($first: Int, $skip: Int, $culture: String) {
   articles(first: $first, skip: $skip, culture: $culture) {
     key name url summary imageUrl publishDate
   }
-}`, fe = `query PricingPlans($culture: String) {
+}`, Ce = `query PricingPlans($culture: String) {
   pricingPlans(culture: $culture) {
     key name description monthlyPrice yearlyPrice currency features isPopular ctaText ctaUrl sortOrder
   }
-}`, he = `query Testimonials($kind: String, $first: Int, $skip: Int, $culture: String) {
+}`, _e = `query Testimonials($kind: String, $first: Int, $skip: Int, $culture: String) {
   testimonials(kind: $kind, first: $first, skip: $skip, culture: $culture) {
     key quote authorName authorRole kind photoUrl
   }
-}`, ve = `query Changelog($first: Int, $skip: Int, $culture: String) {
+}`, Oe = `query Changelog($first: Int, $skip: Int, $culture: String) {
   changelog(first: $first, skip: $skip, culture: $culture) {
     key version title body releaseDate
   }
-}`, be = `query AppConfig($culture: String) {
+}`, Ee = `query AppConfig($culture: String) {
   appConfig(culture: $culture) {
     iosStoreUrl androidStoreUrl minimumIosVersion minimumAndroidVersion featureFlags
   }
 }`;
-class me {
-  constructor(e, a) {
-    this.host = e, this.run = a, this.status = "idle", e.addController(this);
+class Le {
+  constructor(e, o) {
+    this.host = e, this.run = o, this.status = "idle", e.addController(this);
   }
   hostConnected() {
     this.refresh();
@@ -151,12 +151,12 @@ class me {
     (e = this.abort) == null || e.abort();
   }
   async refresh() {
-    var a;
-    (a = this.abort) == null || a.abort();
+    var o;
+    (o = this.abort) == null || o.abort();
     const e = new AbortController();
     this.abort = e, this.status = "loading", this.host.requestUpdate();
     try {
-      const s = await this.run(z(), e.signal);
+      const s = await this.run(R(), e.signal);
       if (e.signal.aborted) return;
       this.value = s, this.error = void 0, this.status = "done";
     } catch (s) {
@@ -166,55 +166,55 @@ class me {
     this.host.requestUpdate();
   }
 }
-const j = "sd-consent", U = "sd-consent-change", N = "sd-consent-reset";
-function B() {
+const H = "sd-consent", F = "sd-consent-change", T = "sd-consent-reset";
+function W() {
   try {
-    const r = window.localStorage.getItem(j);
-    if (!r) return null;
-    const e = JSON.parse(r);
+    const t = window.localStorage.getItem(H);
+    if (!t) return null;
+    const e = JSON.parse(t);
     return !e || typeof e != "object" || e.v !== 1 || typeof e.analytics != "boolean" || typeof e.marketing != "boolean" ? null : { v: 1, analytics: e.analytics, marketing: e.marketing, at: String(e.at ?? "") };
   } catch {
     return null;
   }
 }
-function ge(r) {
-  const e = B();
-  return e ? e[r] === !0 : !1;
+function Pe(t) {
+  const e = W();
+  return e ? e[t] === !0 : !1;
 }
-function W(r) {
+function V(t) {
   const e = {
     v: 1,
-    analytics: r.analytics,
-    marketing: r.marketing,
+    analytics: t.analytics,
+    marketing: t.marketing,
     at: (/* @__PURE__ */ new Date()).toISOString()
   };
   try {
-    window.localStorage.setItem(j, JSON.stringify(e));
+    window.localStorage.setItem(H, JSON.stringify(e));
   } catch {
   }
   return window.dispatchEvent(
-    new CustomEvent(U, { detail: { analytics: e.analytics, marketing: e.marketing } })
+    new CustomEvent(F, { detail: { analytics: e.analytics, marketing: e.marketing } })
   ), e;
 }
-function ye() {
+function qe() {
   try {
-    window.localStorage.removeItem(j);
+    window.localStorage.removeItem(H);
   } catch {
   }
-  window.dispatchEvent(new CustomEvent(U, { detail: { analytics: !1, marketing: !1 } })), window.dispatchEvent(new CustomEvent(N));
+  window.dispatchEvent(new CustomEvent(F, { detail: { analytics: !1, marketing: !1 } })), window.dispatchEvent(new CustomEvent(T));
 }
-var F = Object.defineProperty, J = Object.getOwnPropertyDescriptor, k = (r, e, a, s) => {
-  for (var t = s > 1 ? void 0 : s ? J(e, a) : e, o = r.length - 1, n; o >= 0; o--)
-    (n = r[o]) && (t = (s ? n(e, a, t) : n(t)) || t);
-  return s && t && F(e, a, t), t;
+var X = Object.defineProperty, Y = Object.getOwnPropertyDescriptor, C = (t, e, o, s) => {
+  for (var r = s > 1 ? void 0 : s ? Y(e, o) : e, a = t.length - 1, n; a >= 0; a--)
+    (n = t[a]) && (r = (s ? n(e, o, r) : n(r)) || r);
+  return s && r && X(e, o, r), r;
 };
-let u = class extends h {
+let v = class extends c {
   constructor() {
     super(...arguments), this.scrollThreshold = 50, this.menuLabel = "Menu", this.scrolled = !1, this.open = !1, this.onScroll = () => {
       this.scrolled = window.scrollY > this.scrollThreshold;
-    }, this.onKey = (r) => {
-      var e, a;
-      r.key === "Escape" && this.open && (this.open = !1, (a = (e = this.shadowRoot) == null ? void 0 : e.querySelector(".toggle")) == null || a.focus());
+    }, this.onKey = (t) => {
+      var e, o;
+      t.key === "Escape" && this.open && (this.open = !1, (o = (e = this.shadowRoot) == null ? void 0 : e.querySelector(".toggle")) == null || o.focus());
     };
   }
   connectedCallback() {
@@ -237,9 +237,9 @@ let u = class extends h {
     `;
   }
 };
-u.styles = [
-  b,
-  p`
+v.styles = [
+  u,
+  d`
       :host { position: sticky; top: 0; z-index: 90; background: transparent; transition: background 0.3s ease, box-shadow 0.3s ease; }
       :host([scrolled]) {
         background: color-mix(in srgb, var(--sd-color-surface, #ffffff) 92%, transparent);
@@ -274,27 +274,27 @@ u.styles = [
       }
     `
 ];
-k([
+C([
   i({ type: Number, attribute: "scroll-threshold" })
-], u.prototype, "scrollThreshold", 2);
-k([
+], v.prototype, "scrollThreshold", 2);
+C([
   i({ type: String, attribute: "menu-label" })
-], u.prototype, "menuLabel", 2);
-k([
+], v.prototype, "menuLabel", 2);
+C([
   i({ type: Boolean, reflect: !0 })
-], u.prototype, "scrolled", 2);
-k([
-  _()
-], u.prototype, "open", 2);
-u = k([
-  v("sd-nav")
-], u);
-var K = Object.getOwnPropertyDescriptor, Q = (r, e, a, s) => {
-  for (var t = s > 1 ? void 0 : s ? K(e, a) : e, o = r.length - 1, n; o >= 0; o--)
-    (n = r[o]) && (t = n(t) || t);
-  return t;
+], v.prototype, "scrolled", 2);
+C([
+  j()
+], v.prototype, "open", 2);
+v = C([
+  p("sd-nav")
+], v);
+var Z = Object.getOwnPropertyDescriptor, ee = (t, e, o, s) => {
+  for (var r = s > 1 ? void 0 : s ? Z(e, o) : e, a = t.length - 1, n; a >= 0; a--)
+    (n = t[a]) && (r = n(r) || r);
+  return r;
 };
-let A = class extends h {
+let z = class extends c {
   render() {
     return l`
       <footer>
@@ -311,9 +311,9 @@ let A = class extends h {
     `;
   }
 };
-A.styles = [
-  b,
-  p`
+z.styles = [
+  u,
+  d`
       :host {
         background: color-mix(in srgb, var(--sd-color-ink, #1a1a1a) 4%, var(--sd-color-surface, #ffffff));
         border-top: 1px solid color-mix(in srgb, var(--sd-color-muted, #6b7280) 25%, transparent);
@@ -340,28 +340,28 @@ A.styles = [
       }
     `
 ];
-A = Q([
-  v("sd-footer")
-], A);
-var V = Object.defineProperty, X = Object.getOwnPropertyDescriptor, S = (r, e, a, s) => {
-  for (var t = s > 1 ? void 0 : s ? X(e, a) : e, o = r.length - 1, n; o >= 0; o--)
-    (n = r[o]) && (t = (s ? n(e, a, t) : n(t)) || t);
-  return s && t && V(e, a, t), t;
+z = ee([
+  p("sd-footer")
+], z);
+var te = Object.defineProperty, re = Object.getOwnPropertyDescriptor, _ = (t, e, o, s) => {
+  for (var r = s > 1 ? void 0 : s ? re(e, o) : e, a = t.length - 1, n; a >= 0; a--)
+    (n = t[a]) && (r = (s ? n(e, o, r) : n(r)) || r);
+  return s && r && te(e, o, r), r;
 };
-let f = class extends h {
+let b = class extends c {
   constructor() {
     super(...arguments), this.acceptLabel = "Accept all", this.rejectLabel = "Essential only", this.bannerLabel = "Cookie consent", this.visible = !1, this.onReset = () => {
       this.visible = !0;
     };
   }
   connectedCallback() {
-    super.connectedCallback(), this.visible = B() === null, window.addEventListener(N, this.onReset);
+    super.connectedCallback(), this.visible = W() === null, window.addEventListener(T, this.onReset);
   }
   disconnectedCallback() {
-    super.disconnectedCallback(), window.removeEventListener(N, this.onReset);
+    super.disconnectedCallback(), window.removeEventListener(T, this.onReset);
   }
-  choose(r) {
-    W({ analytics: r, marketing: r }), this.visible = !1;
+  choose(t) {
+    V({ analytics: t, marketing: t }), this.visible = !1;
   }
   render() {
     return this.visible ? l`
@@ -374,12 +374,12 @@ let f = class extends h {
           </div>
         </div>
       </section>
-    ` : H;
+    ` : D;
   }
 };
-f.styles = [
-  b,
-  p`
+b.styles = [
+  u,
+  d`
       .banner {
         position: fixed; left: 0; right: 0; bottom: 0; z-index: 9999;
         background: var(--sd-color-ink, #1a1a1a); color: var(--sd-color-surface, #ffffff);
@@ -405,38 +405,38 @@ f.styles = [
       }
     `
 ];
-S([
+_([
   i({ type: String, attribute: "accept-label" })
-], f.prototype, "acceptLabel", 2);
-S([
+], b.prototype, "acceptLabel", 2);
+_([
   i({ type: String, attribute: "reject-label" })
-], f.prototype, "rejectLabel", 2);
-S([
+], b.prototype, "rejectLabel", 2);
+_([
   i({ type: String, attribute: "banner-label" })
-], f.prototype, "bannerLabel", 2);
-S([
-  _()
-], f.prototype, "visible", 2);
-f = S([
-  v("sd-consent-banner")
-], f);
-var Y = Object.defineProperty, Z = Object.getOwnPropertyDescriptor, w = (r, e, a, s) => {
-  for (var t = s > 1 ? void 0 : s ? Z(e, a) : e, o = r.length - 1, n; o >= 0; o--)
-    (n = r[o]) && (t = (s ? n(e, a, t) : n(t)) || t);
-  return s && t && Y(e, a, t), t;
+], b.prototype, "bannerLabel", 2);
+_([
+  j()
+], b.prototype, "visible", 2);
+b = _([
+  p("sd-consent-banner")
+], b);
+var se = Object.defineProperty, oe = Object.getOwnPropertyDescriptor, x = (t, e, o, s) => {
+  for (var r = s > 1 ? void 0 : s ? oe(e, o) : e, a = t.length - 1, n; a >= 0; a--)
+    (n = t[a]) && (r = (s ? n(e, o, r) : n(r)) || r);
+  return s && r && se(e, o, r), r;
 };
-let c = class extends h {
+let f = class extends c {
   constructor() {
     super(...arguments), this.variant = "primary", this.size = "md", this.disabled = !1, this.fullWidth = !1;
   }
   render() {
-    const r = `btn ${this.variant} ${this.size}${this.fullWidth ? " full" : ""}`;
-    return this.href && !this.disabled ? l`<a class=${r} href=${this.href} part="button"><slot></slot></a>` : l`<button class=${r} part="button" ?disabled=${this.disabled}><slot></slot></button>`;
+    const t = `btn ${this.variant} ${this.size}${this.fullWidth ? " full" : ""}`;
+    return this.href && !this.disabled ? l`<a class=${t} href=${this.href} part="button"><slot></slot></a>` : l`<button class=${t} part="button" ?disabled=${this.disabled}><slot></slot></button>`;
   }
 };
-c.styles = [
-  b,
-  p`
+f.styles = [
+  u,
+  d`
       :host { display: inline-block; }
       :host([full-width]) { display: block; }
       .btn {
@@ -467,75 +467,75 @@ c.styles = [
       .ghost:hover:not(:disabled) { color: var(--sd-color-primary, #2563eb); }
     `
 ];
-w([
+x([
   i({ type: String, reflect: !0 })
-], c.prototype, "variant", 2);
-w([
+], f.prototype, "variant", 2);
+x([
   i({ type: String, reflect: !0 })
-], c.prototype, "size", 2);
-w([
+], f.prototype, "size", 2);
+x([
   i({ type: String })
-], c.prototype, "href", 2);
-w([
+], f.prototype, "href", 2);
+x([
   i({ type: Boolean, reflect: !0 })
-], c.prototype, "disabled", 2);
-w([
+], f.prototype, "disabled", 2);
+x([
   i({ type: Boolean, reflect: !0, attribute: "full-width" })
-], c.prototype, "fullWidth", 2);
-c = w([
-  v("sd-button")
-], c);
-function G() {
+], f.prototype, "fullWidth", 2);
+f = x([
+  p("sd-button")
+], f);
+function J() {
   try {
     return typeof window < "u" && typeof window.matchMedia == "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   } catch {
     return !1;
   }
 }
-function ee(r, e, a = { threshold: 0.15 }) {
+function ae(t, e, o = { threshold: 0.15 }) {
   if (typeof IntersectionObserver > "u")
     return e(), () => {
     };
-  const s = new IntersectionObserver((t) => {
-    for (const o of t)
-      if (o.isIntersecting) {
+  const s = new IntersectionObserver((r) => {
+    for (const a of r)
+      if (a.isIntersecting) {
         e(), s.disconnect();
         return;
       }
-  }, a);
-  return s.observe(r), () => s.disconnect();
+  }, o);
+  return s.observe(t), () => s.disconnect();
 }
-var te = Object.defineProperty, re = Object.getOwnPropertyDescriptor, x = (r, e, a, s) => {
-  for (var t = s > 1 ? void 0 : s ? re(e, a) : e, o = r.length - 1, n; o >= 0; o--)
-    (n = r[o]) && (t = (s ? n(e, a, t) : n(t)) || t);
-  return s && t && te(e, a, t), t;
+var ne = Object.defineProperty, ie = Object.getOwnPropertyDescriptor, $ = (t, e, o, s) => {
+  for (var r = s > 1 ? void 0 : s ? ie(e, o) : e, a = t.length - 1, n; a >= 0; a--)
+    (n = t[a]) && (r = (s ? n(e, o, r) : n(r)) || r);
+  return s && r && ne(e, o, r), r;
 };
-let d = class extends h {
+let h = class extends c {
   constructor() {
     super(...arguments), this.tone = "default", this.reveal = !1, this.fullWidth = !1, this.revealed = !0, this.hasHead = !1, this.shown = !1, this.updateHead = () => {
       this.hasHead = !!this.querySelector(':scope > [slot="eyebrow"], :scope > [slot="title"], :scope > [slot="lead"]');
     };
   }
   watch() {
-    var r;
-    (r = this.stop) == null || r.call(this), this.stop = ee(this, () => {
+    var t;
+    (t = this.stop) == null || t.call(this), this.stop = ae(this, () => {
       this.shown = !0, this.revealed = !0;
     });
   }
   connectedCallback() {
-    super.connectedCallback(), this.shown || (this.shown = !this.reveal || G() || typeof IntersectionObserver > "u", this.revealed = this.shown, !this.shown && this.hasUpdated && this.watch()), this.updateHead();
+    super.connectedCallback(), this.shown || (this.shown = !this.reveal || J() || typeof IntersectionObserver > "u", this.revealed = this.shown, !this.shown && this.hasUpdated && this.watch()), this.updateHead();
   }
   firstUpdated() {
     this.shown || this.watch();
   }
   disconnectedCallback() {
-    var r;
-    super.disconnectedCallback(), (r = this.stop) == null || r.call(this);
+    var t;
+    super.disconnectedCallback(), (t = this.stop) == null || t.call(this);
   }
   render() {
-    const r = [this.tone, this.fullWidth ? "full" : "", this.reveal ? "reveal" : ""].filter(Boolean).join(" ");
+    const t = [this.tone, this.fullWidth ? "full" : "", this.reveal ? "reveal" : ""].filter(Boolean).join(" ");
     return l`
-      <section class=${r} part="section" ?data-revealed=${this.revealed}>
+      <section class=${t} part="section" ?data-revealed=${this.revealed}>
         <div class="inner">
           <div class="head" ?hidden=${!this.hasHead}>
             <div class="eyebrow"><slot name="eyebrow" @slotchange=${this.updateHead}></slot></div>
@@ -549,9 +549,9 @@ let d = class extends h {
     `;
   }
 };
-d.styles = [
-  b,
-  p`
+h.styles = [
+  u,
+  d`
       section { padding: var(--sd-space-8, 4rem) var(--sd-space-5, 1.5rem); }
       section:not(.full) > .inner { max-width: 1200px; margin: 0 auto; }
       .default { background: transparent; }
@@ -570,47 +570,47 @@ d.styles = [
       .reveal:not([data-revealed]) { opacity: 0; transform: translateY(1.75rem); }
     `
 ];
-x([
+$([
   i({ type: String, reflect: !0 })
-], d.prototype, "tone", 2);
-x([
+], h.prototype, "tone", 2);
+$([
   i({ type: Boolean })
-], d.prototype, "reveal", 2);
-x([
+], h.prototype, "reveal", 2);
+$([
   i({ type: Boolean, attribute: "full-width" })
-], d.prototype, "fullWidth", 2);
-x([
-  _()
-], d.prototype, "revealed", 2);
-x([
-  _()
-], d.prototype, "hasHead", 2);
-d = x([
-  v("sd-section")
-], d);
-var se = Object.defineProperty, ae = Object.getOwnPropertyDescriptor, I = (r, e, a, s) => {
-  for (var t = s > 1 ? void 0 : s ? ae(e, a) : e, o = r.length - 1, n; o >= 0; o--)
-    (n = r[o]) && (t = (s ? n(e, a, t) : n(t)) || t);
-  return s && t && se(e, a, t), t;
+], h.prototype, "fullWidth", 2);
+$([
+  j()
+], h.prototype, "revealed", 2);
+$([
+  j()
+], h.prototype, "hasHead", 2);
+h = $([
+  p("sd-section")
+], h);
+var le = Object.defineProperty, de = Object.getOwnPropertyDescriptor, B = (t, e, o, s) => {
+  for (var r = s > 1 ? void 0 : s ? de(e, o) : e, a = t.length - 1, n; a >= 0; a--)
+    (n = t[a]) && (r = (s ? n(e, o, r) : n(r)) || r);
+  return s && r && le(e, o, r), r;
 };
-let $ = class extends h {
+let k = class extends c {
   constructor() {
     super(...arguments), this.speed = 30, this.paused = !1, this.recopy = () => {
-      var e, a;
+      var e, o;
       for (const s of this.querySelectorAll(":scope > [data-sd-clone]")) s.remove();
-      const r = (e = this.shadowRoot) == null ? void 0 : e.querySelector("slot:not([name])");
-      for (const s of (r == null ? void 0 : r.assignedNodes()) ?? []) {
-        let t;
-        if (s.nodeType === Node.ELEMENT_NODE) t = s.cloneNode(!0);
-        else if (s.nodeType === Node.TEXT_NODE && ((a = s.textContent) != null && a.trim()))
-          t = document.createElement("span"), t.textContent = s.textContent;
+      const t = (e = this.shadowRoot) == null ? void 0 : e.querySelector("slot:not([name])");
+      for (const s of (t == null ? void 0 : t.assignedNodes()) ?? []) {
+        let r;
+        if (s.nodeType === Node.ELEMENT_NODE) r = s.cloneNode(!0);
+        else if (s.nodeType === Node.TEXT_NODE && ((o = s.textContent) != null && o.trim()))
+          r = document.createElement("span"), r.textContent = s.textContent;
         else continue;
-        t.removeAttribute("id"), t.querySelectorAll("[id]").forEach((o) => o.removeAttribute("id")), t.setAttribute("slot", "copy"), t.setAttribute("aria-hidden", "true"), t.setAttribute("inert", ""), t.setAttribute("data-sd-clone", ""), this.appendChild(t);
+        r.removeAttribute("id"), r.querySelectorAll("[id]").forEach((a) => a.removeAttribute("id")), r.setAttribute("slot", "copy"), r.setAttribute("aria-hidden", "true"), r.setAttribute("inert", ""), r.setAttribute("data-sd-clone", ""), this.appendChild(r);
       }
     };
   }
   connectedCallback() {
-    super.connectedCallback(), G() && (this.paused = !0);
+    super.connectedCallback(), J() && (this.paused = !0);
   }
   firstUpdated() {
     this.recopy();
@@ -626,9 +626,9 @@ let $ = class extends h {
     `;
   }
 };
-$.styles = [
-  b,
-  p`
+k.styles = [
+  u,
+  d`
       .wrap {
         overflow: hidden; padding: var(--sd-space-3, 0.75rem) 0;
         background: var(--sd-color-primary, #2563eb); color: #ffffff;
@@ -640,49 +640,49 @@ $.styles = [
       @keyframes sd-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
     `
 ];
-I([
+B([
   i({ type: Number })
-], $.prototype, "speed", 2);
-I([
+], k.prototype, "speed", 2);
+B([
   i({ type: Boolean, reflect: !0 })
-], $.prototype, "paused", 2);
-$ = I([
-  v("sd-marquee")
-], $);
-var oe = Object.defineProperty, ne = Object.getOwnPropertyDescriptor, E = (r, e, a, s) => {
-  for (var t = s > 1 ? void 0 : s ? ne(e, a) : e, o = r.length - 1, n; o >= 0; o--)
-    (n = r[o]) && (t = (s ? n(e, a, t) : n(t)) || t);
-  return s && t && oe(e, a, t), t;
+], k.prototype, "paused", 2);
+k = B([
+  p("sd-marquee")
+], k);
+var ce = Object.defineProperty, pe = Object.getOwnPropertyDescriptor, A = (t, e, o, s) => {
+  for (var r = s > 1 ? void 0 : s ? pe(e, o) : e, a = t.length - 1, n; a >= 0; a--)
+    (n = t[a]) && (r = (s ? n(e, o, r) : n(r)) || r);
+  return s && r && ce(e, o, r), r;
 };
-let y = class extends h {
+let w = class extends c {
   constructor() {
     super(...arguments), this.position = 50, this.beforeLabel = "Before", this.afterLabel = "After";
   }
-  onInput(r) {
-    this.position = this.clamp(Number(r.target.value));
+  onInput(t) {
+    this.position = this.clamp(Number(t.target.value));
   }
-  clamp(r) {
-    return Number.isFinite(r) ? Math.min(100, Math.max(0, r)) : 50;
+  clamp(t) {
+    return Number.isFinite(t) ? Math.min(100, Math.max(0, t)) : 50;
   }
   render() {
-    const r = this.clamp(this.position);
+    const t = this.clamp(this.position);
     return l`
       <div class="box" part="container">
         <div class="layer"><slot name="before"></slot></div>
-        <div class="layer" style="clip-path: inset(0 ${100 - r}% 0 0)"><slot name="after"></slot></div>
-        <div class="divider" style="left: ${r}%"></div>
+        <div class="layer" style="clip-path: inset(0 ${100 - t}% 0 0)"><slot name="after"></slot></div>
+        <div class="divider" style="left: ${t}%"></div>
         <span class="label before" aria-hidden="true">${this.beforeLabel}</span>
         <span class="label after" aria-hidden="true">${this.afterLabel}</span>
-        <input type="range" min="0" max="100" .value=${String(r)} @input=${this.onInput}
+        <input type="range" min="0" max="100" .value=${String(t)} @input=${this.onInput}
           aria-label="${this.beforeLabel} / ${this.afterLabel}"
-          aria-valuetext="${r}% ${this.beforeLabel}" />
+          aria-valuetext="${t}% ${this.beforeLabel}" />
       </div>
     `;
   }
 };
-y.styles = [
-  b,
-  p`
+w.styles = [
+  u,
+  d`
       :host { position: relative; user-select: none; -webkit-user-select: none; }
       .box {
         position: relative; width: 100%; aspect-ratio: 4 / 3; overflow: hidden;
@@ -711,41 +711,197 @@ y.styles = [
       }
     `
 ];
-E([
+A([
   i({ type: Number })
-], y.prototype, "position", 2);
-E([
+], w.prototype, "position", 2);
+A([
   i({ type: String, attribute: "before-label" })
-], y.prototype, "beforeLabel", 2);
-E([
+], w.prototype, "beforeLabel", 2);
+A([
   i({ type: String, attribute: "after-label" })
-], y.prototype, "afterLabel", 2);
-y = E([
-  v("sd-before-after")
-], y);
+], w.prototype, "afterLabel", 2);
+w = A([
+  p("sd-before-after")
+], w);
+var ue = Object.defineProperty, fe = Object.getOwnPropertyDescriptor, O = (t, e, o, s) => {
+  for (var r = s > 1 ? void 0 : s ? fe(e, o) : e, a = t.length - 1, n; a >= 0; a--)
+    (n = t[a]) && (r = (s ? n(e, o, r) : n(r)) || r);
+  return s && r && ue(e, o, r), r;
+};
+let he = 0, S = class extends c {
+  constructor() {
+    super(...arguments), this.open = !1, this.headingLevel = 3, this.uid = ++he;
+  }
+  toggle() {
+    this.open = !this.open, this.dispatchEvent(new CustomEvent("sd-faq-toggle", { detail: { open: this.open }, bubbles: !0, composed: !0 }));
+  }
+  render() {
+    const t = Math.min(6, Math.max(1, Math.round(this.headingLevel) || 3)), e = `q-${this.uid}`, o = `a-${this.uid}`;
+    return l`
+      <div class="heading" role="heading" aria-level=${t}>
+        <button id=${e} type="button" part="question" aria-expanded=${this.open ? "true" : "false"}
+          aria-controls=${o} @click=${() => this.toggle()}>
+          <slot name="question"></slot>
+          <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+            <path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+      <div id=${o} class="answer" part="answer" role="region" aria-labelledby=${e} ?hidden=${!this.open}>
+        <slot></slot>
+      </div>
+    `;
+  }
+};
+S.styles = [
+  u,
+  d`
+      :host { display: block; border-bottom: 1px solid color-mix(in srgb, var(--sd-color-muted, #6b7280) 30%, transparent); }
+      .heading { margin: 0; }
+      button {
+        display: flex; width: 100%; align-items: center; justify-content: space-between;
+        gap: var(--sd-space-4, 1rem);
+        padding: var(--sd-space-4, 1rem) 0;
+        background: transparent; border: 0; cursor: pointer; text-align: start;
+        font: inherit; font-family: var(--sd-font-display, inherit); font-weight: 600;
+        color: var(--sd-color-ink, #1a1a1a);
+      }
+      button:hover { color: var(--sd-color-primary, #2563eb); }
+      button:focus-visible { outline: 2px solid var(--sd-color-accent, #2563eb); outline-offset: 2px; border-radius: var(--sd-radius, 0.5rem); }
+      .icon { flex: none; width: 1em; height: 1em; transition: transform 0.2s ease; }
+      :host([open]) .icon { transform: rotate(180deg); }
+      .answer { padding: 0 0 var(--sd-space-4, 1rem); color: var(--sd-color-muted, #6b7280); }
+      .answer[hidden] { display: none; }
+      @media (prefers-reduced-motion: reduce) { .icon { transition: none; } }
+    `
+];
+O([
+  i({ type: Boolean, reflect: !0 })
+], S.prototype, "open", 2);
+O([
+  i({ type: Number, attribute: "heading-level" })
+], S.prototype, "headingLevel", 2);
+S = O([
+  p("sd-faq-item")
+], S);
+let q = class extends c {
+  constructor() {
+    super(...arguments), this.single = !1, this.onToggle = (t) => {
+      var o;
+      if (!this.single || !((o = t.detail) != null && o.open)) return;
+      const e = t.target;
+      for (const s of this.mine()) s !== e && (s.open = !1);
+    }, this.normalise = () => {
+      if (!this.single) return;
+      const t = this.mine().filter((e) => e.open);
+      for (const e of t.slice(1)) e.open = !1;
+    };
+  }
+  mine() {
+    return [...this.querySelectorAll("sd-faq-item")].filter((t) => t.closest("sd-faq") === this);
+  }
+  connectedCallback() {
+    super.connectedCallback(), this.addEventListener("sd-faq-toggle", this.onToggle);
+  }
+  disconnectedCallback() {
+    super.disconnectedCallback(), this.removeEventListener("sd-faq-toggle", this.onToggle);
+  }
+  updated(t) {
+    t.has("single") && this.normalise();
+  }
+  render() {
+    return l`<slot @slotchange=${this.normalise}></slot>`;
+  }
+};
+q.styles = [u, d`:host { display: block; font-family: var(--sd-font-body, inherit); }`];
+O([
+  i({ type: Boolean })
+], q.prototype, "single", 2);
+q = O([
+  p("sd-faq")
+], q);
+var ve = Object.defineProperty, be = Object.getOwnPropertyDescriptor, E = (t, e, o, s) => {
+  for (var r = s > 1 ? void 0 : s ? be(e, o) : e, a = t.length - 1, n; a >= 0; a--)
+    (n = t[a]) && (r = (s ? n(e, o, r) : n(r)) || r);
+  return s && r && ve(e, o, r), r;
+};
+const me = l`<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+  <rect x="7" y="2.5" width="10" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
+  <circle cx="12" cy="18.5" r="1" fill="currentColor"/></svg>`, ge = l`<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+  <path d="M7 4.5v15l12-7.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
+let m = class extends c {
+  constructor() {
+    super(...arguments), this.iosHref = "", this.androidHref = "", this.iosLabel = "Download on the App Store", this.androidLabel = "Get it on Google Play";
+  }
+  badge(t, e, o, s) {
+    const r = (t ?? "").trim();
+    return r ? l`<a part=${s} href=${r} rel="noopener">${o}<span>${e}</span></a>` : D;
+  }
+  render() {
+    var t, e;
+    return !((t = this.iosHref) != null && t.trim()) && !((e = this.androidHref) != null && e.trim()) ? D : l`<div class="row">
+      ${this.badge(this.iosHref, this.iosLabel, me, "ios")}${this.badge(this.androidHref, this.androidLabel, ge, "android")}
+    </div>`;
+  }
+};
+m.styles = [
+  u,
+  d`
+      :host { display: block; }
+      .row { display: flex; flex-wrap: wrap; gap: var(--sd-space-3, 0.75rem); }
+      a {
+        display: inline-flex; align-items: center; gap: var(--sd-space-2, 0.5rem);
+        padding: var(--sd-space-2, 0.5rem) var(--sd-space-4, 1rem);
+        background: var(--sd-color-ink, #1a1a1a); color: var(--sd-color-surface, #ffffff);
+        border: 1px solid color-mix(in srgb, var(--sd-color-surface, #ffffff) 30%, var(--sd-color-ink, #1a1a1a));
+        border-radius: var(--sd-radius, 0.5rem);
+        font-family: var(--sd-font-body, inherit); font-weight: 600; text-decoration: none;
+      }
+      a:hover { background: color-mix(in srgb, var(--sd-color-ink, #1a1a1a) 85%, var(--sd-color-primary, #2563eb)); }
+      a:focus-visible { outline: 2px solid var(--sd-color-accent, #2563eb); outline-offset: 2px; }
+    `
+];
+E([
+  i({ type: String, attribute: "ios-href" })
+], m.prototype, "iosHref", 2);
+E([
+  i({ type: String, attribute: "android-href" })
+], m.prototype, "androidHref", 2);
+E([
+  i({ type: String, attribute: "ios-label" })
+], m.prototype, "iosLabel", 2);
+E([
+  i({ type: String, attribute: "android-label" })
+], m.prototype, "androidLabel", 2);
+m = E([
+  p("sd-store-badges")
+], m);
 export {
-  be as APP_CONFIG,
-  ue as ARTICLES,
-  pe as CASE_STUDIES,
-  ve as CHANGELOG,
-  de as COURSES,
-  me as GqlController,
-  P as GqlError,
-  fe as PRICING_PLANS,
-  y as SdBeforeAfter,
-  c as SdButton,
-  f as SdConsentBanner,
-  A as SdFooter,
-  $ as SdMarquee,
-  u as SdNav,
-  d as SdSection,
-  he as TESTIMONIALS,
-  le as clearGqlCache,
-  ce as gql,
-  ge as hasConsent,
-  z as readConfig,
-  B as readConsent,
-  ye as resetConsent,
-  b as sdBaseStyles,
-  W as writeConsent
+  Ee as APP_CONFIG,
+  Se as ARTICLES,
+  ke as CASE_STUDIES,
+  Oe as CHANGELOG,
+  $e as COURSES,
+  Le as GqlController,
+  N as GqlError,
+  Ce as PRICING_PLANS,
+  w as SdBeforeAfter,
+  f as SdButton,
+  b as SdConsentBanner,
+  q as SdFaq,
+  S as SdFaqItem,
+  z as SdFooter,
+  k as SdMarquee,
+  v as SdNav,
+  h as SdSection,
+  m as SdStoreBadges,
+  _e as TESTIMONIALS,
+  we as clearGqlCache,
+  xe as gql,
+  Pe as hasConsent,
+  R as readConfig,
+  W as readConsent,
+  qe as resetConsent,
+  u as sdBaseStyles,
+  V as writeConsent
 };

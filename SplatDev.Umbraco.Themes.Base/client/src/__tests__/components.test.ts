@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 import "../core";
 import { hasConsent, readConsent, writeConsent, resetConsent } from "../core";
 
-const TAGS = ["sd-nav", "sd-footer", "sd-consent-banner", "sd-button", "sd-section", "sd-marquee", "sd-before-after"];
+const TAGS = ["sd-nav", "sd-footer", "sd-consent-banner", "sd-button", "sd-section", "sd-marquee", "sd-before-after", "sd-faq", "sd-faq-item", "sd-store-badges"];
 
 function stubMedia(reduced: boolean) {
   vi.stubGlobal("matchMedia", (q: string) => ({

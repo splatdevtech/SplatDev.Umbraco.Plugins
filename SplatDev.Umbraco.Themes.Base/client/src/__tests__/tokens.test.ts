@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { sdBaseStyles } from "../tokens";
-import { SdNav, SdFooter, SdConsentBanner, SdButton, SdSection, SdMarquee, SdBeforeAfter } from "../core";
+import { SdNav, SdFooter, SdConsentBanner, SdButton, SdSection, SdMarquee, SdBeforeAfter, SdFaq, SdFaqItem, SdStoreBadges } from "../core";
 
 const CONTRACT = [
   "--sd-color-primary", "--sd-color-accent", "--sd-color-ink", "--sd-color-surface", "--sd-color-muted",
@@ -20,7 +20,7 @@ describe("sdBaseStyles", () => {
   });
 });
 
-describe.each([SdNav, SdFooter, SdConsentBanner, SdButton, SdSection, SdMarquee, SdBeforeAfter])(
+describe.each([SdNav, SdFooter, SdConsentBanner, SdButton, SdSection, SdMarquee, SdBeforeAfter, SdFaq, SdFaqItem, SdStoreBadges])(
   "component styles: %o", (cls) => {
     const text = (cls as unknown as { elementStyles: { cssText: string }[] }).elementStyles.map((s) => s.cssText).join("\n");
     const names = new Set(text.match(/--sd-[a-z0-9-]+/g));
