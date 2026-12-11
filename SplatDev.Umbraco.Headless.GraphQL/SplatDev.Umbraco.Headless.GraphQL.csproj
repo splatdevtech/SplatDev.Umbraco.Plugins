@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>SplatDev.Umbraco.Headless.GraphQL</RootNamespace>
+    <ContentTargetFolders>.</ContentTargetFolders>
+    <Company>SplatDev Ltda</Company>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/splatdevtech/SplatDev.Umbraco.Plugins</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/splatdevtech/SplatDev.Umbraco.Plugins</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <PackageId>SplatDev.Umbraco.Headless.GraphQL</PackageId>
+    <Product>SplatDev.Umbraco.Headless.GraphQL</Product>
+    <Title>SplatDev.Umbraco.Headless.GraphQL</Title>
+    <Description>GraphQL headless API for Umbraco 17, forked from Nikcio.UHeadless</Description>
+    <PackageTags>umbraco umbraco-marketplace graphql headless</PackageTags>
+    <Version>1.0.0</Version>
+    <Authors>SplatDev</Authors>
+    <NeutralLanguage>en</NeutralLanguage>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.11" />
+    <PackageReference Include="HotChocolate.AspNetCore" Version="15.1.17" />
+    <PackageReference Include="HotChocolate.AspNetCore.Authorization" Version="15.1.17" />
+    <PackageReference Include="Umbraco.Cms.Web.Common" Version="17.8.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="$(AssemblyName).Tests" />
+    <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
+  </ItemGroup>
+</Project>
