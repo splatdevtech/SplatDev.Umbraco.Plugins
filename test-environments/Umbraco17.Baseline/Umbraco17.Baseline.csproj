@@ -126,6 +126,7 @@
     <ProjectReference Include="../../SplatDev.Umbraco.Plugins.WordsApi/SplatDev.Umbraco.Plugins.WordsApi.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../SplatDev.Umbraco.QueryStringFilters/SplatDev.Umbraco.QueryStringFilters.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../SplatDev.Api.Common.ApiVersioning/SplatDev.Api.Common.ApiVersioning.csproj" PrivateAssets="none" />
+    <ProjectReference Include="../../SplatDev.Umbraco.Headless.GraphQL/SplatDev.Umbraco.Headless.GraphQL.csproj" PrivateAssets="none" />
     <!-- Themes -->
     <ProjectReference Include="../../SplatDev.Umbraco.Themes.Base/SplatDev.Umbraco.Themes.Base.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../SplatDev.Umbraco.Themes.Blog/SplatDev.Umbraco.Themes.Blog.csproj" PrivateAssets="none" />
