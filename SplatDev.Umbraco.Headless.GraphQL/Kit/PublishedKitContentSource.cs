@@ -35,19 +35,32 @@ public sealed class PublishedKitContentSource(
                 continue;
             }
 
-            foreach (var content in root.DescendantsOrSelf(navigation, statusFiltering, culture))
+            // The traversal may run in preview (a UMB_PREVIEW cookie flips the status filter), so it is
+            // used for keys and tree order only. Every node is re-fetched from the published cache.
+            foreach (var candidate in root.DescendantsOrSelf(navigation, statusFiltering, culture))
             {
-                if (!string.Equals(content.ContentType.Alias, contentTypeAlias, StringComparison.OrdinalIgnoreCase)
-                    || !IsPublishedIn(content, culture))
+                if (!string.Equals(candidate.ContentType.Alias, contentTypeAlias, StringComparison.OrdinalIgnoreCase))
                 {
                     continue;
                 }
 
-                nodes.Add(ToNode(content, culture));
+                var published = contentCache.GetById(false, candidate.Key);
+                if (published is null)
+                {
+                    continue;
+                }
+
+                var varies = published.ContentType.VariesByCulture();
+                if (!KitPublishFilter.IsVisible(varies, varies ? published.IsPublished(culture) : published.IsPublished()))
+                {
+                    continue;
+                }
+
+                nodes.Add(ToNode(published, culture));
             }
         }
 
-        return nodes.OrderBy(n => n.SortOrder).ToList();
+        return nodes;
     }
 
     public IReadOnlyList<string> GetCultures() =>
@@ -62,9 +75,6 @@ public sealed class PublishedKitContentSource(
 
     private List<ILanguage> GetLanguages() =>
         languageService.GetAllAsync().GetAwaiter().GetResult().ToList();
-
-    private static bool IsPublishedIn(IPublishedContent content, string culture) =>
-        !content.ContentType.VariesByCulture() || content.IsPublished(culture);
 
     private static KitNode ToNode(IPublishedContent content, string culture)
     {
