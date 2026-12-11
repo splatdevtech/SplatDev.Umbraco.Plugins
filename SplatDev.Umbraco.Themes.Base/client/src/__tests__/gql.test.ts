@@ -75,3 +75,44 @@ describe("gql client", () => {
     expect(readConfig(document.createElement("html"))).toEqual({ endpoint: "/graphql", culture: "" });
   });
 });
+
+describe("gql abort safety", () => {
+  beforeEach(() => clearGqlCache());
+  const deferred = () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const fetchImpl = vi.fn(async (_u: unknown, init?: RequestInit) => {
+      await new Promise<void>((res, rej) => {
+        gate.then(res);
+        init?.signal?.addEventListener("abort", () => rej(new DOMException("a", "AbortError")));
+      });
+      return new Response(JSON.stringify({ data: { ok: 1 } }), { status: 200 });
+    });
+    return { fetchImpl: fetchImpl as unknown as typeof fetch, release, spy: fetchImpl };
+  };
+
+  it("one aborting caller does not reject another sharing the query", async () => {
+    const { fetchImpl, release, spy } = deferred();
+    const a = new AbortController();
+    const p1 = gql("q", undefined, { config: cfg, fetchImpl, signal: a.signal });
+    const p2 = gql("q", undefined, { config: cfg, fetchImpl });
+    a.abort();
+    await expect(p1).rejects.toMatchObject({ name: "AbortError" });
+    release();
+    await expect(p2).resolves.toEqual({ ok: 1 });
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it("an already-aborted signal rejects immediately", async () => {
+    const a = new AbortController();
+    a.abort();
+    await expect(gql("q", undefined, { config: cfg, fetchImpl: ok({}), signal: a.signal })).rejects.toMatchObject({ name: "AbortError" });
+  });
+
+  it("wraps a non-JSON 200 body in GqlError", async () => {
+    const fetchImpl = vi.fn(async () => new Response("<html>proxy</html>", { status: 200 }));
+    const err = await gql("q", undefined, { config: cfg, fetchImpl }).catch((e) => e);
+    expect(err).toBeInstanceOf(GqlError);
+    expect(err.status).toBe(200);
+  });
+});

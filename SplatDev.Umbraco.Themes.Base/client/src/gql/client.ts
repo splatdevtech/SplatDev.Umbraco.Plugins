@@ -42,22 +42,45 @@ export function gql<T>(
   if (hit) return hit as Promise<T>;
 
   const doFetch = opts.fetchImpl ?? fetch;
-  const p = (async () => {
-    const res = await doFetch(config.endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ query, variables: vars }),
-      signal: opts.signal,
+  let p = cache.get(key) as Promise<T> | undefined;
+  if (!p) {
+    // The shared fetch deliberately ignores any caller's signal: one caller aborting
+    // must not reject everyone sharing the cached promise.
+    const created: Promise<T> = (async () => {
+      const res = await doFetch(config.endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ query, variables: vars }),
+      });
+      if (!res.ok) throw new GqlError(`GraphQL request failed (${res.status})`, { status: res.status });
+      let json: { data?: T; errors?: { message?: string; extensions?: { code?: string } }[] };
+      try {
+        json = await res.json();
+      } catch {
+        throw new GqlError("GraphQL response was not valid JSON", { status: res.status });
+      }
+      if (json.errors?.length) {
+        const first = json.errors[0];
+        throw new GqlError(first.message ?? "GraphQL error", { code: first.extensions?.code, status: res.status });
+      }
+      return json.data as T;
+    })();
+    p = created;
+    cache.set(key, created);
+    created.catch(() => {
+      if (cache.get(key) === created) cache.delete(key);
     });
-    if (!res.ok) throw new GqlError(`GraphQL request failed (${res.status})`, { status: res.status });
-    const json = (await res.json()) as { data?: T; errors?: { message?: string; extensions?: { code?: string } }[] };
-    if (json.errors?.length) {
-      const first = json.errors[0];
-      throw new GqlError(first.message ?? "GraphQL error", { code: first.extensions?.code, status: res.status });
-    }
-    return json.data as T;
-  })();
-  cache.set(key, p);
-  p.catch(() => cache.delete(key));
-  return p;
+  }
+  return withSignal(p, opts.signal);
+}
+
+/** Rejects for this caller only when its own signal aborts; the shared promise is untouched. */
+function withSignal<T>(p: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return p;
+  if (signal.aborted) return Promise.reject(new DOMException("Aborted", "AbortError"));
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(new DOMException("Aborted", "AbortError"));
+    signal.addEventListener("abort", onAbort, { once: true });
+    p.then(resolve, reject).finally(() => signal.removeEventListener("abort", onAbort));
+  });
 }

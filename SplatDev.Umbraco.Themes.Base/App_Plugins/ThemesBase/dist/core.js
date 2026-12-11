@@ -1,12 +1,12 @@
-import { i as y } from "./chunks/lit-element-D6O-zI68.js";
-const b = y`
+import { i as b } from "./chunks/lit-element-D6O-zI68.js";
+const v = b`
   :host {
     display: block;
     box-sizing: border-box;
     font-family: var(--sd-font-body, system-ui, -apple-system, "Segoe UI", sans-serif);
-    font-size: var(--sd-font-size, 1rem);
-    line-height: var(--sd-line-height, 1.5);
-    color: var(--sd-color-text, #1a1a1a);
+    font-size: 1rem;
+    line-height: 1.5;
+    color: var(--sd-color-ink, #1a1a1a);
   }
   :host([hidden]) {
     display: none;
@@ -17,12 +17,15 @@ const b = y`
     box-sizing: inherit;
   }
   h1, h2, h3, h4 {
-    font-family: var(--sd-font-heading, var(--sd-font-body, system-ui, sans-serif));
-    color: var(--sd-color-heading, var(--sd-color-text, #111111));
+    font-family: var(--sd-font-display, var(--sd-font-body, system-ui, sans-serif));
+    color: var(--sd-color-ink, #111111);
     margin: 0 0 var(--sd-space-2, 0.5rem);
   }
+  .sd-muted {
+    color: var(--sd-color-muted, #6b7280);
+  }
   a {
-    color: var(--sd-color-link, var(--sd-color-primary, #2563eb));
+    color: var(--sd-color-accent, var(--sd-color-primary, #2563eb));
   }
   img {
     max-width: 100%;
@@ -31,16 +34,16 @@ const b = y`
   }
   .sd-card {
     background: var(--sd-color-surface, #ffffff);
-    border: 1px solid var(--sd-color-border, #e5e7eb);
+    border: 1px solid color-mix(in srgb, var(--sd-color-muted, #6b7280) 25%, transparent);
     border-radius: var(--sd-radius, 0.5rem);
     padding: var(--sd-space-4, 1rem);
-    box-shadow: var(--sd-shadow, 0 1px 2px rgba(0, 0, 0, 0.06));
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--sd-color-ink, #1a1a1a) 10%, transparent);
   }
   .sd-button {
     display: inline-block;
     padding: var(--sd-space-2, 0.5rem) var(--sd-space-4, 1rem);
     background: var(--sd-color-primary, #2563eb);
-    color: var(--sd-color-on-primary, #ffffff);
+    color: #ffffff;
     border: 0;
     border-radius: var(--sd-radius, 0.5rem);
     text-decoration: none;
@@ -49,10 +52,10 @@ const b = y`
   .sd-grid {
     display: grid;
     gap: var(--sd-space-4, 1rem);
-    grid-template-columns: repeat(auto-fill, minmax(var(--sd-card-min, 16rem), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
   }
 `;
-class p extends Error {
+class d extends Error {
   constructor(r, t = {}) {
     super(r), this.name = "GqlError", this.code = t.code, this.status = t.status;
   }
@@ -63,38 +66,55 @@ function g(s = document.documentElement) {
     culture: s.getAttribute("data-sd-culture") || s.getAttribute("lang") || ""
   };
 }
-const o = /* @__PURE__ */ new Map();
-function v() {
-  o.clear();
+const a = /* @__PURE__ */ new Map();
+function S() {
+  a.clear();
 }
-function k(s, r, t = {}) {
-  const e = t.config ?? g(), a = { ...r };
-  a.culture === void 0 && e.culture && (a.culture = e.culture);
-  const n = `${e.endpoint}|${e.culture}|${s}|${JSON.stringify(a)}`, l = o.get(n);
-  if (l) return l;
-  const m = t.fetchImpl ?? fetch, u = (async () => {
-    var d, f;
-    const i = await m(e.endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ query: s, variables: a }),
-      signal: t.signal
+function I(s, r, t = {}) {
+  const e = t.config ?? g(), i = { ...r };
+  i.culture === void 0 && e.culture && (i.culture = e.culture);
+  const n = `${e.endpoint}|${e.culture}|${s}|${JSON.stringify(i)}`, f = a.get(n);
+  if (f) return f;
+  const y = t.fetchImpl ?? fetch;
+  let l = a.get(n);
+  if (!l) {
+    const u = (async () => {
+      var p, h;
+      const o = await y(e.endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ query: s, variables: i })
+      });
+      if (!o.ok) throw new d(`GraphQL request failed (${o.status})`, { status: o.status });
+      let c;
+      try {
+        c = await o.json();
+      } catch {
+        throw new d("GraphQL response was not valid JSON", { status: o.status });
+      }
+      if ((p = c.errors) != null && p.length) {
+        const m = c.errors[0];
+        throw new d(m.message ?? "GraphQL error", { code: (h = m.extensions) == null ? void 0 : h.code, status: o.status });
+      }
+      return c.data;
+    })();
+    l = u, a.set(n, u), u.catch(() => {
+      a.get(n) === u && a.delete(n);
     });
-    if (!i.ok) throw new p(`GraphQL request failed (${i.status})`, { status: i.status });
-    const c = await i.json();
-    if ((d = c.errors) != null && d.length) {
-      const h = c.errors[0];
-      throw new p(h.message ?? "GraphQL error", { code: (f = h.extensions) == null ? void 0 : f.code, status: i.status });
-    }
-    return c.data;
-  })();
-  return o.set(n, u), u.catch(() => o.delete(n)), u;
+  }
+  return $(l, t.signal);
 }
-const S = `query Courses($category: String, $first: Int, $skip: Int, $culture: String) {
+function $(s, r) {
+  return r ? r.aborted ? Promise.reject(new DOMException("Aborted", "AbortError")) : new Promise((t, e) => {
+    const i = () => e(new DOMException("Aborted", "AbortError"));
+    r.addEventListener("abort", i, { once: !0 }), s.then(t, e).finally(() => r.removeEventListener("abort", i));
+  }) : s;
+}
+const w = `query Courses($category: String, $first: Int, $skip: Int, $culture: String) {
   courses(category: $category, first: $first, skip: $skip, culture: $culture) {
     key name url category summary imageUrl startDate durationHours format classSize seatsLeft enrolUrl
   }
-}`, I = `query CaseStudies($industry: String, $first: Int, $skip: Int, $culture: String) {
+}`, A = `query CaseStudies($industry: String, $first: Int, $skip: Int, $culture: String) {
   caseStudies(industry: $industry, first: $first, skip: $skip, culture: $culture) {
     key name url industry summary imageUrl
   }
@@ -102,19 +122,19 @@ const S = `query Courses($category: String, $first: Int, $skip: Int, $culture: S
   articles(first: $first, skip: $skip, culture: $culture) {
     key name url summary imageUrl publishDate
   }
-}`, C = `query PricingPlans($culture: String) {
+}`, x = `query PricingPlans($culture: String) {
   pricingPlans(culture: $culture) {
     key name description monthlyPrice yearlyPrice currency features isPopular ctaText ctaUrl sortOrder
   }
-}`, x = `query Testimonials($kind: String, $first: Int, $skip: Int, $culture: String) {
+}`, C = `query Testimonials($kind: String, $first: Int, $skip: Int, $culture: String) {
   testimonials(kind: $kind, first: $first, skip: $skip, culture: $culture) {
     key quote authorName authorRole kind photoUrl
   }
-}`, A = `query Changelog($first: Int, $skip: Int, $culture: String) {
+}`, E = `query Changelog($first: Int, $skip: Int, $culture: String) {
   changelog(first: $first, skip: $skip, culture: $culture) {
     key version title body releaseDate
   }
-}`, w = `query AppConfig($culture: String) {
+}`, P = `query AppConfig($culture: String) {
   appConfig(culture: $culture) {
     iosStoreUrl androidStoreUrl minimumIosVersion minimumAndroidVersion featureFlags
   }
@@ -147,17 +167,17 @@ class U {
   }
 }
 export {
-  w as APP_CONFIG,
+  P as APP_CONFIG,
   q as ARTICLES,
-  I as CASE_STUDIES,
-  A as CHANGELOG,
-  S as COURSES,
+  A as CASE_STUDIES,
+  E as CHANGELOG,
+  w as COURSES,
   U as GqlController,
-  p as GqlError,
-  C as PRICING_PLANS,
-  x as TESTIMONIALS,
-  v as clearGqlCache,
-  k as gql,
+  d as GqlError,
+  x as PRICING_PLANS,
+  C as TESTIMONIALS,
+  S as clearGqlCache,
+  I as gql,
   g as readConfig,
-  b as sdBaseStyles
+  v as sdBaseStyles
 };
