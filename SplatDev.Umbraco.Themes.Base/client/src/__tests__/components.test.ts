@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import "../core";
-import { hasConsent, readConsent } from "../core";
+import { hasConsent, readConsent, writeConsent, resetConsent } from "../core";
 
 const TAGS = ["sd-nav", "sd-footer", "sd-consent-banner", "sd-button", "sd-section", "sd-marquee", "sd-before-after"];
 
@@ -171,5 +171,138 @@ describe("built output", () => {
     const files = walk(dist).filter((f) => f.endsWith(".js"));
     expect(files.length).toBeGreaterThan(0);
     for (const f of files) expect(readFileSync(f, "utf8")).not.toMatch(/Derma|Sorocaba|Agendar|Antes|Depois/);
+  });
+});
+
+const tick = () => new Promise((r) => setTimeout(r, 0));
+
+describe("fix round 1", () => {
+  it("I1 sd-marquee clones into the light DOM as inert, aria-hidden, id-free slot=copy nodes", async () => {
+    const m = await mount<HTMLElement & { updateComplete: Promise<unknown> }>(
+      "sd-marquee", {}, '<a id="x" href="/a"><span id="y">One</span></a>');
+    await tick();
+    const clones = () => [...m.querySelectorAll(":scope > [data-sd-clone]")];
+    expect(clones()).toHaveLength(1);
+    for (const c of clones()) {
+      expect(c.getAttribute("slot")).toBe("copy");
+      expect(c.getAttribute("aria-hidden")).toBe("true");
+      expect(c.hasAttribute("inert")).toBe(true);
+      expect(c.hasAttribute("id")).toBe(false);
+      expect(c.querySelector("[id]")).toBeNull();
+    }
+    expect(m.querySelector("#x")).not.toBeNull(); // original keeps its id
+    const extra = document.createElement("a");
+    extra.href = "/b";
+    extra.textContent = "Two";
+    m.appendChild(extra);
+    await tick();
+    expect(clones()).toHaveLength(2);
+    expect(m.querySelectorAll("[data-sd-clone] [data-sd-clone]")).toHaveLength(0);
+  });
+
+  it("I2 sd-consent-banner renders a named region, overridable with banner-label", async () => {
+    const a = await mount<HTMLElement>("sd-consent-banner");
+    const r = a.shadowRoot!.querySelector("section")!;
+    expect(r.getAttribute("aria-label")).toBe("Cookie consent");
+    expect(r.hasAttribute("aria-live")).toBe(false);
+    expect(a.shadowRoot!.querySelector('[role="dialog"]')).toBeNull();
+    const b = await mount<HTMLElement>("sd-consent-banner", { "banner-label": "Privacidade" });
+    expect(b.shadowRoot!.querySelector("section")!.getAttribute("aria-label")).toBe("Privacidade");
+  });
+
+  it("I3 sd-section reveal restarts observation after remove and re-append", async () => {
+    let observed = 0;
+    let cb: IntersectionObserverCallback = () => {};
+    vi.stubGlobal("IntersectionObserver", class {
+      constructor(c: IntersectionObserverCallback) { cb = c; }
+      observe() { observed++; } unobserve() {} disconnect() {}
+    });
+    const s = await mount<HTMLElement & { updateComplete: Promise<unknown> }>("sd-section", { reveal: "" });
+    expect(observed).toBe(1);
+    s.remove();
+    document.body.appendChild(s);
+    await s.updateComplete;
+    expect(observed).toBe(2);
+    expect(s.shadowRoot!.querySelector("section")!.hasAttribute("data-revealed")).toBe(false);
+    cb([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver);
+    await s.updateComplete;
+    expect(s.shadowRoot!.querySelector("section")!.hasAttribute("data-revealed")).toBe(true);
+    s.remove();
+    document.body.appendChild(s);
+    await s.updateComplete;
+    expect(s.shadowRoot!.querySelector("section")!.hasAttribute("data-revealed")).toBe(true);
+    expect(observed).toBe(2);
+  });
+
+  it("I4 sd-section wraps no heading and hides an empty head", async () => {
+    const e = await mount<HTMLElement & { updateComplete: Promise<unknown> }>("sd-section", {}, "<p>body</p>");
+    await tick();
+    expect(e.shadowRoot!.querySelectorAll("h1,h2,h3,h4,h5,h6")).toHaveLength(0);
+    expect(e.shadowRoot!.querySelector(".head")!.hasAttribute("hidden")).toBe(true);
+    const f = await mount<HTMLElement & { updateComplete: Promise<unknown> }>("sd-section", {}, '<h3 slot="title">T</h3>');
+    await tick();
+    await f.updateComplete;
+    expect(f.shadowRoot!.querySelectorAll("h1,h2,h3,h4,h5,h6")).toHaveLength(0);
+    expect(f.shadowRoot!.querySelector(".head")!.hasAttribute("hidden")).toBe(false);
+  });
+
+  it("I5 sd-nav aria-controls targets the panel and Escape returns focus to the toggle", async () => {
+    const nav = await mount<HTMLElement & { updateComplete: Promise<unknown> }>("sd-nav");
+    const btn = nav.shadowRoot!.querySelector<HTMLButtonElement>("button.toggle")!;
+    const id = btn.getAttribute("aria-controls")!;
+    expect(nav.shadowRoot!.getElementById(id)).not.toBeNull();
+    // jsdom ignores media queries, so the toggle (display:none outside the mobile query) cannot take real focus.
+    const focus = vi.spyOn(btn, "focus");
+    btn.click();
+    await nav.updateComplete;
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await nav.updateComplete;
+    expect(focus).toHaveBeenCalledTimes(1);
+  });
+
+  it("I5 sd-button with disabled and href renders no focusable anchor", async () => {
+    const b = await mount<HTMLElement>("sd-button", { href: "/x", disabled: "" }, "Go");
+    expect(b.shadowRoot!.querySelector("a[href]")).toBeNull();
+    expect(b.shadowRoot!.querySelector("button")!.hasAttribute("disabled")).toBe(true);
+  });
+
+  it("a sd-nav closes when a link in it is activated", async () => {
+    const nav = await mount<HTMLElement & { updateComplete: Promise<unknown> }>("sd-nav", {}, '<a slot="links" href="#go">Go</a>');
+    const btn = nav.shadowRoot!.querySelector<HTMLButtonElement>("button.toggle")!;
+    btn.click();
+    await nav.updateComplete;
+    expect(btn.getAttribute("aria-expanded")).toBe("true");
+    nav.querySelector("a")!.click();
+    await nav.updateComplete;
+    expect(btn.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("b sd-before-after hides visual labels, exposes aria-valuetext and clamps position", async () => {
+    const el = await mount<HTMLElement & { updateComplete: Promise<unknown> }>("sd-before-after", { position: "abc" });
+    const input = () => el.shadowRoot!.querySelector<HTMLInputElement>("input")!;
+    for (const l of el.shadowRoot!.querySelectorAll(".label")) expect(l.getAttribute("aria-hidden")).toBe("true");
+    expect(input().getAttribute("aria-valuetext")).toMatch(/^50%/);
+    el.setAttribute("position", "150");
+    await el.updateComplete;
+    expect(input().getAttribute("aria-valuetext")).toMatch(/^100%/);
+    el.setAttribute("position", "-20");
+    await el.updateComplete;
+    expect(input().getAttribute("aria-valuetext")).toMatch(/^0%/);
+  });
+
+  it("c resetConsent clears storage, announces both false and re-shows banners", async () => {
+    const el = await mount<HTMLElement & { updateComplete: Promise<unknown> }>("sd-consent-banner");
+    writeConsent({ analytics: true, marketing: true });
+    el.shadowRoot!.querySelector<HTMLButtonElement>("button.accept")!.click();
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector(".banner")).toBeNull();
+    const seen: unknown[] = [];
+    window.addEventListener("sd-consent-change", (e) => seen.push((e as CustomEvent).detail), { once: true });
+    resetConsent();
+    await el.updateComplete;
+    expect(localStorage.getItem("sd-consent")).toBeNull();
+    expect(readConsent()).toBeNull();
+    expect(seen).toEqual([{ analytics: false, marketing: false }]);
+    expect(el.shadowRoot!.querySelector(".banner")).not.toBeNull();
   });
 });

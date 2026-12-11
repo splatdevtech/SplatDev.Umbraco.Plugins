@@ -1,7 +1,7 @@
 import { LitElement, html, css, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { sdBaseStyles } from "../tokens";
-import { readConsent, writeConsent } from "../consent";
+import { readConsent, writeConsent, CONSENT_RESET_EVENT } from "../consent";
 
 @customElement("sd-consent-banner")
 export class SdConsentBanner extends LitElement {
@@ -36,11 +36,20 @@ export class SdConsentBanner extends LitElement {
 
   @property({ type: String, attribute: "accept-label" }) acceptLabel = "Accept all";
   @property({ type: String, attribute: "reject-label" }) rejectLabel = "Essential only";
+  @property({ type: String, attribute: "banner-label" }) bannerLabel = "Cookie consent";
   @state() private visible = false;
+  private onReset = () => {
+    this.visible = true;
+  };
 
   connectedCallback() {
     super.connectedCallback();
     this.visible = readConsent() === null;
+    window.addEventListener(CONSENT_RESET_EVENT, this.onReset);
+  }
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    window.removeEventListener(CONSENT_RESET_EVENT, this.onReset);
   }
 
   private choose(all: boolean) {
@@ -51,7 +60,7 @@ export class SdConsentBanner extends LitElement {
   render() {
     if (!this.visible) return nothing;
     return html`
-      <div class="banner" role="dialog" aria-live="polite" part="banner">
+      <section class="banner" aria-label=${this.bannerLabel} part="banner">
         <div class="inner">
           <div class="text"><slot></slot></div>
           <div class="actions">
@@ -59,7 +68,7 @@ export class SdConsentBanner extends LitElement {
             <button class="accept" type="button" @click=${() => this.choose(true)}>${this.acceptLabel}</button>
           </div>
         </div>
-      </div>
+      </section>
     `;
   }
 }

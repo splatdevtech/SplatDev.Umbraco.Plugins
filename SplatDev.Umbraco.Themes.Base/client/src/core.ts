@@ -4,7 +4,7 @@ export * from "./gql/client";
 export * from "./gql/queries";
 export * from "./gql/types";
 export * from "./gql/controller";
-export { hasConsent, readConsent } from "./consent";
+export { hasConsent, readConsent, writeConsent, resetConsent } from "./consent";
 import "./components/sd-nav";
 import "./components/sd-footer";
 import "./components/sd-consent-banner";

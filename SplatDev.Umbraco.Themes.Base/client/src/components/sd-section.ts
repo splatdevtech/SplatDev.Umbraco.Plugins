@@ -16,6 +16,7 @@ export class SdSection extends LitElement {
       .inverse { background: var(--sd-color-ink, #1a1a1a); color: var(--sd-color-surface, #ffffff); }
       .brand { background: var(--sd-color-primary, #2563eb); color: #ffffff; }
       .inverse ::slotted(*), .brand ::slotted(*) { color: inherit; }
+      .head[hidden] { display: none; }
       .head { margin-bottom: var(--sd-space-5, 1.5rem); }
       .eyebrow { text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.8125rem; color: var(--sd-color-accent, #2563eb); }
       .inverse .eyebrow, .brand .eyebrow { color: inherit; opacity: 0.8; }
@@ -31,17 +32,33 @@ export class SdSection extends LitElement {
   @property({ type: Boolean }) reveal = false;
   @property({ type: Boolean, attribute: "full-width" }) fullWidth = false;
   @state() private revealed = true;
+  @state() private hasHead = false;
+  private shown = false; // once true it stays true across reconnects
   private stop?: () => void;
+
+  private watch() {
+    this.stop?.();
+    this.stop = observeVisibility(this, () => {
+      this.shown = true;
+      this.revealed = true;
+    });
+  }
+  private updateHead = () => {
+    this.hasHead = !!this.querySelector(':scope > [slot="eyebrow"], :scope > [slot="title"], :scope > [slot="lead"]');
+  };
 
   connectedCallback() {
     super.connectedCallback();
-    // Hide before first paint only when a reveal can actually happen.
-    this.revealed = !this.reveal || prefersReducedMotion() || typeof IntersectionObserver === "undefined";
+    if (!this.shown) {
+      // Hide before first paint only when a reveal can actually happen.
+      this.shown = !this.reveal || prefersReducedMotion() || typeof IntersectionObserver === "undefined";
+      this.revealed = this.shown;
+      if (!this.shown && this.hasUpdated) this.watch();
+    }
+    this.updateHead();
   }
   firstUpdated() {
-    if (this.reveal && !this.revealed) {
-      this.stop = observeVisibility(this, () => (this.revealed = true));
-    }
+    if (!this.shown) this.watch();
   }
   disconnectedCallback() {
     super.disconnectedCallback();
@@ -53,10 +70,10 @@ export class SdSection extends LitElement {
     return html`
       <section class=${cls} part="section" ?data-revealed=${this.revealed}>
         <div class="inner">
-          <div class="head">
-            <div class="eyebrow"><slot name="eyebrow"></slot></div>
-            <h2 class="title"><slot name="title"></slot></h2>
-            <div class="lead"><slot name="lead"></slot></div>
+          <div class="head" ?hidden=${!this.hasHead}>
+            <div class="eyebrow"><slot name="eyebrow" @slotchange=${this.updateHead}></slot></div>
+            <div class="title"><slot name="title" @slotchange=${this.updateHead}></slot></div>
+            <div class="lead"><slot name="lead" @slotchange=${this.updateHead}></slot></div>
           </div>
           <slot></slot>
           <div class="actions"><slot name="actions"></slot></div>

@@ -28,20 +28,38 @@ export class SdMarquee extends LitElement {
     if (prefersReducedMotion()) this.paused = true;
   }
 
-  // The second group is a clone of the slotted content so the loop is seamless.
-  private onSlot(e: Event) {
-    const slot = e.target as HTMLSlotElement;
-    const copy = this.shadowRoot?.querySelector(".copy");
-    if (!copy) return;
-    copy.replaceChildren(...slot.assignedNodes().map((n) => n.cloneNode(true)));
+  // The repeat is made of light-DOM clones in slot="copy": they inherit page styles, and
+  // being inert and aria-hidden keeps their links out of the tab order and the a11y tree.
+  private recopy = () => {
+    for (const old of this.querySelectorAll(":scope > [data-sd-clone]")) old.remove();
+    const slot = this.shadowRoot?.querySelector<HTMLSlotElement>("slot:not([name])");
+    for (const n of slot?.assignedNodes() ?? []) {
+      let clone: Element;
+      if (n.nodeType === Node.ELEMENT_NODE) clone = (n as Element).cloneNode(true) as Element;
+      else if (n.nodeType === Node.TEXT_NODE && n.textContent?.trim()) {
+        clone = document.createElement("span");
+        clone.textContent = n.textContent;
+      } else continue;
+      clone.removeAttribute("id");
+      clone.querySelectorAll("[id]").forEach((d) => d.removeAttribute("id"));
+      clone.setAttribute("slot", "copy");
+      clone.setAttribute("aria-hidden", "true");
+      clone.setAttribute("inert", "");
+      clone.setAttribute("data-sd-clone", "");
+      this.appendChild(clone);
+    }
+  };
+
+  firstUpdated() {
+    this.recopy();
   }
 
   render() {
     return html`
       <div class="wrap" part="marquee">
         <div class="track ${this.paused ? "paused" : ""}" style="animation-duration: ${this.speed}s">
-          <div class="group"><slot @slotchange=${this.onSlot}></slot></div>
-          <div class="group copy" aria-hidden="true"></div>
+          <div class="group"><slot @slotchange=${this.recopy}></slot></div>
+          <div class="group" aria-hidden="true"><slot name="copy"></slot></div>
         </div>
       </div>
     `;

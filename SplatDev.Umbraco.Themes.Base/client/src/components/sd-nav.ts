@@ -76,7 +76,7 @@ export class SdNav extends LitElement {
         <button class="toggle" type="button" aria-expanded=${this.open ? "true" : "false"}
           aria-controls="panel" @click=${() => (this.open = !this.open)}>${this.menuLabel}</button>
         <div class="panel ${this.open ? "open" : ""}" id="panel" part="panel">
-          <div class="links"><slot name="links"></slot></div>
+          <div class="links" @click=${() => (this.open = false)}><slot name="links"></slot></div>
           <div class="cta"><slot name="cta"></slot></div>
         </div>
       </nav>

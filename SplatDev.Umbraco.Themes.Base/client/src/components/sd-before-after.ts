@@ -41,20 +41,25 @@ export class SdBeforeAfter extends LitElement {
   @property({ type: String, attribute: "after-label" }) afterLabel = "After";
 
   private onInput(e: Event) {
-    this.position = Number((e.target as HTMLInputElement).value);
+    this.position = this.clamp(Number((e.target as HTMLInputElement).value));
+  }
+
+  private clamp(n: number): number {
+    return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 50;
   }
 
   render() {
-    const p = Math.min(100, Math.max(0, this.position));
+    const p = this.clamp(this.position);
     return html`
       <div class="box" part="container">
         <div class="layer"><slot name="before"></slot></div>
         <div class="layer" style="clip-path: inset(0 ${100 - p}% 0 0)"><slot name="after"></slot></div>
         <div class="divider" style="left: ${p}%"></div>
-        <span class="label before">${this.beforeLabel}</span>
-        <span class="label after">${this.afterLabel}</span>
+        <span class="label before" aria-hidden="true">${this.beforeLabel}</span>
+        <span class="label after" aria-hidden="true">${this.afterLabel}</span>
         <input type="range" min="0" max="100" .value=${String(p)} @input=${this.onInput}
-          aria-label="${this.beforeLabel} / ${this.afterLabel}" />
+          aria-label="${this.beforeLabel} / ${this.afterLabel}"
+          aria-valuetext="${p}% ${this.beforeLabel}" />
       </div>
     `;
   }

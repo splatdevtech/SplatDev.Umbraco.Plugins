@@ -1,5 +1,6 @@
 export const CONSENT_KEY = "sd-consent";
 export const CONSENT_EVENT = "sd-consent-change";
+export const CONSENT_RESET_EVENT = "sd-consent-reset";
 
 export type ConsentCategory = "analytics" | "marketing";
 export interface ConsentRecord {
@@ -45,4 +46,15 @@ export function writeConsent(choice: { analytics: boolean; marketing: boolean })
     new CustomEvent(CONSENT_EVENT, { detail: { analytics: record.analytics, marketing: record.marketing } }),
   );
   return record;
+}
+
+/** Forgets the stored choice, announces "no consent" and asks connected banners to show again. */
+export function resetConsent(): void {
+  try {
+    window.localStorage.removeItem(CONSENT_KEY);
+  } catch {
+    /* storage unavailable */
+  }
+  window.dispatchEvent(new CustomEvent(CONSENT_EVENT, { detail: { analytics: false, marketing: false } }));
+  window.dispatchEvent(new CustomEvent(CONSENT_RESET_EVENT));
 }
