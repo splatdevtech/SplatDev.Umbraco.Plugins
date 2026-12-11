@@ -23,7 +23,6 @@ Hotel/hospitality theme for Umbraco – rooms, booking, gallery, amenities, revi
 
 | NuGet target    | Umbraco version |
 |-----------------|-----------------|
-| `net8.0`        | 13.16.5         |
 | `net10.0`       | 17.8.2          |
 
 ## Installation
@@ -78,6 +77,10 @@ On first startup the theme auto-installs its Umbraco schema (data types, documen
 Include `/css/hotel-theme.css` in your layout or reference it directly. Customise via CSS custom properties defined in `:root`. The theme uses `Playfair Display` (serif) for headings and `Inter` for body text – load these from Google Fonts for best results.
 
 ## Changelog
+
+### 2.0.0 — 2026-12-11
+
+Targets Umbraco 17 (net10.0) only; Umbraco 13 sites stay on 1.x.
 
 ### 1.1.0 — 2026-12-03
 

@@ -7,7 +7,7 @@ Blog theme for Umbraco CMS. Provides a complete blogging experience: post listin
 
 ## Requirements
 
-- Umbraco CMS 13.x (net8.0) or 17.x (net10.0)
+- Umbraco CMS 17.x (net10.0)
 - UmbracoCms.Themes.Base 1.0.0
 - SplatDev.Umbraco.Plugins.Yaml2Schema 1.0.35
 
@@ -77,6 +77,10 @@ Blog Root (blogRoot)
 ```
 
 ## Changelog
+
+### 2.0.0 — 2026-12-11
+
+Targets Umbraco 17 (net10.0) only; Umbraco 13 sites stay on 1.x.
 
 ### 1.1.0 — 2026-12-03
 

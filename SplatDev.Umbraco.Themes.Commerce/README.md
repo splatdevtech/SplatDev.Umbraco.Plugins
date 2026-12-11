@@ -9,8 +9,7 @@ E-commerce theme for Umbraco. Provides product grid, product detail, cart, check
 
 | Package version | Umbraco | .NET |
 |---|---|---|
-| 1.0.x | 13.x | net8.0 |
-| 1.0.x | 17.x | net10.0 |
+| 2.0.x | 17.x | net10.0 |
 
 ## Features
 
@@ -68,6 +67,10 @@ shopRoot (allowAsRoot)
 - `Umbraco.Cms.Core` / `Umbraco.Cms.Web.Common`
 
 ## Changelog
+
+### 2.0.0 — 2026-12-11
+
+Targets Umbraco 17 (net10.0) only; Umbraco 13 sites stay on 1.x.
 
 ### 1.1.0 — 2026-12-03
 

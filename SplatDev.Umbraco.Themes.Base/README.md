@@ -7,7 +7,7 @@
 **Author:** SplatDev
 **License:** MIT
 
-Foundation theme package for Umbraco 13 / Umbraco 17. Provides reusable document types, data types, templates, Razor views, and a CSS design system. All other UmbracoCms themes build on top of this package.
+Foundation theme package for Umbraco 17. Provides reusable document types, data types, templates, Razor views, and a CSS design system. All other UmbracoCms themes build on top of this package.
 
 ---
 
@@ -29,8 +29,7 @@ Foundation theme package for Umbraco 13 / Umbraco 17. Provides reusable document
 
 | Umbraco Version | .NET Target | Package Version |
 |-----------------|-------------|-----------------|
-| 13.x            | net8.0      | 1.1.1           |
-| 17.x            | net10.0     | 1.1.1           |
+| 17.x            | net10.0     | 2.0.0           |
 
 **NuGet dependency:** `SplatDev.Umbraco.Plugins.Yaml2Schema` 1.0.35+
 
@@ -193,6 +192,10 @@ Other UmbracoCms themes depend on this package and override or extend:
 ---
 
 ## Changelog
+
+### 2.0.0 — 2026-12-11
+
+Targets Umbraco 17 (net10.0) only; Umbraco 13 sites stay on 1.x. Adds the `sd-*` Lit core and the kit layout (see below).
 
 ### 1.1.1 — 2026-12-06
 
