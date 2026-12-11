@@ -17,7 +17,8 @@ public sealed class PublishedKitContentSource(
     IPublishedContentCache contentCache,
     IDocumentNavigationQueryService navigation,
     IPublishedContentStatusFilteringService statusFiltering,
-    ILanguageService languageService) : IKitContentSource
+    ILanguageService languageService,
+    KitNodeReader reader) : IKitContentSource
 {
     public IReadOnlyList<KitNode> GetNodes(string contentTypeAlias, string culture)
     {
@@ -56,7 +57,7 @@ public sealed class PublishedKitContentSource(
                     continue;
                 }
 
-                nodes.Add(ToNode(published, culture));
+                nodes.Add(reader.Read(published, contentTypeAlias, culture));
             }
         }
 
@@ -75,34 +76,4 @@ public sealed class PublishedKitContentSource(
 
     private List<ILanguage> GetLanguages() =>
         languageService.GetAllAsync().GetAwaiter().GetResult().ToList();
-
-    private static KitNode ToNode(IPublishedContent content, string culture)
-    {
-        var varies = content.ContentType.VariesByCulture();
-        var values = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
-        foreach (var property in content.Properties)
-        {
-            values[property.Alias] = KitValueNormalizer.Normalize(
-                Resolve(content.Value(property.Alias, varies ? culture : null)));
-        }
-
-        return new KitNode(
-            content.Key,
-            content.Name(culture) ?? content.Name,
-            content.Url(culture),
-            content.SortOrder,
-            values);
-    }
-
-    /// <summary>Turns pickers into the URL strings the mapper expects; everything else is left alone.</summary>
-    private static object? Resolve(object? value) => value switch
-    {
-        MediaWithCrops media => media.MediaUrl(),
-        IPublishedContent content => content.Url(),
-        Link link => link.Url,
-        IEnumerable<MediaWithCrops> medias => medias.FirstOrDefault()?.MediaUrl(),
-        IEnumerable<IPublishedContent> contents => contents.FirstOrDefault()?.Url(),
-        IEnumerable<Link> links => links.FirstOrDefault()?.Url,
-        _ => value,
-    };
 }

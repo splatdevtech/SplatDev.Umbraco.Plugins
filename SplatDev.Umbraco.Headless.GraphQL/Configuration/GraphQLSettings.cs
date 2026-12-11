@@ -22,4 +22,10 @@ public sealed class GraphQLSettings
 
     /// <summary>Deepest query the executor will run.</summary>
     public int MaxDepth { get; set; } = 10;
+
+    /// <summary>Most root fields one operation may select, aliases and fragments included.</summary>
+    public int MaxRootFields { get; set; } = 20;
+
+    /// <summary>Highest field cost (HotChocolate cost analysis) one operation may reach. Each kit field costs 100.</summary>
+    public double MaxFieldCost { get; set; } = 1000;
 }

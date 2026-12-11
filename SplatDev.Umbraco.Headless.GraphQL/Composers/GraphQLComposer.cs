@@ -23,9 +23,7 @@ public sealed class GraphQLComposer : IComposer
             return;
         }
 
-        var hasCredentials = GraphQLSetup.HasCredentials(settings);
-
-        builder.AddUHeadless(o => GraphQLSetup.Configure(o, settings));
+        var hasCredentials = GraphQLSetup.Register(builder, settings);
 
         builder.Services.Configure<UmbracoPipelineOptions>(options =>
             options.AddFilter(new UmbracoPipelineFilter("SplatDevGraphQL")

@@ -59,9 +59,23 @@ public class GraphQLSetupTests
     private static async Task<IRequestExecutor> BuildAsync(GraphQLSettings settings, params string[] documentTypeNames)
     {
         var services = new ServiceCollection();
-        services.AddSingleton<IKitContentSource>(new FakeKitSource());
         services.AddSingleton(Mock.Of<IVariationContextAccessor>());
         services.AddLogging();
+
+        if (!GraphQLSetup.HasCredentials(settings))
+        {
+            // The kit-only schema, exactly as Register builds it; the stand-ins are added on top.
+            var kitOnly = GraphQLSetup.AddKitOnlySchema(services, settings);
+            services.AddSingleton<IKitContentSource>(new FakeKitSource());
+            foreach (var name in documentTypeNames)
+            {
+                kitOnly.AddType(new ObjectType(d => d.Name(name).Field("stub").Type<StringType>().Resolve("x")));
+            }
+
+            return await kitOnly.BuildRequestExecutorAsync();
+        }
+
+        services.AddSingleton<IKitContentSource>(new FakeKitSource());
 
         var umbraco = new Mock<IUmbracoBuilder>();
         umbraco.SetupGet(b => b.Services).Returns(services);
@@ -210,17 +224,15 @@ public class GraphQLSetupTests
     }
 
     /// <summary>
-    /// The upstream type module builds a GraphQL type for every document type in the site whatever
-    /// queries are registered, and maps each property through the property map, falling back to the
-    /// DEFAULT mapping. Without AddDefaults that mapping is missing and the site fails to start as soon
-    /// as any document type has a property whose editor is not mapped (found live on the baseline).
+    /// With credentials the upstream type module builds a GraphQL type for every document type and maps
+    /// each property through the property map, falling back to the DEFAULT mapping. Without AddDefaults
+    /// that mapping is missing and the site fails to start on the first unmapped editor (found live on the
+    /// baseline). Without credentials the type module is not registered at all (RegistrationTests).
     /// </summary>
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void PropertyMap_ResolvesAnUnmappedEditor_InBothModes(bool withCredentials)
+    [Fact]
+    public void PropertyMap_ResolvesAnUnmappedEditor_WithCredentials()
     {
-        var (_, options) = Configured(withCredentials ? new GraphQLSettings { ApiKey = Key, Secret = Secret } : new GraphQLSettings());
+        var (_, options) = Configured(new GraphQLSettings { ApiKey = Key, Secret = Secret });
 
         var name = options.PropertyMap.GetPropertyTypeName("anyType", "anyProperty", "Some.Unmapped.Editor");
 
@@ -228,9 +240,14 @@ public class GraphQLSetupTests
     }
 
     [Fact]
+    public void Configure_WithoutCredentials_Throws() =>
+        Assert.Throws<InvalidOperationException>(() => Configured(new GraphQLSettings()));
+
+    [Fact]
     public void NoCredentials_RegistersNoGenericQueries()
     {
-        var (provider, _) = Configured(new GraphQLSettings());
+        var (services, _) = RegistrationTests.Register(new GraphQLSettings());
+        var provider = services.BuildServiceProvider();
         var policies = provider.GetRequiredService<IOptions<AspNetAuthorizationOptions>>().Value;
 
         Assert.Empty(GraphQLSetup.GenericQueryTypes(false));

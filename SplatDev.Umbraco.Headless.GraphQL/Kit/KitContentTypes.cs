@@ -11,6 +11,21 @@ public static class KitContentTypes
     public const string ChangelogEntry = "kitChangelogEntry";
     public const string AppConfig = "kitAppConfig";
 
+    /// <summary>The property aliases <see cref="KitMapper"/> reads for a document type; the only ones fetched.</summary>
+    public static IReadOnlyList<string> PropertiesOf(string contentTypeAlias) =>
+        Properties.TryGetValue(contentTypeAlias, out var aliases) ? aliases : [];
+
+    private static readonly Dictionary<string, string[]> Properties = new(StringComparer.OrdinalIgnoreCase)
+    {
+        [Course] = [Props.Category, Props.Summary, Props.Image, Props.StartDate, Props.DurationHours, Props.Format, Props.ClassSize, Props.SeatsLeft, Props.EnrolUrl],
+        [CaseStudy] = [Props.Industry, Props.Summary, Props.Image],
+        [Article] = [Props.Summary, Props.Image, Props.PublishDate],
+        [PricingPlan] = [Props.Summary, Props.MonthlyPrice, Props.YearlyPrice, Props.Currency, Props.Features, Props.IsPopular, Props.CtaText, Props.CtaUrl],
+        [Testimonial] = [Props.Quote, Props.AuthorName, Props.AuthorRole, Props.Kind, Props.Photo],
+        [ChangelogEntry] = [Props.Version, Props.Body, Props.ReleaseDate],
+        [AppConfig] = [Props.IosStoreUrl, Props.AndroidStoreUrl, Props.MinimumIosVersion, Props.MinimumAndroidVersion, Props.FeatureFlags],
+    };
+
     /// <summary>Property aliases, camelCase and identical to the model property names.</summary>
     public static class Props
     {
