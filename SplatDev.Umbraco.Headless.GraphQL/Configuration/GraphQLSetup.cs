@@ -7,10 +7,11 @@ namespace SplatDev.Umbraco.Headless.GraphQL.Configuration;
 /// <summary>Decides what the GraphQL schema exposes, and to whom.</summary>
 public static class GraphQLSetup
 {
-    private const int MinSecretLength = 32;
+    private const int MinSecretLength = 64;
+    private const int MinApiKeyLength = 32;
 
     /// <summary>
-    /// True when both an API key and a secret are configured. A secret shorter than 32 characters
+    /// True when both an API key and a secret are configured. A secret shorter than 64 characters or an API key shorter than 32 (upstream's validation)
     /// throws rather than quietly falling back to no credentials, so a typo cannot silently change
     /// which queries exist.
     /// </summary>
@@ -25,7 +26,12 @@ public static class GraphQLSetup
 
         if (settings.Secret.Length < MinSecretLength)
         {
-            throw new InvalidOperationException("SplatDev:GraphQL:Secret must be at least 32 characters.");
+            throw new InvalidOperationException("SplatDev:GraphQL:Secret must be at least 64 characters.");
+        }
+
+        if (settings.ApiKey.Length < MinApiKeyLength)
+        {
+            throw new InvalidOperationException("SplatDev:GraphQL:ApiKey must be at least 32 characters.");
         }
 
         return true;

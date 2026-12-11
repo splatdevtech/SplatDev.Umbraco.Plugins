@@ -34,9 +34,18 @@ public class GraphQLSetupTests
     public void HasCredentials_ShortSecret_Throws()
     {
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            GraphQLSetup.HasCredentials(new GraphQLSettings { ApiKey = Key, Secret = "short" }));
-        Assert.Equal("SplatDev:GraphQL:Secret must be at least 32 characters.", ex.Message);
+            GraphQLSetup.HasCredentials(new GraphQLSettings { ApiKey = Key, Secret = new string('s', 63) }));
+        Assert.Equal("SplatDev:GraphQL:Secret must be at least 64 characters.", ex.Message);
     }
+
+    [Fact]
+    public void HasCredentials_64CharSecret_Passes() =>
+        Assert.True(GraphQLSetup.HasCredentials(new GraphQLSettings { ApiKey = Key, Secret = new string('s', 64) }));
+
+    [Fact]
+    public void HasCredentials_ShortApiKey_Throws() =>
+        Assert.Throws<InvalidOperationException>(() =>
+            GraphQLSetup.HasCredentials(new GraphQLSettings { ApiKey = new string('k', 31), Secret = Secret }));
 
     private static async Task<IRequestExecutor> BuildAsync(GraphQLSettings settings)
     {
