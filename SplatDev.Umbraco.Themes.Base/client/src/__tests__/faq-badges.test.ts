@@ -127,6 +127,51 @@ describe("sd-faq", () => {
   });
 });
 
+describe("sd-faq fix round 1", () => {
+  it("I1 a nested faq's toggle does not close the outer item holding it", async () => {
+    const faq = await mount("sd-faq", { single: "" },
+      `<sd-faq-item open><span slot="question">Outer</span>
+         <sd-faq single><sd-faq-item><span slot="question">Inner</span>deep</sd-faq-item></sd-faq>
+       </sd-faq-item>
+       <sd-faq-item><span slot="question">Other</span>x</sd-faq-item>`);
+    const outer = faq.querySelector<El>(":scope > sd-faq-item")!;
+    const inner = faq.querySelector<El>("sd-faq-item sd-faq sd-faq-item")!;
+    await Promise.all([outer.updateComplete, inner.updateComplete]);
+    expect(outer.hasAttribute("open")).toBe(true);
+    btn(inner).click();
+    await Promise.all([outer.updateComplete, inner.updateComplete]);
+    expect(inner.hasAttribute("open")).toBe(true);
+    expect(outer.hasAttribute("open")).toBe(true);
+  });
+
+  it("a programmatic open in single mode closes siblings, with one event per change", async () => {
+    const faq = await mount("sd-faq", { single: "" }, ITEMS);
+    const [a, b] = items(faq) as (El & { open: boolean })[];
+    await Promise.all([a.updateComplete, b.updateComplete]);
+    const seen: boolean[] = [];
+    faq.addEventListener("sd-faq-toggle", (e) => seen.push((e as CustomEvent).detail.open));
+    a.open = true;
+    await a.updateComplete;
+    b.open = true;
+    await Promise.all([a.updateComplete, b.updateComplete]);
+    await Promise.all([a.updateComplete, b.updateComplete]);
+    expect(a.open).toBe(false);
+    expect(b.open).toBe(true);
+    expect(seen).toEqual([true, true, false]);
+  });
+
+  it("a click fires exactly one toggle event", async () => {
+    const faq = await mount("sd-faq", {}, ITEMS);
+    const [a] = items(faq);
+    await a.updateComplete;
+    let n = 0;
+    faq.addEventListener("sd-faq-toggle", () => n++);
+    btn(a).click();
+    await a.updateComplete;
+    expect(n).toBe(1);
+  });
+});
+
 describe("sd-store-badges", () => {
   const links = (el: HTMLElement) => [...el.shadowRoot!.querySelectorAll("a")];
 
@@ -157,5 +202,17 @@ describe("sd-store-badges", () => {
     expect(links(el).map((a) => a.textContent!.trim())).toEqual(["Download on the App Store", "Get it on Google Play"]);
     const p = await mount("sd-store-badges", { "ios-href": "/i", "android-href": "/a", "ios-label": "Baixar", "android-label": "Obter" });
     expect(links(p).map((a) => a.textContent!.trim())).toEqual(["Baixar", "Obter"]);
+  });
+
+  it("badges: javascript:, data: and vbscript: hrefs are treated as empty; relative and http(s) kept", async () => {
+    const bad = ["javascript:alert(1)", "  JaVaScRiPt:alert(1)", "\u0001\tjava\nscript:alert(1)", "data:text/html,x", "VBScript:x"];
+    for (const h of bad) {
+      const el = await mount("sd-store-badges", { "ios-href": h, "android-href": h });
+      expect(links(el), h).toHaveLength(0);
+    }
+    const ok = await mount("sd-store-badges", { "ios-href": "/app/ios", "android-href": "https://play.example/x" });
+    expect(links(ok).map((a) => a.getAttribute("href"))).toEqual(["/app/ios", "https://play.example/x"]);
+    const mixed = await mount("sd-store-badges", { "ios-href": "javascript:x", "android-href": "http://a.example" });
+    expect(links(mixed)).toHaveLength(1);
   });
 });

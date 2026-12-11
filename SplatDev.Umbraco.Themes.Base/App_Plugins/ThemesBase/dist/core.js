@@ -1,4 +1,4 @@
-import { i as d, n as i, r as j, a as c, b as l, t as p, A as D } from "./chunks/state-CxhrYE5D.js";
+import { i as d, n as i, r as A, a as c, b as l, t as p, A as k } from "./chunks/state-CxhrYE5D.js";
 const u = d`
   :host {
     display: block;
@@ -55,7 +55,7 @@ const u = d`
     grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
   }
 `;
-class N extends Error {
+class D extends Error {
   constructor(e, o = {}) {
     super(e), this.name = "GqlError", this.code = o.code, this.status = o.status;
   }
@@ -76,33 +76,33 @@ function xe(t, e, o = {}) {
   const a = `${s.endpoint}|${s.culture}|${t}|${JSON.stringify(r)}`, n = y.get(a);
   if (n) return n;
   const K = o.fetchImpl ?? fetch;
-  let I = y.get(a);
-  if (!I) {
-    const L = (async () => {
+  let N = y.get(a);
+  if (!N) {
+    const P = (async () => {
       var M, U;
       const g = await K(s.endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({ query: t, variables: r })
       });
-      if (!g.ok) throw new N(`GraphQL request failed (${g.status})`, { status: g.status });
-      let P;
+      if (!g.ok) throw new D(`GraphQL request failed (${g.status})`, { status: g.status });
+      let q;
       try {
-        P = await g.json();
+        q = await g.json();
       } catch {
-        throw new N("GraphQL response was not valid JSON", { status: g.status });
+        throw new D("GraphQL response was not valid JSON", { status: g.status });
       }
-      if ((M = P.errors) != null && M.length) {
-        const G = P.errors[0];
-        throw new N(G.message ?? "GraphQL error", { code: (U = G.extensions) == null ? void 0 : U.code, status: g.status });
+      if ((M = q.errors) != null && M.length) {
+        const G = q.errors[0];
+        throw new D(G.message ?? "GraphQL error", { code: (U = G.extensions) == null ? void 0 : U.code, status: g.status });
       }
-      return P.data;
+      return q.data;
     })();
-    I = L, y.set(a, L), L.catch(() => {
-      y.get(a) === L && y.delete(a);
+    N = P, y.set(a, P), P.catch(() => {
+      y.get(a) === P && y.delete(a);
     });
   }
-  return Q(I, o.signal);
+  return Q(N, o.signal);
 }
 function Q(t, e) {
   return e ? e.aborted ? Promise.reject(new DOMException("Aborted", "AbortError")) : new Promise((o, s) => {
@@ -166,10 +166,10 @@ class Le {
     this.host.requestUpdate();
   }
 }
-const H = "sd-consent", F = "sd-consent-change", T = "sd-consent-reset";
+const B = "sd-consent", F = "sd-consent-change", T = "sd-consent-reset";
 function W() {
   try {
-    const t = window.localStorage.getItem(H);
+    const t = window.localStorage.getItem(B);
     if (!t) return null;
     const e = JSON.parse(t);
     return !e || typeof e != "object" || e.v !== 1 || typeof e.analytics != "boolean" || typeof e.marketing != "boolean" ? null : { v: 1, analytics: e.analytics, marketing: e.marketing, at: String(e.at ?? "") };
@@ -189,7 +189,7 @@ function V(t) {
     at: (/* @__PURE__ */ new Date()).toISOString()
   };
   try {
-    window.localStorage.setItem(H, JSON.stringify(e));
+    window.localStorage.setItem(B, JSON.stringify(e));
   } catch {
   }
   return window.dispatchEvent(
@@ -198,12 +198,12 @@ function V(t) {
 }
 function qe() {
   try {
-    window.localStorage.removeItem(H);
+    window.localStorage.removeItem(B);
   } catch {
   }
   window.dispatchEvent(new CustomEvent(F, { detail: { analytics: !1, marketing: !1 } })), window.dispatchEvent(new CustomEvent(T));
 }
-var X = Object.defineProperty, Y = Object.getOwnPropertyDescriptor, C = (t, e, o, s) => {
+var X = Object.defineProperty, Y = Object.getOwnPropertyDescriptor, _ = (t, e, o, s) => {
   for (var r = s > 1 ? void 0 : s ? Y(e, o) : e, a = t.length - 1, n; a >= 0; a--)
     (n = t[a]) && (r = (s ? n(e, o, r) : n(r)) || r);
   return s && r && X(e, o, r), r;
@@ -274,19 +274,19 @@ v.styles = [
       }
     `
 ];
-C([
+_([
   i({ type: Number, attribute: "scroll-threshold" })
 ], v.prototype, "scrollThreshold", 2);
-C([
+_([
   i({ type: String, attribute: "menu-label" })
 ], v.prototype, "menuLabel", 2);
-C([
+_([
   i({ type: Boolean, reflect: !0 })
 ], v.prototype, "scrolled", 2);
-C([
-  j()
+_([
+  A()
 ], v.prototype, "open", 2);
-v = C([
+v = _([
   p("sd-nav")
 ], v);
 var Z = Object.getOwnPropertyDescriptor, ee = (t, e, o, s) => {
@@ -343,7 +343,7 @@ z.styles = [
 z = ee([
   p("sd-footer")
 ], z);
-var te = Object.defineProperty, re = Object.getOwnPropertyDescriptor, _ = (t, e, o, s) => {
+var te = Object.defineProperty, re = Object.getOwnPropertyDescriptor, O = (t, e, o, s) => {
   for (var r = s > 1 ? void 0 : s ? re(e, o) : e, a = t.length - 1, n; a >= 0; a--)
     (n = t[a]) && (r = (s ? n(e, o, r) : n(r)) || r);
   return s && r && te(e, o, r), r;
@@ -374,7 +374,7 @@ let b = class extends c {
           </div>
         </div>
       </section>
-    ` : D;
+    ` : k;
   }
 };
 b.styles = [
@@ -405,19 +405,19 @@ b.styles = [
       }
     `
 ];
-_([
+O([
   i({ type: String, attribute: "accept-label" })
 ], b.prototype, "acceptLabel", 2);
-_([
+O([
   i({ type: String, attribute: "reject-label" })
 ], b.prototype, "rejectLabel", 2);
-_([
+O([
   i({ type: String, attribute: "banner-label" })
 ], b.prototype, "bannerLabel", 2);
-_([
-  j()
+O([
+  A()
 ], b.prototype, "visible", 2);
-b = _([
+b = O([
   p("sd-consent-banner")
 ], b);
 var se = Object.defineProperty, oe = Object.getOwnPropertyDescriptor, x = (t, e, o, s) => {
@@ -580,20 +580,20 @@ $([
   i({ type: Boolean, attribute: "full-width" })
 ], h.prototype, "fullWidth", 2);
 $([
-  j()
+  A()
 ], h.prototype, "revealed", 2);
 $([
-  j()
+  A()
 ], h.prototype, "hasHead", 2);
 h = $([
   p("sd-section")
 ], h);
-var le = Object.defineProperty, de = Object.getOwnPropertyDescriptor, B = (t, e, o, s) => {
+var le = Object.defineProperty, de = Object.getOwnPropertyDescriptor, H = (t, e, o, s) => {
   for (var r = s > 1 ? void 0 : s ? de(e, o) : e, a = t.length - 1, n; a >= 0; a--)
     (n = t[a]) && (r = (s ? n(e, o, r) : n(r)) || r);
   return s && r && le(e, o, r), r;
 };
-let k = class extends c {
+let S = class extends c {
   constructor() {
     super(...arguments), this.speed = 30, this.paused = !1, this.recopy = () => {
       var e, o;
@@ -626,7 +626,7 @@ let k = class extends c {
     `;
   }
 };
-k.styles = [
+S.styles = [
   u,
   d`
       .wrap {
@@ -640,16 +640,16 @@ k.styles = [
       @keyframes sd-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
     `
 ];
-B([
+H([
   i({ type: Number })
-], k.prototype, "speed", 2);
-B([
+], S.prototype, "speed", 2);
+H([
   i({ type: Boolean, reflect: !0 })
-], k.prototype, "paused", 2);
-k = B([
+], S.prototype, "paused", 2);
+S = H([
   p("sd-marquee")
-], k);
-var ce = Object.defineProperty, pe = Object.getOwnPropertyDescriptor, A = (t, e, o, s) => {
+], S);
+var ce = Object.defineProperty, pe = Object.getOwnPropertyDescriptor, I = (t, e, o, s) => {
   for (var r = s > 1 ? void 0 : s ? pe(e, o) : e, a = t.length - 1, n; a >= 0; a--)
     (n = t[a]) && (r = (s ? n(e, o, r) : n(r)) || r);
   return s && r && ce(e, o, r), r;
@@ -711,29 +711,32 @@ w.styles = [
       }
     `
 ];
-A([
+I([
   i({ type: Number })
 ], w.prototype, "position", 2);
-A([
+I([
   i({ type: String, attribute: "before-label" })
 ], w.prototype, "beforeLabel", 2);
-A([
+I([
   i({ type: String, attribute: "after-label" })
 ], w.prototype, "afterLabel", 2);
-w = A([
+w = I([
   p("sd-before-after")
 ], w);
-var ue = Object.defineProperty, fe = Object.getOwnPropertyDescriptor, O = (t, e, o, s) => {
+var ue = Object.defineProperty, fe = Object.getOwnPropertyDescriptor, E = (t, e, o, s) => {
   for (var r = s > 1 ? void 0 : s ? fe(e, o) : e, a = t.length - 1, n; a >= 0; a--)
     (n = t[a]) && (r = (s ? n(e, o, r) : n(r)) || r);
   return s && r && ue(e, o, r), r;
 };
-let he = 0, S = class extends c {
+let he = 0, C = class extends c {
   constructor() {
     super(...arguments), this.open = !1, this.headingLevel = 3, this.uid = ++he;
   }
   toggle() {
-    this.open = !this.open, this.dispatchEvent(new CustomEvent("sd-faq-toggle", { detail: { open: this.open }, bubbles: !0, composed: !0 }));
+    this.open = !this.open;
+  }
+  updated(t) {
+    t.has("open") && t.get("open") !== void 0 && this.dispatchEvent(new CustomEvent("sd-faq-toggle", { detail: { open: this.open }, bubbles: !0, composed: !0 }));
   }
   render() {
     const t = Math.min(6, Math.max(1, Math.round(this.headingLevel) || 3)), e = `q-${this.uid}`, o = `a-${this.uid}`;
@@ -753,7 +756,7 @@ let he = 0, S = class extends c {
     `;
   }
 };
-S.styles = [
+C.styles = [
   u,
   d`
       :host { display: block; border-bottom: 1px solid color-mix(in srgb, var(--sd-color-muted, #6b7280) 30%, transparent); }
@@ -775,22 +778,23 @@ S.styles = [
       @media (prefers-reduced-motion: reduce) { .icon { transition: none; } }
     `
 ];
-O([
+E([
   i({ type: Boolean, reflect: !0 })
-], S.prototype, "open", 2);
-O([
+], C.prototype, "open", 2);
+E([
   i({ type: Number, attribute: "heading-level" })
-], S.prototype, "headingLevel", 2);
-S = O([
+], C.prototype, "headingLevel", 2);
+C = E([
   p("sd-faq-item")
-], S);
-let q = class extends c {
+], C);
+let j = class extends c {
   constructor() {
     super(...arguments), this.single = !1, this.onToggle = (t) => {
       var o;
       if (!this.single || !((o = t.detail) != null && o.open)) return;
       const e = t.target;
-      for (const s of this.mine()) s !== e && (s.open = !1);
+      if (e.closest("sd-faq") === this)
+        for (const s of this.mine()) s !== e && (s.open = !1);
     }, this.normalise = () => {
       if (!this.single) return;
       const t = this.mine().filter((e) => e.open);
@@ -813,14 +817,14 @@ let q = class extends c {
     return l`<slot @slotchange=${this.normalise}></slot>`;
   }
 };
-q.styles = [u, d`:host { display: block; font-family: var(--sd-font-body, inherit); }`];
-O([
+j.styles = [u, d`:host { display: block; font-family: var(--sd-font-body, inherit); }`];
+E([
   i({ type: Boolean })
-], q.prototype, "single", 2);
-q = O([
+], j.prototype, "single", 2);
+j = E([
   p("sd-faq")
-], q);
-var ve = Object.defineProperty, be = Object.getOwnPropertyDescriptor, E = (t, e, o, s) => {
+], j);
+var ve = Object.defineProperty, be = Object.getOwnPropertyDescriptor, L = (t, e, o, s) => {
   for (var r = s > 1 ? void 0 : s ? be(e, o) : e, a = t.length - 1, n; a >= 0; a--)
     (n = t[a]) && (r = (s ? n(e, o, r) : n(r)) || r);
   return s && r && ve(e, o, r), r;
@@ -834,14 +838,12 @@ let m = class extends c {
     super(...arguments), this.iosHref = "", this.androidHref = "", this.iosLabel = "Download on the App Store", this.androidLabel = "Get it on Google Play";
   }
   badge(t, e, o, s) {
-    const r = (t ?? "").trim();
-    return r ? l`<a part=${s} href=${r} rel="noopener">${o}<span>${e}</span></a>` : D;
+    const r = (t ?? "").trim(), a = /^(javascript|data|vbscript):/i.test(r.replace(/[\u0000-\u0020]/g, ""));
+    return r && !a ? l`<a part=${s} href=${r} rel="noopener">${o}<span>${e}</span></a>` : k;
   }
   render() {
-    var t, e;
-    return !((t = this.iosHref) != null && t.trim()) && !((e = this.androidHref) != null && e.trim()) ? D : l`<div class="row">
-      ${this.badge(this.iosHref, this.iosLabel, me, "ios")}${this.badge(this.androidHref, this.androidLabel, ge, "android")}
-    </div>`;
+    const t = this.badge(this.iosHref, this.iosLabel, me, "ios"), e = this.badge(this.androidHref, this.androidLabel, ge, "android");
+    return t === k && e === k ? k : l`<div class="row">${t}${e}</div>`;
   }
 };
 m.styles = [
@@ -861,19 +863,19 @@ m.styles = [
       a:focus-visible { outline: 2px solid var(--sd-color-accent, #2563eb); outline-offset: 2px; }
     `
 ];
-E([
+L([
   i({ type: String, attribute: "ios-href" })
 ], m.prototype, "iosHref", 2);
-E([
+L([
   i({ type: String, attribute: "android-href" })
 ], m.prototype, "androidHref", 2);
-E([
+L([
   i({ type: String, attribute: "ios-label" })
 ], m.prototype, "iosLabel", 2);
-E([
+L([
   i({ type: String, attribute: "android-label" })
 ], m.prototype, "androidLabel", 2);
-m = E([
+m = L([
   p("sd-store-badges")
 ], m);
 export {
@@ -883,15 +885,15 @@ export {
   Oe as CHANGELOG,
   $e as COURSES,
   Le as GqlController,
-  N as GqlError,
+  D as GqlError,
   Ce as PRICING_PLANS,
   w as SdBeforeAfter,
   f as SdButton,
   b as SdConsentBanner,
-  q as SdFaq,
-  S as SdFaqItem,
+  j as SdFaq,
+  C as SdFaqItem,
   z as SdFooter,
-  k as SdMarquee,
+  S as SdMarquee,
   v as SdNav,
   h as SdSection,
   m as SdStoreBadges,

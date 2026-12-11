@@ -36,14 +36,16 @@ export class SdStoreBadges extends LitElement {
 
   private badge(href: string, label: string, glyph: unknown, part: string) {
     const h = (href ?? "").trim();
-    return h ? html`<a part=${part} href=${h} rel="noopener">${glyph}<span>${label}</span></a>` : nothing;
+    // Browsers ignore control chars and whitespace inside a scheme, so test with them removed.
+    const unsafe = /^(javascript|data|vbscript):/i.test(h.replace(/[\u0000-\u0020]/g, ""));
+    return h && !unsafe ? html`<a part=${part} href=${h} rel="noopener">${glyph}<span>${label}</span></a>` : nothing;
   }
 
   render() {
-    if (!this.iosHref?.trim() && !this.androidHref?.trim()) return nothing;
-    return html`<div class="row">
-      ${this.badge(this.iosHref, this.iosLabel, phone, "ios")}${this.badge(this.androidHref, this.androidLabel, play, "android")}
-    </div>`;
+    const ios = this.badge(this.iosHref, this.iosLabel, phone, "ios");
+    const android = this.badge(this.androidHref, this.androidLabel, play, "android");
+    if (ios === nothing && android === nothing) return nothing;
+    return html`<div class="row">${ios}${android}</div>`;
   }
 }
 

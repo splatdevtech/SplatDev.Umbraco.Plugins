@@ -41,8 +41,13 @@ export class SdFaqItem extends LitElement {
   private readonly uid = ++uid;
 
   private toggle() {
-    this.open = !this.open;
-    this.dispatchEvent(new CustomEvent("sd-faq-toggle", { detail: { open: this.open }, bubbles: true, composed: true }));
+    this.open = !this.open; // updated() announces the change, so there is exactly one event
+  }
+  updated(changed: Map<string, unknown>) {
+    // oldValue is undefined only for the initial render, which is not a toggle.
+    if (changed.has("open") && changed.get("open") !== undefined) {
+      this.dispatchEvent(new CustomEvent("sd-faq-toggle", { detail: { open: this.open }, bubbles: true, composed: true }));
+    }
   }
 
   render() {
@@ -78,6 +83,7 @@ export class SdFaq extends LitElement {
   private onToggle = (e: Event) => {
     if (!this.single || !(e as CustomEvent<{ open: boolean }>).detail?.open) return;
     const target = e.target as Element;
+    if (target.closest("sd-faq") !== this) return; // a nested faq's toggle is not ours
     for (const item of this.mine()) if (item !== target) item.open = false;
   };
   private normalise = () => {
