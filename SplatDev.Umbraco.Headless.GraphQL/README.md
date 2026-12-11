@@ -4,11 +4,11 @@ A GraphQL endpoint for Umbraco 17 that a headless front end can read without any
 
 ## Compatibility
 
-| Umbraco | .NET | HotChocolate |
+| Umbraco | .NET | Package Version |
 | --- | --- | --- |
-| 17.x | net10.0 | 15.1 |
+| 17.x | net10.0 | 1.0.0 |
 
-Umbraco 13 is not supported.
+Built on HotChocolate 15.1. Umbraco 13 is not supported.
 
 ## Installation
 
