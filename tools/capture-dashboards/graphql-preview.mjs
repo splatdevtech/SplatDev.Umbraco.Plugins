@@ -4,10 +4,17 @@
  *   GRAPHQL_SMOKE_FIXTURE=1 tools/capture-dashboards/run-baseline.sh 17 graphql-preview.mjs
  *
  * Logs in to the Umbraco 17 backoffice, enters preview through the Management API (which sets the
- * httpOnly UMB_PREVIEW cookie), asserts the cookie exists - without it the rest proves nothing -
- * then queries /graphql from the same browser context, so the backoffice auth cookie and the
- * preview cookie both travel with the request. The unpublished fixture nodes seeded by
- * test-environments/Umbraco17.Baseline/Fixtures/GraphQLSmokeFixtureComposer.cs must still be absent.
+ * httpOnly UMB_PREVIEW cookie), then queries /graphql from the same browser context, so the backoffice
+ * auth cookie and the preview cookie both travel with the request. The unpublished fixture nodes seeded
+ * by test-environments/Umbraco17.Baseline/Fixtures/GraphQLSmokeFixtureComposer.cs must still be absent.
+ *
+ * The cookie existing proves nothing about how /graphql treats the request, so there are positive
+ * controls on the same request path, through the fixture's test-site-only `fixturePreviewProbe` field:
+ *   - in this jar, the /graphql request itself is in preview (UmbracoContext.InPreviewMode), and the
+ *     tree traversal the kit uses does see the draft course - so the kit hiding it is the kit's doing;
+ *   - in a fresh jar with no cookies the same probe says "not in preview", so the probe can fail.
+ * If the jar's request were not in preview, the absent-draft checks would be vacuous; the control
+ * fails in that case rather than letting them pass.
  */
 import { chromium } from "playwright";
 
@@ -53,6 +60,22 @@ try {
     });
     return { status: r.status, body: await r.json() };
   }, [BASE, query]);
+
+  const probe = await gql("{ fixturePreviewProbe { inPreviewMode traversalSeesDraftCourse } }");
+  const p = probe.body.data?.fixturePreviewProbe;
+  result(p?.inPreviewMode === true,
+    "control: this jar's /graphql request is in preview (UmbracoContext.InPreviewMode)", JSON.stringify(probe.body));
+  result(p?.traversalSeesDraftCourse === true,
+    "control: in preview the kit's tree traversal sees the draft course", JSON.stringify(probe.body));
+
+  const fresh = await browser.newContext();
+  const anon = await fresh.request.post(`${BASE}/graphql`, {
+    data: { query: "{ fixturePreviewProbe { inPreviewMode traversalSeesDraftCourse } }" },
+  });
+  const a = (await anon.json()).data?.fixturePreviewProbe;
+  result(a?.inPreviewMode === false && a?.traversalSeesDraftCourse === false,
+    "control: a cookie-less /graphql request is not in preview and the traversal hides the draft", JSON.stringify(a));
+  await fresh.close();
 
   const courses = await gql("{ courses { name } }");
   const names = (courses.body.data?.courses || []).map((c) => c.name);

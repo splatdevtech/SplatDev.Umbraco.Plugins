@@ -27,7 +27,13 @@
 #   3. at the root: "GraphQL Fixture A" and "GraphQL Fixture B" folders, both published;
 #      under A: "Course Draft" (saved, never published), then "Course Bilingual" (published en-US and
 #      pt-BR); under B: "Course English Only" (published en-US, its pt-BR variant saved only);
-#   4. at the root: "Testimonial Published" (published) and "Testimonial Draft" (saved, never published).
+#   4. at the root: "Testimonial Published" (published) and "Testimonial Draft" (saved, never published);
+#   5. "GraphQL Fixture Protected" (published, member-only public access rule) holding "Course Protected"
+#      (published en-US, category fixture-protected): absent, because an ancestor is protected;
+#   6. "Member Holder" (kitFixtureMemberHolder, published): its `owner` member picker points at a member;
+#   7. "GraphQL Fixture Domains" (domains /fx-en = en-US, /fx-pt = pt-BR) holding "Article Domains"
+#      (kitArticle, published en-US and pt-BR as "Artigo Dominios");
+#   8. a test-site-only `fixturePreviewProbe` field, the positive control for preview and public access.
 # A later kit plan replaces this fixture with YAML-defined content.
 #
 # Running it against the baseline (start, check and stop in one shell; see the report of the
@@ -87,6 +93,20 @@ check "unknown culture is UNKNOWN_CULTURE" '.errors[0].extensions.code == "UNKNO
 gql '{ courses(first: 1000) { name } }'
 check "first is clamped, not rejected" "$ok_data"
 
+# Every kit field costs 100 against a field-cost limit of 1000, so an operation that aliases a kit field
+# twelve times is refused before any resolver runs. The seven-field query above (cost 801) still passed.
+gql "{ $(for i in $(seq 1 12); do printf 'a%s: courses { name } ' "$i"; done) }"
+echo "      cost error as returned: $(printf '%s' "$BODY" | jq -c '[.errors[]? | {message, code: .extensions.code}]')"
+check "alias amplification is rejected by cost (12 aliased courses)" \
+  '.data == null and (.errors | length > 0) and (.errors[0].message | test("cost"; "i"))'
+
+gql "query { ...F } fragment F on Query { $(for i in $(seq 1 25); do printf 't%s: __typename ' "$i"; done) }"
+check "root-field cap counts fields behind fragments (25 > 20)" \
+  '.data == null and .errors[0].extensions.code == "MAX_ROOT_FIELDS_EXCEEDED"'
+
+gql '{ courses(first: 1) { url } }'
+check "kit URLs are absolute" '(.data.courses | length) == 0 or (.data.courses[0].url | test("^https?://"))'
+
 # --- Fixture content ----------------------------------------------------------------------------
 if [ "${SMOKE_FIXTURE:-}" = 1 ]; then
   gql '{ courses { name } }'
@@ -106,6 +126,28 @@ if [ "${SMOKE_FIXTURE:-}" = 1 ]; then
   gql '{ testimonials { quote authorName } }'
   check "fixture: unpublished invariant testimonial is absent" \
     '.data.testimonials == [{"quote": "Published quote", "authorName": "Ada Published"}]'
+
+  # Positive control first: the node is published and protected, so its absence below means something.
+  gql '{ fixturePreviewProbe { inPreviewMode protectedCourseIsPublishedAndProtected } }'
+  check "fixture control: Course Protected is published and under a protected folder" \
+    '.data.fixturePreviewProbe.protectedCourseIsPublishedAndProtected == true'
+  check "fixture control: an anonymous /graphql request is not in preview" \
+    '.data.fixturePreviewProbe.inPreviewMode == false'
+
+  gql '{ courses(category: "fixture-protected") { name } }'
+  check "fixture: member-protected course is absent" '.errors == null and .data.courses == []'
+
+  ORIGIN="${BASE%/}"
+  gql '{ courses { name url } }'
+  check "fixture: course URL is absolute ($ORIGIN/course-bilingual/)" \
+    "[.data.courses[] | select(.name == \"Course Bilingual\") | .url] == [\"$ORIGIN/course-bilingual/\"]"
+
+  gql '{ en: articles(culture: "en-US") { name url } pt: articles(culture: "pt-BR") { name url } }'
+  echo "      article URLs: $(printf '%s' "$BODY" | jq -c '.data')"
+  check "fixture: en-US article URL is absolute, under the en-US domain" \
+    "[.data.en[] | select(.name == \"Article Domains\") | .url] == [\"$ORIGIN/fx-en/article-domains/\"]"
+  check "fixture: pt-BR article URL is absolute, under the pt-BR domain" \
+    "[.data.pt[] | select(.name == \"Artigo Dominios\") | .url] == [\"$ORIGIN/fx-pt/artigo-dominios/\"]"
 fi
 
 # --- IDE ----------------------------------------------------------------------------------------
@@ -150,8 +192,9 @@ else
     '.errors == null and (.data.createToken.token | length > 20) and .data.createToken.header == "X-UHeadless-Token"'
   TOKEN=$(printf '%s' "$BODY" | jq -r '.data.createToken.token // empty')
 
+  # Kit URLs are absolute; contentByRoute takes the path.
   ROUTE=$(curl -s -X POST "$URL" -H 'Content-Type: application/json' \
-    --data '{"query":"{ courses { url } }"}' | jq -r '.data.courses[0].url // "/"')
+    --data '{"query":"{ courses { url } }"}' | jq -r '.data.courses[0].url // "/"' | sed -E 's#^https?://[^/]+##')
   gql "{ contentByRoute(route: \"$ROUTE\") { name urlSegment statusCode } }" -H "X-UHeadless-Token: Bearer $TOKEN"
   check "credentials: token opens contentByRoute ($ROUTE)" \
     '.errors == null and .data.contentByRoute != null'
@@ -161,6 +204,20 @@ else
   gql "{ contentByRoute(route: \"$ROUTE\") { name } }" -H "X-UHeadless-Token: Bearer $MEDIA_TOKEN"
   check "credentials: a media-only token is refused contentByRoute (AUTH_NOT_AUTHORIZED)" \
     '.data.contentByRoute == null and .errors[0].extensions.code == "AUTH_NOT_AUTHORIZED"'
+
+  if [ "${SMOKE_FIXTURE:-}" = 1 ]; then
+    # Member data is never exposed, whatever the token claims (ruling R10).
+    gql 'mutation { createToken(claims: [{ name: "headless-scope", value: "global.content.read" }, { name: "headless-scope", value: "global.member.read" }, { name: "headless-scope", value: "property.values.member.picker" }]) { token } }' -H "X-UHeadless-Api-Key: $API_KEY"
+    MEMBER_TOKEN=$(printf '%s' "$BODY" | jq -r '.data.createToken.token // empty')
+    HOLDER='6a1f0c3e-0f6e-4a51-9f63-2d1b5e0a7d0a'
+    gql "{ contentByGuid(id: \"$HOLDER\") { name properties { ... on KitFixtureMemberHolder { owner { __typename } } } } }" -H "X-UHeadless-Token: Bearer $MEMBER_TOKEN"
+    check "credentials control: member-scoped token reads the holder and its member picker property" \
+      '.errors == null and .data.contentByGuid.name == "Member Holder" and .data.contentByGuid.properties.owner.__typename == "MemberPicker"'
+    gql "{ contentByGuid(id: \"$HOLDER\") { name properties { ... on KitFixtureMemberHolder { owner { members { name } } } } } }" -H "X-UHeadless-Token: Bearer $MEMBER_TOKEN"
+    echo "      members as returned: $(printf '%s' "$BODY" | jq -c '{errors: [.errors[]? | {code: .extensions.code, path}], data}')"
+    check "credentials: member data is denied even to a member-scoped token" \
+      '([.errors[]? | select(.extensions.code == "AUTH_NOT_AUTHORIZED" and (.path | index("members")))] | length > 0) and ([.. | objects | select(has("members")) | .members | select(. != null)] | length == 0) and (tostring | test("Fixture Member") | not)'
+  fi
 
   gql '{ contentByRoute(route: "") { name } }' -H "X-UHeadless-Token: Bearer $TOKEN"
   echo "      server error as returned: $(printf '%s' "$BODY" | jq -c '.errors')"
