@@ -57,7 +57,7 @@ client's mobile apps read, which is the reason GraphQL is in scope at all.
 
 - Umbraco 17.8.2 / `net10.0`, matching the repo's pinned version. New packages target `net10.0`
   only — a deliberate exception to the repo's `net8.0;net10.0` pattern.
-- `Themes.Base` must keep `net8.0;net10.0`; the new core is added under the `net10.0` condition only.
+- `Themes.Base` and every existing theme become `net10.0` only (see Calls made: Umbraco 13 is excluded).
 - Naming per `ARCHITECTURE.md`; every new project in `SplatDev.Core.sln`, survives the CI
   `grep -v` filter, and has a README with `## Changelog`.
 - Static assets ship as embedded `App_Plugins/**` with the generated
@@ -88,7 +88,7 @@ client's mobile apps read, which is the reason GraphQL is in scope at all.
 | Package | Kind | Target | Depends on |
 |---|---|---|---|
 | `SplatDev.Umbraco.Headless.GraphQL` (new) | fork of `Nikcio.UHeadless` v10.1.0 | net10.0 | HotChocolate 15.x, Umbraco 17 |
-| `SplatDev.Umbraco.Themes.Base` 2.0 | existing; gains the client-side Lit core on net10.0 | net8.0; net10.0 | Yaml2Schema |
+| `SplatDev.Umbraco.Themes.Base` 2.0 | existing; gains the client-side Lit core | net10.0 | Yaml2Schema |
 | `SplatDev.Umbraco.Themes.Corporate` 2.0 | existing; rebuilt | net10.0 | Base 2.0, GraphQL |
 | `SplatDev.Umbraco.Themes.Clinic` 1.0 (new) | from derma-inova-web | net10.0 | Base 2.0, GraphQL |
 | `SplatDev.Umbraco.Themes.Saas` 1.0 (new) | new | net10.0 | Base 2.0, GraphQL |
@@ -233,14 +233,16 @@ canvas) behind a setting, off by default in production, so a fresh install shows
   shadow DOM from attribute JSON; the kit splits them into light-DOM sections that Razor renders
   first. Estimate accordingly.
 - Package names and versions in the table above; `Themes.Landing` untouched.
-- Base keeps `net8.0` and adds the core under `net10.0` only.
 - Fork base is v10.1.0, the latest Umbraco 17 line; HotChocolate stays on 15.x.
 - Anonymous GraphQL = published content only; read-only; API key for anything more.
 - Sample copy uses bracketed placeholders, never Derma's real text or invented figures.
 - Component prefix `sd-` for core, `corp-`/`clinic-`/`saas-` per kit.
 - **Lit scope is the three kits only** (decided 2026-12-11). The eight existing themes (Blog,
-  Commerce, Conference, Corporate 1.x, Forum, Hotel, Landing, Portfolio) stay Razor-rendered and
-  keep Umbraco 13 support.
+  Commerce, Conference, Corporate 1.x, Forum, Hotel, Landing, Portfolio) stay Razor-rendered.
+- **Umbraco 13 is excluded from all themes** (decided 2026-12-11, supersedes "Base keeps net8.0").
+  `Themes.Base` and all eight existing themes become `net10.0` / Umbraco 17 only, each with a major
+  version bump and a changelog line; `SplatDev.Umbraco.Themes.Tests` moves to `net10.0`. Their
+  current versions stay on NuGet for Umbraco 13 sites.
 - **GraphQL contract as shipped** in `SplatDev.Umbraco.Headless.GraphQL` 1.0.0 (PR #243) supersedes
   the field list above where they differ: paging is `first`/`skip` (no `after`), output types are
   `SplatKit<Name>`, URLs are absolute in the requested culture (rich-text links excepted). See the
