@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { sdBaseStyles } from "../tokens";
+import { SdNav, SdFooter, SdConsentBanner, SdButton, SdSection, SdMarquee, SdBeforeAfter } from "../core";
 
 const CONTRACT = [
   "--sd-color-primary", "--sd-color-accent", "--sd-color-ink", "--sd-color-surface", "--sd-color-muted",
@@ -18,3 +19,15 @@ describe("sdBaseStyles", () => {
     expect([...used].filter((n) => !CONTRACT.includes(n))).toEqual([]);
   });
 });
+
+describe.each([SdNav, SdFooter, SdConsentBanner, SdButton, SdSection, SdMarquee, SdBeforeAfter])(
+  "component styles: %o", (cls) => {
+    const text = (cls as unknown as { elementStyles: { cssText: string }[] }).elementStyles.map((s) => s.cssText).join("\n");
+    const names = new Set(text.match(/--sd-[a-z0-9-]+/g));
+    it("uses only contract --sd- names", () => {
+      expect([...names].filter((n) => !CONTRACT.includes(n))).toEqual([]);
+    });
+    it("gives every var(--sd-*) a fallback", () => {
+      expect(text.match(/var\(--sd-[a-z0-9-]+\s*\)/g)).toBeNull();
+    });
+  });
