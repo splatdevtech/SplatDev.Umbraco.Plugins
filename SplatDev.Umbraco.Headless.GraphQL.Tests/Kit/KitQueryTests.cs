@@ -150,15 +150,29 @@ public class KitQueryTests
         Assert.Equal(["2.0", "1.0"], rows.Select(r => (string)r["version"]!));
     }
 
+    /// <summary>Tree order, like every other list: the source already returns it, so no extra sort.</summary>
     [Fact]
-    public async Task PricingPlans_OrderedBySortOrder()
+    public async Task PricingPlans_InTreeOrder()
     {
         var source = new FakeKitSource().Add(KitContentTypes.PricingPlan, "en-US",
             Node("Pro", 2), Node("Free", 0), Node("Team", 1));
 
         var result = await QueryAsync(source, "{ pricingPlans { name } }");
 
-        Assert.Equal(["Free", "Team", "Pro"], Names(Data(result), "pricingPlans"));
+        Assert.Equal(["Pro", "Free", "Team"], Names(Data(result), "pricingPlans"));
+    }
+
+    [Fact]
+    public async Task Testimonials_SkipAndFirst_PageThroughTreeOrder()
+    {
+        var source = new FakeKitSource().Add(KitContentTypes.Testimonial, "en-US",
+            Node("T1", 0, (P.AuthorName, "Ann")), Node("T2", 0, (P.AuthorName, "Bob")), Node("T3", 0, (P.AuthorName, "Cy")));
+
+        var result = await QueryAsync(source, "{ testimonials(skip: 1, first: 1) { authorName } }");
+
+        Assert.Empty(result.Errors ?? []);
+        var rows = (IEnumerable<object?>)Data(result)["testimonials"]!;
+        Assert.Equal("Bob", Assert.Single(rows.Cast<Dictionary<string, object?>>())["authorName"]);
     }
 
     [Fact]

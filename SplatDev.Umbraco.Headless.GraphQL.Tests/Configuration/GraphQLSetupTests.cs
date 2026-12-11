@@ -179,6 +179,7 @@ public class GraphQLSetupTests
     private static (ServiceProvider Provider, UHeadlessOptions Options) Configured(GraphQLSettings settings)
     {
         var services = new ServiceCollection();
+        services.AddLogging();
         var umbraco = new Mock<IUmbracoBuilder>();
         umbraco.SetupGet(b => b.Services).Returns(services);
         var options = new UHeadlessOptions
@@ -288,5 +289,42 @@ public class GraphQLSetupTests
         Assert.NotNull(result.Errors);
         Assert.NotEmpty(result.Errors!);
         Assert.Null(result.Data);
+    }
+
+    /// <summary>
+    /// Ruling R10: member data is never exposed. With credentials upstream's MemberPicker property type
+    /// exists and its <c>members</c> field is guarded by a policy that a token can satisfy; the package
+    /// replaces that policy with one nothing satisfies, whatever claims the token carries.
+    /// </summary>
+    [Theory]
+    [InlineData(SplatDev.Umbraco.Headless.GraphQL.Defaults.Properties.MemberPicker.ClaimValue)]
+    [InlineData(SplatDev.Umbraco.Headless.GraphQL.Defaults.Members.DefaultClaimValues.GlobalMemberRead)]
+    public async Task WithCredentials_MemberPickerMembers_AreDeniedWhateverTheToken(string scope)
+    {
+        var (provider, _) = Configured(new GraphQLSettings { ApiKey = Key, Secret = Secret });
+        var authorization = provider.GetRequiredService<Microsoft.AspNetCore.Authorization.IAuthorizationService>();
+        var user = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(
+            [new System.Security.Claims.Claim(SplatDev.Umbraco.Headless.GraphQL.Defaults.Authorization.DefaultClaims.UHeadlessScope, scope)],
+            SplatDev.Umbraco.Headless.GraphQL.Defaults.Authorization.DefaultAuthenticationSchemes.UHeadless));
+
+        var result = await authorization.AuthorizeAsync(user, null, SplatDev.Umbraco.Headless.GraphQL.Defaults.Properties.MemberPicker.PolicyName);
+
+        Assert.False(result.Succeeded);
+    }
+
+    [Fact]
+    public async Task WithCredentials_ContentPolicy_StillGrantsItsScope()
+    {
+        // Control for the test above: the same harness does let a scoped token through another policy.
+        var (provider, _) = Configured(new GraphQLSettings { ApiKey = Key, Secret = Secret });
+        var authorization = provider.GetRequiredService<Microsoft.AspNetCore.Authorization.IAuthorizationService>();
+        var user = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(
+            [new System.Security.Claims.Claim(SplatDev.Umbraco.Headless.GraphQL.Defaults.Authorization.DefaultClaims.UHeadlessScope,
+                SplatDev.Umbraco.Headless.GraphQL.Defaults.ContentItems.DefaultClaimValues.GlobalContentRead)],
+            SplatDev.Umbraco.Headless.GraphQL.Defaults.Authorization.DefaultAuthenticationSchemes.UHeadless));
+
+        var result = await authorization.AuthorizeAsync(user, null, PolicyOf(typeof(ContentByRouteQuery))!);
+
+        Assert.True(result.Succeeded);
     }
 }

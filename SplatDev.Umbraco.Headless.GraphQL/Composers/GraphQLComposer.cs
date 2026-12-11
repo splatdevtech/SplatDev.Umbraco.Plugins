@@ -2,6 +2,7 @@ using HotChocolate.AspNetCore;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using SplatDev.Umbraco.Headless.GraphQL.Configuration;
 using SplatDev.Umbraco.Headless.GraphQL.Defaults.Authorization;
 using global::Umbraco.Cms.Core.Composing;
@@ -21,6 +22,11 @@ public sealed class GraphQLComposer : IComposer
         if (!settings.Enabled)
         {
             return;
+        }
+
+        if (GraphQLSetup.PartialCredentialsWarning(settings) is { } warning)
+        {
+            builder.BuilderLoggerFactory.CreateLogger<GraphQLComposer>().LogWarning("{Warning}", warning);
         }
 
         var hasCredentials = GraphQLSetup.Register(builder, settings);

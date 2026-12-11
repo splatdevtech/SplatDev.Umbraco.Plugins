@@ -92,13 +92,12 @@ public class KitQuery : IGraphQLQuery
     [UseRequestScope]
     [Cost(FieldCost)]
     [ListSize(AssumedSize = MaxPage)]
-    [GraphQLDescription("Published pricing plans by sort order.")]
+    [GraphQLDescription("Published pricing plans in tree order.")]
     public IReadOnlyList<PricingPlan> PricingPlans(
         [Service] IKitContentSource source,
         [Service] KitCultureResolver resolver,
         string? culture = null) =>
-        Nodes(source, resolver, KitContentTypes.PricingPlan, culture).Select(KitMapper.ToPricingPlan)
-            .OrderBy(p => p.SortOrder).ToList();
+        Nodes(source, resolver, KitContentTypes.PricingPlan, culture).Select(KitMapper.ToPricingPlan).ToList();
 
     [GraphQLName("testimonials")]
     [UseRequestScope]
@@ -110,9 +109,10 @@ public class KitQuery : IGraphQLQuery
         [Service] KitCultureResolver resolver,
         string? culture = null,
         string? kind = null,
-        int first = 20) =>
+        int first = 20,
+        int skip = 0) =>
         Page(Nodes(source, resolver, KitContentTypes.Testimonial, culture).Select(KitMapper.ToTestimonial)
-            .Where(t => Matches(t.Kind, kind)), first, 0);
+            .Where(t => Matches(t.Kind, kind)), first, skip);
 
     [GraphQLName("changelog")]
     [UseRequestScope]

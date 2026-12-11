@@ -79,6 +79,27 @@ public static class GraphQLSetup
         return builder;
     }
 
+    /// <summary>
+    /// A warning for a half-configured pair: with only one of ApiKey and Secret the site quietly runs
+    /// without the generic queries, which is easy to mistake for a working setup. Null when both or
+    /// neither are set.
+    /// </summary>
+    public static string? PartialCredentialsWarning(GraphQLSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+
+        var hasKey = !string.IsNullOrEmpty(settings.ApiKey);
+        var hasSecret = !string.IsNullOrEmpty(settings.Secret);
+        if (hasKey == hasSecret)
+        {
+            return null;
+        }
+
+        var (set, missing) = hasKey ? ("ApiKey", "Secret") : ("Secret", "ApiKey");
+        return $"SplatDev:GraphQL:{set} is set but SplatDev:GraphQL:{missing} is not. Both are needed for the "
+            + "generic content and media queries, so the endpoint is serving only the anonymous kit fields.";
+    }
+
     private static readonly MethodInfo AddQueryMethod =
         typeof(UHeadlessExtensions).GetMethod(nameof(UHeadlessExtensions.AddQuery))!;
 
@@ -99,7 +120,8 @@ public static class GraphQLSetup
 
     /// <summary>
     /// The credentialed schema: upstream's types, the token flow, every content and media query (each
-    /// guarded by its own policy) and the kit fields. The no-credentials schema is
+    /// guarded by its own policy) and the kit fields. Member queries are never added and a member
+    /// picker's members are always denied. The no-credentials schema is
     /// <see cref="AddKitOnlySchema"/>; this method refuses to build it.
     /// </summary>
     public static void Configure(UHeadlessOptions options, GraphQLSettings settings)
@@ -123,8 +145,20 @@ public static class GraphQLSetup
             AddQueryMethod.MakeGenericMethod(type).Invoke(null, [options]);
         }
 
+        DenyMemberData(options.UmbracoBuilder.Services);
+
         ConfigureExecutor(options.RequestExecutorBuilder, settings);
     }
+
+    /// <summary>
+    /// Member data is never exposed. AddDefaults maps the member picker editor and guards its
+    /// <c>members</c> field with a policy a token can satisfy; registered later, this policy replaces it
+    /// with one nothing satisfies, so the field always answers AUTH_NOT_AUTHORIZED.
+    /// </summary>
+    private static void DenyMemberData(IServiceCollection services) =>
+        services.AddAuthorizationBuilder().AddPolicy(
+            SplatDev.Umbraco.Headless.GraphQL.Defaults.Properties.MemberPicker.PolicyName,
+            policy => policy.RequireAssertion(_ => false));
 
     /// <summary>Limits (depth, root fields, cost) and error handling shared by both modes.</summary>
     public static void ConfigureExecutor(IRequestExecutorBuilder builder, GraphQLSettings settings)
