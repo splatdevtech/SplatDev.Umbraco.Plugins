@@ -1,9 +1,11 @@
-# UmbracoCms.Themes.Hotel
+# SplatDev.Umbraco.Themes.Hotel
 
 <!-- screenshot:start -->
 <!-- screenshot:end -->
 
 Hotel/hospitality theme for Umbraco – rooms, booking, gallery, amenities, reviews, location map.
+
+> **Umbraco 13:** 2.x targets Umbraco 17 only. Umbraco 13 sites stay on 1.x: `dotnet add package SplatDev.Umbraco.Themes.Hotel --version 1.1.0`.
 
 ## Features
 
@@ -21,17 +23,16 @@ Hotel/hospitality theme for Umbraco – rooms, booking, gallery, amenities, revi
 
 ## Compatibility
 
-| NuGet target    | Umbraco version |
-|-----------------|-----------------|
-| `net8.0`        | 13.16.5         |
-| `net10.0`       | 17.8.2          |
+| Umbraco | .NET | Package Version |
+|---------|------|-----------------|
+| 17.x | net10.0 | 2.0.0 |
 
 ## Installation
 
 Install via NuGet:
 
 ```
-dotnet add package UmbracoCms.Themes.Hotel
+dotnet add package SplatDev.Umbraco.Themes.Hotel
 ```
 
 On first startup the theme auto-installs its Umbraco schema (data types, document types, templates) via `SplatDev.Umbraco.Plugins.Yaml2Schema`. A `.done` file is written to `{ContentRoot}/config/themes/hotel/` to prevent re-installation.
@@ -78,6 +79,10 @@ On first startup the theme auto-installs its Umbraco schema (data types, documen
 Include `/css/hotel-theme.css` in your layout or reference it directly. Customise via CSS custom properties defined in `:root`. The theme uses `Playfair Display` (serif) for headings and `Inter` for body text – load these from Google Fonts for best results.
 
 ## Changelog
+
+### 2.0.0 — 2026-12-11
+
+Targets Umbraco 17 (net10.0) only; Umbraco 13 sites stay on 1.x.
 
 ### 1.1.0 — 2026-12-03
 

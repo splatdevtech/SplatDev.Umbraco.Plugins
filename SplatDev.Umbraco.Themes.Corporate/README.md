@@ -1,16 +1,17 @@
-# UmbracoCms.Themes.Corporate
+# SplatDev.Umbraco.Themes.Corporate
 
 <!-- screenshot:start -->
 <!-- screenshot:end -->
 
 Professional corporate theme for Umbraco. Provides home, about, services, team, and contact pages designed for business/company websites.
 
+> **Umbraco 13:** 2.x targets Umbraco 17 only. Umbraco 13 sites stay on 1.x: `dotnet add package SplatDev.Umbraco.Themes.Corporate --version 1.1.1`.
+
 ## Supported Umbraco Versions
 
-| Package version | Umbraco | .NET |
-|---|---|---|
-| 1.0.x | 13.x | net8.0 |
-| 1.0.x | 17.x | net10.0 |
+| Umbraco | .NET | Package Version |
+|---------|------|-----------------|
+| 17.x | net10.0 | 2.0.0-preview.1 |
 
 ## Features
 
@@ -30,7 +31,7 @@ Professional corporate theme for Umbraco. Provides home, about, services, team, 
 ## Installation
 
 ```
-dotnet add package UmbracoCms.Themes.Corporate
+dotnet add package SplatDev.Umbraco.Themes.Corporate
 ```
 
 The composer runs automatically on `UmbracoApplicationStartedNotification`. A `.done` marker file is written to `config/themes/corporate/` after successful install to prevent re-runs.
@@ -71,8 +72,8 @@ All pages extend from `basePage` which provides shared properties.
 
 ## Dependencies
 
-- `SplatDev.Umbraco.Plugins.Yaml2Schema` >= 1.0.35
-- `UmbracoCms.Themes.Base` >= 1.0.0
+- `SplatDev.Umbraco.Plugins.Yaml2Schema` >= 1.2.2
+- `SplatDev.Umbraco.Themes.Base` >= 2.0.0
 - `Umbraco.Cms.Core` / `Umbraco.Cms.Web.Common`
 
 ## Customisation
@@ -87,6 +88,10 @@ Override CSS custom properties in your own stylesheet:
 ```
 
 ## Changelog
+
+### 2.0.0-preview.1 — 2026-12-11
+
+Targets Umbraco 17 (net10.0) only; Umbraco 13 sites stay on 1.x. A preview: the shared Base 2.0 kit core is in place, and the redesigned Corporate theme ships as 2.0.0.
 
 ### 1.1.1 — 2026-12-06
 

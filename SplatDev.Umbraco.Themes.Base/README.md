@@ -1,15 +1,17 @@
-# UmbracoCms.Themes.Base
+# SplatDev.Umbraco.Themes.Base
 
 <!-- screenshot:start -->
 <!-- screenshot:end -->
 
-**Version:** 1.0.0
+**Version:** 2.0.0
 **Author:** SplatDev
 **License:** MIT
 
-Foundation theme package for Umbraco 13 / Umbraco 17. Provides reusable document types, data types, templates, Razor views, and a CSS design system. All other UmbracoCms themes build on top of this package.
+Foundation theme package for Umbraco 17. Provides reusable document types, data types, templates, Razor views, and a CSS design system. All other UmbracoCms themes build on top of this package.
 
 ---
+
+> **Umbraco 13:** 2.x targets Umbraco 17 only. Umbraco 13 sites stay on 1.x: `dotnet add package SplatDev.Umbraco.Themes.Base --version 1.1.1`.
 
 ## Features
 
@@ -29,10 +31,9 @@ Foundation theme package for Umbraco 13 / Umbraco 17. Provides reusable document
 
 | Umbraco Version | .NET Target | Package Version |
 |-----------------|-------------|-----------------|
-| 13.x            | net8.0      | 1.1.1           |
-| 17.x            | net10.0     | 1.1.1           |
+| 17.x            | net10.0     | 2.0.0           |
 
-**NuGet dependency:** `SplatDev.Umbraco.Plugins.Yaml2Schema` 1.0.35+
+**NuGet dependency:** `SplatDev.Umbraco.Plugins.Yaml2Schema` 1.2.2+
 
 ---
 
@@ -41,13 +42,13 @@ Foundation theme package for Umbraco 13 / Umbraco 17. Provides reusable document
 ### 1. Install via NuGet
 
 ```bash
-dotnet add package UmbracoCms.Themes.Base
+dotnet add package SplatDev.Umbraco.Themes.Base
 ```
 
 Or via Package Manager Console:
 
 ```powershell
-Install-Package UmbracoCms.Themes.Base
+Install-Package SplatDev.Umbraco.Themes.Base
 ```
 
 ### 2. Register in your Umbraco application
@@ -88,6 +89,7 @@ The schema is defined in `Config/umbraco.yml` and installed automatically on fir
 | `urlPicker`         | `Umbraco.MultiUrlPicker`   | Single URL                   |
 | `multiUrlPicker`    | `Umbraco.MultiUrlPicker`   | Up to 10 URLs                |
 | `colorPicker`       | `Umbraco.ColorPicker`      | Preset palette               |
+| `sdBrandColor`      | `Umbraco.ColorPicker.EyeDropper` | Free colour, stored as hex |
 | `navItemBlockList`  | `Umbraco.BlockList`        | Uses `navItemElement`        |
 | `footerColumnBlockList` | `Umbraco.BlockList`    | Uses `footerColumnElement`   |
 
@@ -99,6 +101,7 @@ The schema is defined in `Config/umbraco.yml` and installed automatically on fir
 | `footerColumnElement`  | Element     | Footer column (heading, links)               |
 | `basePage`             | Base        | Shared properties for all pages              |
 | `siteRoot`             | Root page   | Global site settings, social links, nav CTA  |
+| `sdBrandSettings`      | Composition | Brand colours, fonts and radius for kit roots |
 | `homePage`             | Page        | Home with hero, intro, CTA; extends basePage |
 | `standardPage`         | Page        | Body + sidebar layout; extends basePage      |
 
@@ -181,6 +184,151 @@ Child themes can override any design token by redefining the custom property on 
 
 ---
 
+## Kit core (Umbraco 17)
+
+Version 2.0.0 adds the shared runtime the SplatDev kits are built on: a set of `sd-*` Lit web components, a GraphQL client, a consent store, a page layout and a brand-settings composition. The built files live in `App_Plugins/ThemesBase/dist/` (`core.js`, `lit.js` and `chunks/`), are embedded in the assembly and served from it, so nothing is copied into your site.
+
+### Contract
+
+This is what a kit, or your own template, can rely on.
+
+**Module URLs.** There is no import map. An inline one is blocked by any CSP that carries a nonce, and `SplatDev.Umbraco.Plugins.Security` always sends one. Instead there are two fixed, absolute URLs, also exposed as `SdPage.CoreModuleUrl` and `SdPage.LitModuleUrl`:
+
+| Module | URL |
+| --- | --- |
+| Kit core (components, `gql`, consent, …) | `/App_Plugins/ThemesBase/dist/core.js` |
+| Shared Lit runtime | `/App_Plugins/ThemesBase/dist/lit.js` |
+
+Import these **exact** strings, with no query string. A module is identified by its URL, so `core.js?v=2` is a second copy, and its `customElements.define` calls throw because every `sd-*` element is already registered.
+
+A kit that bundles with Vite or Rollup keeps Lit and the core out of its bundle and rewrites the bare imports to those URLs:
+
+```js
+// vite.config.js (build.rollupOptions) or rollup.config.js
+const LIT = "/App_Plugins/ThemesBase/dist/lit.js";
+export default {
+  external: ["lit", /^lit\//, "@splatdev/themes-core"],
+  output: {
+    paths: (id) =>
+      id === "@splatdev/themes-core" ? "/App_Plugins/ThemesBase/dist/core.js"
+      : id === "lit" || id.startsWith("lit/") ? LIT
+      : id,
+  },
+};
+```
+
+Source code then imports as usual (`import { LitElement, html } from "lit"`, `import { customElement } from "lit/decorators.js"`, `import { gql, COURSES } from "@splatdev/themes-core"`), and the built file imports the absolute URLs.
+
+`lit.js` re-exports `lit`, `lit/decorators.js` and only four directives: `class-map`, `style-map`, `if-defined` and `repeat`. Any other `lit/directives/*` import resolves to `lit.js` and fails with "does not provide an export named …". A kit that needs another directive must bundle it itself (leave that subpath out of `external`) or ask for it to be added to Base's `client/src/lit.ts`.
+
+**Page globals.** The layout writes them on `<html>`:
+
+- `lang` and `data-sd-culture`: the culture of the request (for example `en-US` or `pt-BR`). They are always the same value and never empty.
+- `data-sd-graphql`: the GraphQL endpoint, taken from `SplatDev:GraphQL:Path` (default `/graphql`).
+
+`readConfig()` reads these, and `gql()` sends the culture with every query unless you pass one.
+
+**Components and slots.**
+
+| Element | Slots | Notes |
+| --- | --- | --- |
+| `sd-nav` | `logo`, `links`, `cta` | Sticky header with a menu button on small screens. |
+| `sd-footer` | `logo`, default, `social`, `nav`, `legal` | |
+| `sd-section` | `eyebrow`, `title`, `lead`, default, `actions`, `media`, `items` | You supply the heading yourself, at the level the page needs: `<h2 slot="title">…</h2>`. The section does not wrap the title in a heading. `media` (an image or video) sits beside the head and body in two columns on wide screens and stacks below them on narrow ones. `items` is a responsive grid (columns at least 16rem wide) under them, for cards. Each wrapper is hidden while its slot is empty. |
+| `sd-button` | default | `variant`, `size`, `href` (renders a link), `disabled`, `full-width`. |
+| `sd-marquee` | default | See the note on clones below. |
+| `sd-before-after` | `before`, `after` | |
+| `sd-faq` / `sd-faq-item` | item: `question`, default (the answer) | Put **plain text** in `slot="question"`, not a heading: the question sits inside a `<button>`, and the item supplies the heading role itself (`heading-level`, default 3). `single` on `sd-faq` keeps one item open at a time. |
+| `sd-store-badges` | none | `ios-href`, `android-href` and their labels. A badge is drawn only for an href that is set and is not a `javascript:`, `data:` or `vbscript:` URL. |
+| `sd-consent-banner` | default (the message) | `accept-label`, `reject-label`, `banner-label`. |
+
+**Events.**
+
+- `sd-faq-toggle` fires from an `sd-faq-item` on every change to `open`, including one made from script, not only on a click. `detail` is `{ open }`; it bubbles and crosses shadow roots.
+- `sd-consent-change` fires on `window` whenever consent is written or reset. `detail` is `{ analytics, marketing }`.
+
+**Tokens.** The components read only these custom properties, and every use carries a fallback, so a site restyles every kit by setting them on `:root`. The table gives the usual fallback; a few components use a different one where it suits them (the consent banner's links fall back to `#93c5fd` on its dark background, and some text falls back to `inherit` for the font tokens):
+
+| Token | Fallback |
+| --- | --- |
+| `--sd-color-primary` | `#2563eb` |
+| `--sd-color-accent` | `--sd-color-primary`, then `#2563eb` |
+| `--sd-color-ink` | `#1a1a1a` |
+| `--sd-color-surface` | `#ffffff` |
+| `--sd-color-muted` | `#6b7280` |
+| `--sd-font-display` | `--sd-font-body`, then `system-ui, sans-serif` |
+| `--sd-font-body` | `system-ui, -apple-system, "Segoe UI", sans-serif` |
+| `--sd-radius` | `0.5rem` |
+| `--sd-space-1` … `--sd-space-8` | `0.25rem`, `0.5rem`, `0.75rem`, `1rem`, `1.5rem`, `2rem`, `3rem`, `4rem` |
+
+**Consent.** The choice is stored in `localStorage` under `sd-consent` as `{"v":1,"analytics":bool,"marketing":bool,"at":"<ISO time>"}`. A missing, malformed or unknown-version value counts as no choice, and the banner shows.
+
+- `hasConsent("analytics")` and `hasConsent("marketing")` tell a script whether it may run; with no choice stored both are false.
+- `readConsent()` returns the stored record or `null`.
+- `writeConsent({ analytics, marketing })` stores a choice and fires `sd-consent-change`.
+- `resetConsent()` forgets the choice, fires `sd-consent-change` with both false and shows the banner again. Use it for a "Change cookie preferences" link. It is a module export, not a global, so wire it up from a module rather than an `onclick` attribute (which a CSP with a nonce blocks). Under such a CSP, put the code below in a `.js` file of your own, or give the inline script the site's nonce:
+
+```html
+<a href="#" id="cookie-preferences">Change cookie preferences</a>
+<script type="module">
+  import { resetConsent } from "/App_Plugins/ThemesBase/dist/core.js";
+  document.getElementById("cookie-preferences")
+    .addEventListener("click", (e) => { e.preventDefault(); resetConsent(); });
+</script>
+```
+
+**GraphQL.** `gql(query, variables)` posts to the page's endpoint, caches identical requests for the page's lifetime (`clearGqlCache()` empties it) and rejects with a `GqlError` carrying `status` and `code`. `GqlController` loads data for a Lit host and exposes `status` (`idle`, `loading`, `done`, `error`); it never touches the host's children, so server-rendered markup stays as the fallback when a request fails. Query constants such as `COURSES` match the schema of `SplatDev.Umbraco.Headless.GraphQL`.
+
+### The layout
+
+`/Views/SdKit/_SdLayout.cshtml` is compiled into this assembly. A kit template uses it with:
+
+```cshtml
+@{ Layout = "/Views/SdKit/_SdLayout.cshtml"; }
+```
+
+It writes the `<html>` globals, `<script type="module" src="/App_Plugins/ThemesBase/dist/core.js">`, the `head` section and then the brand `<style>`, followed by a default `sd-nav` and `sd-footer` built from the root's `siteRoot` fields and its visible children, and an `sd-consent-banner`. Every read of the root checks the property exists first, so a root without `siteRoot` or `sdBrandSettings` still renders.
+
+| Section | Required | Description |
+| --- | --- | --- |
+| `head` | No | Extra `<head>` content, such as the kit stylesheet, web fonts and meta tags. Rendered before the brand `<style>`. |
+| `header` | No | Replaces the default `sd-nav`. |
+| `footer` | No | Replaces the default `sd-footer`. |
+| `consent` | No | Replaces the default `sd-consent-banner`, whose text is English. Render a localised banner here, or define the section empty to leave the banner out. |
+| `scripts` | No | Script at the end of `<body>`. |
+
+**Kit token defaults go on `:where(:root)`.** The brand `<style>` comes after the `head` section and sets the tokens on `:root`. A kit that declares its own defaults as `:where(:root) { --sd-color-primary: … }` gives them zero specificity, so the values an editor sets in `sdBrandSettings` always win, and the kit's defaults apply wherever the editor left a field empty. A kit default written on plain `:root` in a stylesheet loaded after the layout's would override the editor instead. For the same reason a kit must not set `--sd-*` on `:host` or anywhere else inside a shadow root: a value set there shadows the inherited brand value whatever the order.
+
+**Header call to action.** The default `sd-nav` shows the root's `headerCta` link, labelled with the link's title, or else with the name of the page it points at. When neither exists the CTA is left out; the layout supplies no text of its own.
+
+### `sdBrandSettings`
+
+A composition that kits add, together with `siteRoot`, to their root type. The layout turns its values into `--sd-*` tokens:
+
+| Property | Data type | Token |
+| --- | --- | --- |
+| `brandPrimary` | `sdBrandColor` | `--sd-color-primary` |
+| `brandAccent` | `sdBrandColor` | `--sd-color-accent` |
+| `brandInk` | `sdBrandColor` | `--sd-color-ink` |
+| `brandSurface` | `sdBrandColor` | `--sd-color-surface` |
+| `fontDisplay` | `textStringShort` | `--sd-font-display` (with a `serif` fallback) |
+| `fontBody` | `textStringShort` | `--sd-font-body` (with a `sans-serif` fallback) |
+| `radius` | `textStringShort` | `--sd-radius` |
+
+The four colours use `sdBrandColor`, an eye-dropper picker that stores a plain hex value, so any brand colour can be entered rather than one from a fixed palette.
+
+Every value is validated before it is written into the page: colours must be 3- or 6-digit hex, font names may contain only letters, digits, spaces and hyphens (up to 48 characters), and the radius must be a number of `px` or `rem` with up to two whole digits and three decimals (`8px`, `0.5rem`, `1.125rem`). A value that fails is dropped, and the component fallback applies instead.
+
+### Notes
+
+- **Fonts are emitted by name only.** The layout writes the font name into the token; it does not load the font. Load any web font yourself, through the `head` section.
+- **Content Security Policy.** The brand `<style>` is inline and carries no nonce, so a site with a strict CSP must allow inline styles (`style-src 'unsafe-inline'`, or a hash). `sd-marquee` (its animation speed) and `sd-before-after` (the slider position) also set inline `style=` attributes, which a hash cannot cover, so those two need `style-src 'unsafe-inline'` as well. Scripts need nothing extra: the layout loads only a same-origin module file, which `script-src 'self'` covers.
+- **Caching.** `core.js` and `lit.js` keep the same URL across versions, so they are served with `Cache-Control: no-cache` and the browser revalidates them on every load; an upgrade is picked up at once. The files under `chunks/` keep the default caching, since their names carry a content hash.
+- **Marquee clones.** `sd-marquee` repeats its items by cloning them into its own light DOM with `slot="copy"`, `aria-hidden`, `inert` and `data-sd-clone`. A selector such as `sd-marquee > *` therefore matches the clones too; add `:not([data-sd-clone])` where that matters.
+- **Upgrading from 1.x.** The schema installs once, guarded by `config/themes/base/umbraco.yml.done`. A site that installed Base 1.x keeps that file, so `sdBrandColor` and `sdBrandSettings` are not added on upgrade; only new sites get them. To install them on an existing site, delete `config/themes/base/umbraco.yml.done` and restart. The existing types are updated in place, not recreated.
+
+---
+
 ## Extending This Theme
 
 Other UmbracoCms themes depend on this package and override or extend:
@@ -193,6 +341,25 @@ Other UmbracoCms themes depend on this package and override or extend:
 ---
 
 ## Changelog
+
+### 2.0.0 — 2026-12-11
+
+This release targets Umbraco 17 (net10.0) only. Umbraco 13 sites should stay on 1.x.
+
+It adds the kit core described under "Kit core (Umbraco 17)" above. This is a set of `sd-*` web components built on Lit:
+- navigation, footer and cookie consent banner
+- button, section, marquee and before/after slider
+- FAQ accordion and app store badges
+
+The components are served from the package together with a single shared copy of Lit. They read their colours, fonts, spacing and corner radius from `--sd-*` CSS custom properties, and each has a built-in default.
+
+It also adds a small GraphQL client for the kit API. Its loader keeps the server-rendered content on the page when a request fails.
+
+Cookie consent is stored in the browser. Scripts can check it with `hasConsent`, and a "change cookie preferences" link can call `resetConsent` to ask again.
+
+A new page layout, `/Views/SdKit/_SdLayout.cshtml`, gives kit templates the page shell. It sets the page culture and GraphQL endpoint on `<html>`, writes the brand styles and loads the components. By default it draws a navigation bar and footer from the site root's settings and shows the consent banner.
+
+A new `sdBrandSettings` composition lets editors set the brand colours with an eye-dropper picker, plus the display and body fonts and the corner radius. The layout validates every value and leaves out anything invalid. Sites upgrading from 1.x don't get this composition automatically; see the upgrade note above.
 
 ### 1.1.1 — 2026-12-06
 

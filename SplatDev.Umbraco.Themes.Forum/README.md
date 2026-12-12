@@ -1,18 +1,20 @@
-# UmbracoCms.Themes.Forum
+# SplatDev.Umbraco.Themes.Forum
 
 <!-- screenshot:start -->
 <!-- screenshot:end -->
 
 Forum/community theme for Umbraco — thread list, post view, user profiles, categories.
 
+> **Umbraco 13:** 2.x targets Umbraco 17 only. Umbraco 13 sites stay on 1.x: `dotnet add package SplatDev.Umbraco.Themes.Forum --version 1.1.0`.
+
 ## Package Info
 
 | Property | Value |
 |---|---|
-| Package ID | `UmbracoCms.Themes.Forum` |
-| Version | `1.0.0` |
-| Targets | `net8.0` (Umbraco 13.16.5), `net10.0` (Umbraco 17.8.2) |
-| Depends on | `UmbracoCms.Themes.Base 1.0.0`, `SplatDev.Umbraco.Plugins.Yaml2Schema 1.0.35` |
+| Package ID | `SplatDev.Umbraco.Themes.Forum` |
+| Version | `2.0.0` |
+| Targets | `net10.0` (Umbraco 17.8.2) |
+| Depends on | `SplatDev.Umbraco.Themes.Base 2.0.0`, `SplatDev.Umbraco.Plugins.Yaml2Schema 1.2.2` |
 
 ## Features
 
@@ -75,6 +77,10 @@ Customise via CSS custom properties in `:root`:
 ```
 
 ## Changelog
+
+### 2.0.0 — 2026-12-11
+
+Targets Umbraco 17 (net10.0) only; Umbraco 13 sites stay on 1.x.
 
 ### 1.1.0 — 2026-12-03
 

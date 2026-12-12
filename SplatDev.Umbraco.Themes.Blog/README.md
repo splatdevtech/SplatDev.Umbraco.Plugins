@@ -1,22 +1,24 @@
-# UmbracoCms.Themes.Blog
+# SplatDev.Umbraco.Themes.Blog
 
 <!-- screenshot:start -->
 <!-- screenshot:end -->
 
 Blog theme for Umbraco CMS. Provides a complete blogging experience: post listing with pagination, individual post pages with author bio, comment section, related posts, category/tag archive, and a configurable sidebar.
 
+> **Umbraco 13:** 2.x targets Umbraco 17 only. Umbraco 13 sites stay on 1.x: `dotnet add package SplatDev.Umbraco.Themes.Blog --version 1.1.0`.
+
 ## Requirements
 
-- Umbraco CMS 13.x (net8.0) or 17.x (net10.0)
-- UmbracoCms.Themes.Base 1.0.0
-- SplatDev.Umbraco.Plugins.Yaml2Schema 1.0.35
+- Umbraco CMS 17.x (net10.0)
+- SplatDev.Umbraco.Themes.Base 2.0.0
+- SplatDev.Umbraco.Plugins.Yaml2Schema 1.2.2
 
 ## Installation
 
 Install via NuGet:
 
 ```
-dotnet add package UmbracoCms.Themes.Blog
+dotnet add package SplatDev.Umbraco.Themes.Blog
 ```
 
 The `BlogThemeComposer` runs automatically on first application start. It:
@@ -77,6 +79,10 @@ Blog Root (blogRoot)
 ```
 
 ## Changelog
+
+### 2.0.0 — 2026-12-11
+
+Targets Umbraco 17 (net10.0) only; Umbraco 13 sites stay on 1.x.
 
 ### 1.1.0 — 2026-12-03
 

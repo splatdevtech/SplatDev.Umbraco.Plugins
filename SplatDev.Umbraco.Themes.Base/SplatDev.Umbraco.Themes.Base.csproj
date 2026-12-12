@@ -1,15 +1,15 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk.Razor">
   <PropertyGroup>
-    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <TargetFramework>net10.0</TargetFramework>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <PackageId>SplatDev.Umbraco.Themes.Base</PackageId>
-    <Version>1.1.1</Version>
+    <Version>2.0.0</Version>
     <Authors>SplatDev</Authors>
     <Company>SplatDev</Company>
     <Copyright>Copyright © 2026 SplatDev</Copyright>
-    <Description>Umbraco Base Theme - Foundation theme with reusable components: navigation, footer, sidebar, responsive grid. Required by all other UmbracoCms themes.</Description>
+    <Description>Shared base theme and Lit kit core for Umbraco 17. Provides the base document types and layouts every SplatDev theme builds on, plus the sd-* web components (navigation, footer, cookie consent, buttons, sections, FAQ, marquee, before/after slider, app-store badges), a GraphQL client, the SdKit page layout and editor-set brand settings used by the SplatDev startup kits. Umbraco 13 sites use 1.x.</Description>
     <PackageTags>umbraco umbraco-marketplace theme base-theme</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/splatdevtech/umbraco-themes</PackageProjectUrl>
@@ -17,15 +17,21 @@
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>icon.png</PackageIcon>
+    <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
+    <!-- Razor SDK: only Views/SdKit/** is compiled into the assembly (see the Content items below). -->
+    <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
+    <!-- wwwroot ships through the None/CopyToOutput item below, as before; it must not also
+         become a static web asset in the package. -->
+    <StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>
+    <!-- The Razor SDK would otherwise turn **/*.json, wwwroot/** and every .cshtml into packed
+         Content; the only Content this project has is the explicit SdKit item below. -->
+    <EnableDefaultContentItems>false</EnableDefaultContentItems>
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
-  <ItemGroup Condition="'$(TargetFramework)' == 'net8.0'">
-    <PackageReference Include="Umbraco.Cms.Core" Version="13.16.5" />
-    <PackageReference Include="Umbraco.Cms.Web.Common" Version="13.16.5" />
-  </ItemGroup>
-  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" Version="10.0.12" />
     <PackageReference Include="Umbraco.Cms.Core" Version="17.8.2" />
     <PackageReference Include="Umbraco.Cms.Web.Common" Version="17.8.2" />
   </ItemGroup>
@@ -34,9 +40,19 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Config\umbraco.yml" />
+    <EmbeddedResource Include="App_Plugins\**\*" />
     <None Include="README.md" Pack="true" PackagePath="\" />
     <None Include="umbraco-marketplace.json" Pack="true" PackagePath="\" />
     <None Include="icon.png" Pack="true" PackagePath="\" />
+  </ItemGroup>
+  <!--
+    Razor compiles the .cshtml Content items. Only the kit shell is
+    meant to be compiled: Yaml2Schema never copies template files to a site, so the kits point
+    their templates at the compiled /Views/SdKit/_SdLayout.cshtml. The legacy views stay loose
+    files exactly as before (their _ViewImports names a namespace that does not exist).
+  -->
+  <ItemGroup>
+    <Content Include="Views\SdKit\**\*.cshtml" Pack="false" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Views\**\*">

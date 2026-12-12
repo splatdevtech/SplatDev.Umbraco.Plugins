@@ -1,9 +1,11 @@
-# UmbracoCms.Themes.Conference
+# SplatDev.Umbraco.Themes.Conference
 
 <!-- screenshot:start -->
 <!-- screenshot:end -->
 
 Conference/event theme for Umbraco – schedule, speakers, venue, registration, countdown.
+
+> **Umbraco 13:** 2.x targets Umbraco 17 only. Umbraco 13 sites stay on 1.x: `dotnet add package SplatDev.Umbraco.Themes.Conference --version 1.1.0`.
 
 ## Features
 
@@ -20,17 +22,16 @@ Conference/event theme for Umbraco – schedule, speakers, venue, registration, 
 
 ## Compatibility
 
-| NuGet target    | Umbraco version |
-|-----------------|-----------------|
-| `net8.0`        | 13.16.5         |
-| `net10.0`       | 17.8.2          |
+| Umbraco | .NET | Package Version |
+|---------|------|-----------------|
+| 17.x | net10.0 | 2.0.0 |
 
 ## Installation
 
 Install via NuGet:
 
 ```
-dotnet add package UmbracoCms.Themes.Conference
+dotnet add package SplatDev.Umbraco.Themes.Conference
 ```
 
 On first startup the theme auto-installs its Umbraco schema (data types, document types, templates) via `SplatDev.Umbraco.Plugins.Yaml2Schema`. A `.done` file is written to `{ContentRoot}/config/themes/conference/` to prevent re-installation.
@@ -80,6 +81,10 @@ On first startup the theme auto-installs its Umbraco schema (data types, documen
 Include `/css/conference-theme.css` in your layout or reference it directly. Customise via CSS custom properties defined in `:root`.
 
 ## Changelog
+
+### 2.0.0 — 2026-12-11
+
+Targets Umbraco 17 (net10.0) only; Umbraco 13 sites stay on 1.x.
 
 ### 1.1.0 — 2026-12-03
 

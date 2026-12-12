@@ -1,22 +1,24 @@
-# UmbracoCms.Themes.Landing
+# SplatDev.Umbraco.Themes.Landing
 
 <!-- screenshot:start -->
 <!-- screenshot:end -->
 
 Landing page theme for Umbraco CMS. Provides a complete single-page landing experience: hero section with video background support, features grid, social proof (trust logos, testimonials, animated counters), pricing cards, CSS-only FAQ accordion, and a CTA banner.
 
+> **Umbraco 13:** 2.x targets Umbraco 17 only. Umbraco 13 sites stay on 1.x: `dotnet add package SplatDev.Umbraco.Themes.Landing --version 1.1.1`.
+
 ## Requirements
 
-- Umbraco CMS 13.x (net8.0) or 17.x (net10.0)
-- UmbracoCms.Themes.Base 1.0.0
-- SplatDev.Umbraco.Plugins.Yaml2Schema 1.0.35
+- Umbraco CMS 17.x (net10.0)
+- SplatDev.Umbraco.Themes.Base 2.0.0
+- SplatDev.Umbraco.Plugins.Yaml2Schema 1.2.2
 
 ## Installation
 
 Install via NuGet:
 
 ```
-dotnet add package UmbracoCms.Themes.Landing
+dotnet add package SplatDev.Umbraco.Themes.Landing
 ```
 
 The `LandingThemeComposer` runs automatically on first application start. It:
@@ -79,6 +81,10 @@ The FAQ uses a CSS-only toggle pattern (hidden `<input type="checkbox">`) with n
 Elements with class `js-counter` and `data-target` attribute are animated with IntersectionObserver when they scroll into view. The animation degrades gracefully when JS is unavailable.
 
 ## Changelog
+
+### 2.0.0 — 2026-12-11
+
+Targets Umbraco 17 (net10.0) only; Umbraco 13 sites stay on 1.x.
 
 ### 1.1.1 — 2026-12-06
 

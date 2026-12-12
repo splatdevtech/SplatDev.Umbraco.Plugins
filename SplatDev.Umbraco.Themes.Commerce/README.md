@@ -1,16 +1,17 @@
-# UmbracoCms.Themes.Commerce
+# SplatDev.Umbraco.Themes.Commerce
 
 <!-- screenshot:start -->
 <!-- screenshot:end -->
 
 E-commerce theme for Umbraco. Provides product grid, product detail, cart, checkout, and category browse pages.
 
+> **Umbraco 13:** 2.x targets Umbraco 17 only. Umbraco 13 sites stay on 1.x: `dotnet add package SplatDev.Umbraco.Themes.Commerce --version 1.1.0`.
+
 ## Supported Umbraco Versions
 
 | Package version | Umbraco | .NET |
 |---|---|---|
-| 1.0.x | 13.x | net8.0 |
-| 1.0.x | 17.x | net10.0 |
+| 2.0.x | 17.x | net10.0 |
 
 ## Features
 
@@ -25,7 +26,7 @@ E-commerce theme for Umbraco. Provides product grid, product detail, cart, check
 ## Installation
 
 ```
-dotnet add package UmbracoCms.Themes.Commerce
+dotnet add package SplatDev.Umbraco.Themes.Commerce
 ```
 
 The composer runs automatically on `UmbracoApplicationStartedNotification`. A `.done` marker file is written to `config/themes/commerce/` after successful install to prevent re-runs.
@@ -63,11 +64,15 @@ shopRoot (allowAsRoot)
 
 ## Dependencies
 
-- `SplatDev.Umbraco.Plugins.Yaml2Schema` >= 1.0.35
-- `UmbracoCms.Themes.Base` >= 1.0.0
+- `SplatDev.Umbraco.Plugins.Yaml2Schema` >= 1.2.2
+- `SplatDev.Umbraco.Themes.Base` >= 2.0.0
 - `Umbraco.Cms.Core` / `Umbraco.Cms.Web.Common`
 
 ## Changelog
+
+### 2.0.0 — 2026-12-11
+
+Targets Umbraco 17 (net10.0) only; Umbraco 13 sites stay on 1.x.
 
 ### 1.1.0 — 2026-12-03
 
