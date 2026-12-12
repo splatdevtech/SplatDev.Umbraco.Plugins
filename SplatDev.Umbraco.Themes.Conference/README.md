@@ -1,4 +1,4 @@
-# UmbracoCms.Themes.Conference
+# SplatDev.Umbraco.Themes.Conference
 
 <!-- screenshot:start -->
 <!-- screenshot:end -->
@@ -29,7 +29,7 @@ Conference/event theme for Umbraco – schedule, speakers, venue, registration, 
 Install via NuGet:
 
 ```
-dotnet add package UmbracoCms.Themes.Conference
+dotnet add package SplatDev.Umbraco.Themes.Conference
 ```
 
 On first startup the theme auto-installs its Umbraco schema (data types, document types, templates) via `SplatDev.Umbraco.Plugins.Yaml2Schema`. A `.done` file is written to `{ContentRoot}/config/themes/conference/` to prevent re-installation.

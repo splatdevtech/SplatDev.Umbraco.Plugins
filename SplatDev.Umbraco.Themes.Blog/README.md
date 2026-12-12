@@ -1,4 +1,4 @@
-# UmbracoCms.Themes.Blog
+# SplatDev.Umbraco.Themes.Blog
 
 <!-- screenshot:start -->
 <!-- screenshot:end -->
@@ -8,15 +8,15 @@ Blog theme for Umbraco CMS. Provides a complete blogging experience: post listin
 ## Requirements
 
 - Umbraco CMS 17.x (net10.0)
-- UmbracoCms.Themes.Base 1.0.0
-- SplatDev.Umbraco.Plugins.Yaml2Schema 1.0.35
+- SplatDev.Umbraco.Themes.Base 2.0.0
+- SplatDev.Umbraco.Plugins.Yaml2Schema 1.2.2
 
 ## Installation
 
 Install via NuGet:
 
 ```
-dotnet add package UmbracoCms.Themes.Blog
+dotnet add package SplatDev.Umbraco.Themes.Blog
 ```
 
 The `BlogThemeComposer` runs automatically on first application start. It:

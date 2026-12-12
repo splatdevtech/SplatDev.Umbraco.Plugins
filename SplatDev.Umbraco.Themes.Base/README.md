@@ -1,4 +1,4 @@
-# UmbracoCms.Themes.Base
+# SplatDev.Umbraco.Themes.Base
 
 <!-- screenshot:start -->
 <!-- screenshot:end -->
@@ -31,7 +31,7 @@ Foundation theme package for Umbraco 17. Provides reusable document types, data 
 |-----------------|-------------|-----------------|
 | 17.x            | net10.0     | 2.0.0           |
 
-**NuGet dependency:** `SplatDev.Umbraco.Plugins.Yaml2Schema` 1.0.35+
+**NuGet dependency:** `SplatDev.Umbraco.Plugins.Yaml2Schema` 1.2.2+
 
 ---
 
@@ -40,13 +40,13 @@ Foundation theme package for Umbraco 17. Provides reusable document types, data 
 ### 1. Install via NuGet
 
 ```bash
-dotnet add package UmbracoCms.Themes.Base
+dotnet add package SplatDev.Umbraco.Themes.Base
 ```
 
 Or via Package Manager Console:
 
 ```powershell
-Install-Package UmbracoCms.Themes.Base
+Install-Package SplatDev.Umbraco.Themes.Base
 ```
 
 ### 2. Register in your Umbraco application

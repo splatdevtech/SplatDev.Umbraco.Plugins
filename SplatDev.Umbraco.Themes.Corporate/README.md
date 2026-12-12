@@ -1,4 +1,4 @@
-# UmbracoCms.Themes.Corporate
+# SplatDev.Umbraco.Themes.Corporate
 
 <!-- screenshot:start -->
 <!-- screenshot:end -->
@@ -29,7 +29,7 @@ Professional corporate theme for Umbraco. Provides home, about, services, team, 
 ## Installation
 
 ```
-dotnet add package UmbracoCms.Themes.Corporate
+dotnet add package SplatDev.Umbraco.Themes.Corporate
 ```
 
 The composer runs automatically on `UmbracoApplicationStartedNotification`. A `.done` marker file is written to `config/themes/corporate/` after successful install to prevent re-runs.
@@ -70,8 +70,8 @@ All pages extend from `basePage` which provides shared properties.
 
 ## Dependencies
 
-- `SplatDev.Umbraco.Plugins.Yaml2Schema` >= 1.0.35
-- `UmbracoCms.Themes.Base` >= 1.0.0
+- `SplatDev.Umbraco.Plugins.Yaml2Schema` >= 1.2.2
+- `SplatDev.Umbraco.Themes.Base` >= 2.0.0
 - `Umbraco.Cms.Core` / `Umbraco.Cms.Web.Common`
 
 ## Customisation

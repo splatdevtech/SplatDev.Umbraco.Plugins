@@ -1,4 +1,4 @@
-# UmbracoCms.Themes.Landing
+# SplatDev.Umbraco.Themes.Landing
 
 <!-- screenshot:start -->
 <!-- screenshot:end -->
@@ -8,15 +8,15 @@ Landing page theme for Umbraco CMS. Provides a complete single-page landing expe
 ## Requirements
 
 - Umbraco CMS 17.x (net10.0)
-- UmbracoCms.Themes.Base 1.0.0
-- SplatDev.Umbraco.Plugins.Yaml2Schema 1.0.35
+- SplatDev.Umbraco.Themes.Base 2.0.0
+- SplatDev.Umbraco.Plugins.Yaml2Schema 1.2.2
 
 ## Installation
 
 Install via NuGet:
 
 ```
-dotnet add package UmbracoCms.Themes.Landing
+dotnet add package SplatDev.Umbraco.Themes.Landing
 ```
 
 The `LandingThemeComposer` runs automatically on first application start. It:

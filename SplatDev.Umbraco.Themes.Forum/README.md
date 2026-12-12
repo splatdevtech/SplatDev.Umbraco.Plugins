@@ -1,4 +1,4 @@
-# UmbracoCms.Themes.Forum
+# SplatDev.Umbraco.Themes.Forum
 
 <!-- screenshot:start -->
 <!-- screenshot:end -->
@@ -9,10 +9,10 @@ Forum/community theme for Umbraco — thread list, post view, user profiles, cat
 
 | Property | Value |
 |---|---|
-| Package ID | `UmbracoCms.Themes.Forum` |
+| Package ID | `SplatDev.Umbraco.Themes.Forum` |
 | Version | `2.0.0` |
 | Targets | `net10.0` (Umbraco 17.8.2) |
-| Depends on | `UmbracoCms.Themes.Base 1.0.0`, `SplatDev.Umbraco.Plugins.Yaml2Schema 1.0.35` |
+| Depends on | `SplatDev.Umbraco.Themes.Base 2.0.0`, `SplatDev.Umbraco.Plugins.Yaml2Schema 1.2.2` |
 
 ## Features
 

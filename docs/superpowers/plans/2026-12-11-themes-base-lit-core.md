@@ -239,12 +239,12 @@
   - Keys and the tokens they set: `brandPrimary`, `brandAccent`, `brandInk` and `brandSurface` set `--sd-color-*`. `fontDisplay` and `fontBody` set `--sd-font-*`. `radius` sets `--sd-radius`.
   - Colours must match `^#?[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$`, and the `#` is added when it is missing.
   - Fonts must match `^[A-Za-z0-9 \-]{1,48}$` and are emitted quoted, followed by a generic fallback (`, serif` for display, `, sans-serif` for body).
-  - Radius must match `^\d{1,2}(px|rem)$`.
+  - Radius must match `^[0-9]{1,2}(\.[0-9]{1,3})?(px|rem)$` (R10: fractional values such as `0.5rem` are allowed).
 - `BrandTokens.FromContent(IPublishedContent? root): IReadOnlyDictionary<string, string?>` reads those aliases where `root.HasProperty(alias)`.
 - `SdPage.Culture(IVariationContextAccessor accessor): string` returns `VariationContext?.Culture`, falling back to `CultureInfo.CurrentUICulture.Name`.
 - `SdPage.GraphQLPath(IConfiguration config): string` returns `config["SplatDev:GraphQL:Path"]`, or `"/graphql"` when that is empty.
 - `SdPage.CoreModuleUrl` / `SdPage.LitModuleUrl` (consts) are the unversioned module URLs (R8 replaced `AssetVersion` and the import map).
-- The YAML adds the composition `sdBrandSettings` with the seven aliases above. Colours use the existing `colorPicker` data type; fonts and radius use `textStringShort`. Kits compose it, together with `siteRoot`, into their root.
+- The YAML adds the composition `sdBrandSettings` with the seven aliases above. Colours use the `sdBrandColor` data type (an EyeDropper that stores plain hex); fonts and radius use `textStringShort`. Kits compose it, together with `siteRoot`, into their root.
 
 - [ ] **Step 1: Write the failing tests in `BrandTokensTests`.**
   - `ValidHex_WithoutHash_IsNormalised`: `brandPrimary="8056D1"` gives `--sd-color-primary:#8056D1`.

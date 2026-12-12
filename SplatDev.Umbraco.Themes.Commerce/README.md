@@ -1,4 +1,4 @@
-# UmbracoCms.Themes.Commerce
+# SplatDev.Umbraco.Themes.Commerce
 
 <!-- screenshot:start -->
 <!-- screenshot:end -->
@@ -24,7 +24,7 @@ E-commerce theme for Umbraco. Provides product grid, product detail, cart, check
 ## Installation
 
 ```
-dotnet add package UmbracoCms.Themes.Commerce
+dotnet add package SplatDev.Umbraco.Themes.Commerce
 ```
 
 The composer runs automatically on `UmbracoApplicationStartedNotification`. A `.done` marker file is written to `config/themes/commerce/` after successful install to prevent re-runs.
@@ -62,8 +62,8 @@ shopRoot (allowAsRoot)
 
 ## Dependencies
 
-- `SplatDev.Umbraco.Plugins.Yaml2Schema` >= 1.0.35
-- `UmbracoCms.Themes.Base` >= 1.0.0
+- `SplatDev.Umbraco.Plugins.Yaml2Schema` >= 1.2.2
+- `SplatDev.Umbraco.Themes.Base` >= 2.0.0
 - `Umbraco.Cms.Core` / `Umbraco.Cms.Web.Common`
 
 ## Changelog

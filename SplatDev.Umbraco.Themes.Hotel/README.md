@@ -1,4 +1,4 @@
-# UmbracoCms.Themes.Hotel
+# SplatDev.Umbraco.Themes.Hotel
 
 <!-- screenshot:start -->
 <!-- screenshot:end -->
@@ -30,7 +30,7 @@ Hotel/hospitality theme for Umbraco – rooms, booking, gallery, amenities, revi
 Install via NuGet:
 
 ```
-dotnet add package UmbracoCms.Themes.Hotel
+dotnet add package SplatDev.Umbraco.Themes.Hotel
 ```
 
 On first startup the theme auto-installs its Umbraco schema (data types, document types, templates) via `SplatDev.Umbraco.Plugins.Yaml2Schema`. A `.done` file is written to `{ContentRoot}/config/themes/hotel/` to prevent re-installation.
