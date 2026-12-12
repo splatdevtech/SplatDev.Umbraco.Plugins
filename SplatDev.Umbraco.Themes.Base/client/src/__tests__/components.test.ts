@@ -246,6 +246,37 @@ describe("fix round 1", () => {
     expect(f.shadowRoot!.querySelector(".head")!.hasAttribute("hidden")).toBe(false);
   });
 
+  it("R9 sd-section has media and items slots", async () => {
+    const e = await mount<HTMLElement>("sd-section");
+    expect(e.shadowRoot!.querySelector('.media > slot[name="media"]')).not.toBeNull();
+    expect(e.shadowRoot!.querySelector('.items > slot[name="items"]')).not.toBeNull();
+  });
+
+  it("R9 sd-section hides empty media and items wrappers and shows filled ones", async () => {
+    type S = HTMLElement & { updateComplete: Promise<unknown> };
+    const empty = await mount<S>("sd-section", {}, "<p>body</p>");
+    await tick();
+    expect(empty.shadowRoot!.querySelector(".media")!.hasAttribute("hidden")).toBe(true);
+    expect(empty.shadowRoot!.querySelector(".items")!.hasAttribute("hidden")).toBe(true);
+    expect(empty.shadowRoot!.querySelector(".layout")!.classList.contains("with-media")).toBe(false);
+
+    const filled = await mount<S>("sd-section", {},
+      '<img slot="media" alt="m"><article slot="items">a</article><article slot="items">b</article>');
+    await tick();
+    await filled.updateComplete;
+    expect(filled.shadowRoot!.querySelector(".media")!.hasAttribute("hidden")).toBe(false);
+    expect(filled.shadowRoot!.querySelector(".items")!.hasAttribute("hidden")).toBe(false);
+    expect(filled.shadowRoot!.querySelector(".layout")!.classList.contains("with-media")).toBe(true);
+    const assigned = filled.shadowRoot!.querySelector<HTMLSlotElement>('slot[name="items"]')!.assignedElements();
+    expect(assigned).toHaveLength(2);
+
+    // Removing the last item hides the wrapper again (slotchange).
+    filled.querySelector('[slot="media"]')!.remove();
+    await tick();
+    await filled.updateComplete;
+    expect(filled.shadowRoot!.querySelector(".media")!.hasAttribute("hidden")).toBe(true);
+  });
+
   it("I5 sd-nav aria-controls targets the panel and Escape returns focus to the toggle", async () => {
     const nav = await mount<HTMLElement & { updateComplete: Promise<unknown> }>("sd-nav");
     const btn = nav.shadowRoot!.querySelector<HTMLButtonElement>("button.toggle")!;

@@ -16,7 +16,16 @@ export class SdSection extends LitElement {
       .inverse { background: var(--sd-color-ink, #1a1a1a); color: var(--sd-color-surface, #ffffff); }
       .brand { background: var(--sd-color-primary, #2563eb); color: #ffffff; }
       .inverse ::slotted(*), .brand ::slotted(*) { color: inherit; }
-      .head[hidden] { display: none; }
+      .head[hidden], .media[hidden], .items[hidden] { display: none; }
+      .layout { display: grid; gap: var(--sd-space-6, 2rem); }
+      @media (min-width: 768px) {
+        .layout.with-media { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
+      }
+      .media ::slotted(img), .media ::slotted(video), .media ::slotted(picture) { display: block; width: 100%; height: auto; }
+      .items {
+        display: grid; gap: var(--sd-space-4, 1rem); margin-top: var(--sd-space-5, 1.5rem);
+        grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+      }
       .head { margin-bottom: var(--sd-space-5, 1.5rem); }
       .eyebrow { text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.8125rem; color: var(--sd-color-accent, #2563eb); }
       .inverse .eyebrow, .brand .eyebrow { color: inherit; opacity: 0.8; }
@@ -33,6 +42,8 @@ export class SdSection extends LitElement {
   @property({ type: Boolean, attribute: "full-width" }) fullWidth = false;
   @state() private revealed = true;
   @state() private hasHead = false;
+  @state() private hasMedia = false;
+  @state() private hasItems = false;
   private shown = false; // once true it stays true across reconnects
   private stop?: () => void;
 
@@ -43,8 +54,11 @@ export class SdSection extends LitElement {
       this.revealed = true;
     });
   }
-  private updateHead = () => {
+  // Each optional wrapper is hidden while nothing is assigned to its slot.
+  private updateSlots = () => {
     this.hasHead = !!this.querySelector(':scope > [slot="eyebrow"], :scope > [slot="title"], :scope > [slot="lead"]');
+    this.hasMedia = !!this.querySelector(':scope > [slot="media"]');
+    this.hasItems = !!this.querySelector(':scope > [slot="items"]');
   };
 
   connectedCallback() {
@@ -55,7 +69,7 @@ export class SdSection extends LitElement {
       this.revealed = this.shown;
       if (!this.shown && this.hasUpdated) this.watch();
     }
-    this.updateHead();
+    this.updateSlots();
   }
   firstUpdated() {
     if (!this.shown) this.watch();
@@ -70,13 +84,19 @@ export class SdSection extends LitElement {
     return html`
       <section class=${cls} part="section" ?data-revealed=${this.revealed}>
         <div class="inner">
-          <div class="head" ?hidden=${!this.hasHead}>
-            <div class="eyebrow"><slot name="eyebrow" @slotchange=${this.updateHead}></slot></div>
-            <div class="title"><slot name="title" @slotchange=${this.updateHead}></slot></div>
-            <div class="lead"><slot name="lead" @slotchange=${this.updateHead}></slot></div>
+          <div class="layout ${this.hasMedia ? "with-media" : ""}">
+            <div class="main">
+              <div class="head" ?hidden=${!this.hasHead}>
+                <div class="eyebrow"><slot name="eyebrow" @slotchange=${this.updateSlots}></slot></div>
+                <div class="title"><slot name="title" @slotchange=${this.updateSlots}></slot></div>
+                <div class="lead"><slot name="lead" @slotchange=${this.updateSlots}></slot></div>
+              </div>
+              <slot></slot>
+              <div class="actions"><slot name="actions"></slot></div>
+            </div>
+            <div class="media" part="media" ?hidden=${!this.hasMedia}><slot name="media" @slotchange=${this.updateSlots}></slot></div>
           </div>
-          <slot></slot>
-          <div class="actions"><slot name="actions"></slot></div>
+          <div class="items" part="items" ?hidden=${!this.hasItems}><slot name="items" @slotchange=${this.updateSlots}></slot></div>
         </div>
       </section>
     `;

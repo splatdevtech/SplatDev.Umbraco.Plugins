@@ -1,5 +1,5 @@
-import { i as d, n as i, r as A, a as c, b as l, t as p, A as k } from "./chunks/state-CxhrYE5D.js";
-const u = d`
+import { i as d, n, r as $, a as p, b as l, t as u, A as S } from "./chunks/state-CxhrYE5D.js";
+const f = d`
   :host {
     display: block;
     box-sizing: border-box;
@@ -56,8 +56,8 @@ const u = d`
   }
 `;
 class D extends Error {
-  constructor(e, o = {}) {
-    super(e), this.name = "GqlError", this.code = o.code, this.status = o.status;
+  constructor(e, a = {}) {
+    super(e), this.name = "GqlError", this.code = a.code, this.status = a.status;
   }
 }
 function R(t = document.documentElement) {
@@ -66,48 +66,48 @@ function R(t = document.documentElement) {
     culture: t.getAttribute("data-sd-culture") || t.getAttribute("lang") || ""
   };
 }
-const y = /* @__PURE__ */ new Map();
+const w = /* @__PURE__ */ new Map();
 function we() {
-  y.clear();
+  w.clear();
 }
-function xe(t, e, o = {}) {
-  const s = o.config ?? R(), r = { ...e };
+function xe(t, e, a = {}) {
+  const s = a.config ?? R(), r = { ...e };
   r.culture === void 0 && s.culture && (r.culture = s.culture);
-  const a = `${s.endpoint}|${s.culture}|${t}|${JSON.stringify(r)}`, n = y.get(a);
-  if (n) return n;
-  const K = o.fetchImpl ?? fetch;
-  let N = y.get(a);
+  const o = `${s.endpoint}|${s.culture}|${t}|${JSON.stringify(r)}`, i = w.get(o);
+  if (i) return i;
+  const K = a.fetchImpl ?? fetch;
+  let N = w.get(o);
   if (!N) {
-    const P = (async () => {
-      var M, U;
-      const g = await K(s.endpoint, {
+    const q = (async () => {
+      var U, G;
+      const y = await K(s.endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({ query: t, variables: r })
       });
-      if (!g.ok) throw new D(`GraphQL request failed (${g.status})`, { status: g.status });
-      let q;
+      if (!y.ok) throw new D(`GraphQL request failed (${y.status})`, { status: y.status });
+      let j;
       try {
-        q = await g.json();
+        j = await y.json();
       } catch {
-        throw new D("GraphQL response was not valid JSON", { status: g.status });
+        throw new D("GraphQL response was not valid JSON", { status: y.status });
       }
-      if ((M = q.errors) != null && M.length) {
-        const G = q.errors[0];
-        throw new D(G.message ?? "GraphQL error", { code: (U = G.extensions) == null ? void 0 : U.code, status: g.status });
+      if ((U = j.errors) != null && U.length) {
+        const H = j.errors[0];
+        throw new D(H.message ?? "GraphQL error", { code: (G = H.extensions) == null ? void 0 : G.code, status: y.status });
       }
-      return q.data;
+      return j.data;
     })();
-    N = P, y.set(a, P), P.catch(() => {
-      y.get(a) === P && y.delete(a);
+    N = q, w.set(o, q), q.catch(() => {
+      w.get(o) === q && w.delete(o);
     });
   }
-  return Q(N, o.signal);
+  return Q(N, a.signal);
 }
 function Q(t, e) {
-  return e ? e.aborted ? Promise.reject(new DOMException("Aborted", "AbortError")) : new Promise((o, s) => {
+  return e ? e.aborted ? Promise.reject(new DOMException("Aborted", "AbortError")) : new Promise((a, s) => {
     const r = () => s(new DOMException("Aborted", "AbortError"));
-    e.addEventListener("abort", r, { once: !0 }), t.then(o, s).finally(() => e.removeEventListener("abort", r));
+    e.addEventListener("abort", r, { once: !0 }), t.then(a, s).finally(() => e.removeEventListener("abort", r));
   }) : t;
 }
 const $e = `query Courses($category: String, $first: Int, $skip: Int, $culture: String) {
@@ -140,8 +140,8 @@ const $e = `query Courses($category: String, $first: Int, $skip: Int, $culture: 
   }
 }`;
 class Le {
-  constructor(e, o) {
-    this.host = e, this.run = o, this.status = "idle", e.addController(this);
+  constructor(e, a) {
+    this.host = e, this.run = a, this.status = "idle", e.addController(this);
   }
   hostConnected() {
     this.refresh();
@@ -151,8 +151,8 @@ class Le {
     (e = this.abort) == null || e.abort();
   }
   async refresh() {
-    var o;
-    (o = this.abort) == null || o.abort();
+    var a;
+    (a = this.abort) == null || a.abort();
     const e = new AbortController();
     this.abort = e, this.status = "loading", this.host.requestUpdate();
     try {
@@ -166,10 +166,10 @@ class Le {
     this.host.requestUpdate();
   }
 }
-const B = "sd-consent", F = "sd-consent-change", T = "sd-consent-reset";
+const z = "sd-consent", F = "sd-consent-change", T = "sd-consent-reset";
 function W() {
   try {
-    const t = window.localStorage.getItem(B);
+    const t = window.localStorage.getItem(z);
     if (!t) return null;
     const e = JSON.parse(t);
     return !e || typeof e != "object" || e.v !== 1 || typeof e.analytics != "boolean" || typeof e.marketing != "boolean" ? null : { v: 1, analytics: e.analytics, marketing: e.marketing, at: String(e.at ?? "") };
@@ -189,7 +189,7 @@ function V(t) {
     at: (/* @__PURE__ */ new Date()).toISOString()
   };
   try {
-    window.localStorage.setItem(B, JSON.stringify(e));
+    window.localStorage.setItem(z, JSON.stringify(e));
   } catch {
   }
   return window.dispatchEvent(
@@ -198,23 +198,23 @@ function V(t) {
 }
 function qe() {
   try {
-    window.localStorage.removeItem(B);
+    window.localStorage.removeItem(z);
   } catch {
   }
   window.dispatchEvent(new CustomEvent(F, { detail: { analytics: !1, marketing: !1 } })), window.dispatchEvent(new CustomEvent(T));
 }
-var X = Object.defineProperty, Y = Object.getOwnPropertyDescriptor, _ = (t, e, o, s) => {
-  for (var r = s > 1 ? void 0 : s ? Y(e, o) : e, a = t.length - 1, n; a >= 0; a--)
-    (n = t[a]) && (r = (s ? n(e, o, r) : n(r)) || r);
-  return s && r && X(e, o, r), r;
+var X = Object.defineProperty, Y = Object.getOwnPropertyDescriptor, O = (t, e, a, s) => {
+  for (var r = s > 1 ? void 0 : s ? Y(e, a) : e, o = t.length - 1, i; o >= 0; o--)
+    (i = t[o]) && (r = (s ? i(e, a, r) : i(r)) || r);
+  return s && r && X(e, a, r), r;
 };
-let v = class extends c {
+let v = class extends p {
   constructor() {
     super(...arguments), this.scrollThreshold = 50, this.menuLabel = "Menu", this.scrolled = !1, this.open = !1, this.onScroll = () => {
       this.scrolled = window.scrollY > this.scrollThreshold;
     }, this.onKey = (t) => {
-      var e, o;
-      t.key === "Escape" && this.open && (this.open = !1, (o = (e = this.shadowRoot) == null ? void 0 : e.querySelector(".toggle")) == null || o.focus());
+      var e, a;
+      t.key === "Escape" && this.open && (this.open = !1, (a = (e = this.shadowRoot) == null ? void 0 : e.querySelector(".toggle")) == null || a.focus());
     };
   }
   connectedCallback() {
@@ -238,7 +238,7 @@ let v = class extends c {
   }
 };
 v.styles = [
-  u,
+  f,
   d`
       :host { position: sticky; top: 0; z-index: 90; background: transparent; transition: background 0.3s ease, box-shadow 0.3s ease; }
       :host([scrolled]) {
@@ -274,27 +274,27 @@ v.styles = [
       }
     `
 ];
-_([
-  i({ type: Number, attribute: "scroll-threshold" })
+O([
+  n({ type: Number, attribute: "scroll-threshold" })
 ], v.prototype, "scrollThreshold", 2);
-_([
-  i({ type: String, attribute: "menu-label" })
+O([
+  n({ type: String, attribute: "menu-label" })
 ], v.prototype, "menuLabel", 2);
-_([
-  i({ type: Boolean, reflect: !0 })
+O([
+  n({ type: Boolean, reflect: !0 })
 ], v.prototype, "scrolled", 2);
-_([
-  A()
+O([
+  $()
 ], v.prototype, "open", 2);
-v = _([
-  p("sd-nav")
+v = O([
+  u("sd-nav")
 ], v);
-var Z = Object.getOwnPropertyDescriptor, ee = (t, e, o, s) => {
-  for (var r = s > 1 ? void 0 : s ? Z(e, o) : e, a = t.length - 1, n; a >= 0; a--)
-    (n = t[a]) && (r = n(r) || r);
+var Z = Object.getOwnPropertyDescriptor, ee = (t, e, a, s) => {
+  for (var r = s > 1 ? void 0 : s ? Z(e, a) : e, o = t.length - 1, i; o >= 0; o--)
+    (i = t[o]) && (r = i(r) || r);
   return r;
 };
-let z = class extends c {
+let M = class extends p {
   render() {
     return l`
       <footer>
@@ -311,8 +311,8 @@ let z = class extends c {
     `;
   }
 };
-z.styles = [
-  u,
+M.styles = [
+  f,
   d`
       :host {
         background: color-mix(in srgb, var(--sd-color-ink, #1a1a1a) 4%, var(--sd-color-surface, #ffffff));
@@ -340,15 +340,15 @@ z.styles = [
       }
     `
 ];
-z = ee([
-  p("sd-footer")
-], z);
-var te = Object.defineProperty, re = Object.getOwnPropertyDescriptor, O = (t, e, o, s) => {
-  for (var r = s > 1 ? void 0 : s ? re(e, o) : e, a = t.length - 1, n; a >= 0; a--)
-    (n = t[a]) && (r = (s ? n(e, o, r) : n(r)) || r);
-  return s && r && te(e, o, r), r;
+M = ee([
+  u("sd-footer")
+], M);
+var te = Object.defineProperty, re = Object.getOwnPropertyDescriptor, E = (t, e, a, s) => {
+  for (var r = s > 1 ? void 0 : s ? re(e, a) : e, o = t.length - 1, i; o >= 0; o--)
+    (i = t[o]) && (r = (s ? i(e, a, r) : i(r)) || r);
+  return s && r && te(e, a, r), r;
 };
-let b = class extends c {
+let b = class extends p {
   constructor() {
     super(...arguments), this.acceptLabel = "Accept all", this.rejectLabel = "Essential only", this.bannerLabel = "Cookie consent", this.visible = !1, this.onReset = () => {
       this.visible = !0;
@@ -374,11 +374,11 @@ let b = class extends c {
           </div>
         </div>
       </section>
-    ` : k;
+    ` : S;
   }
 };
 b.styles = [
-  u,
+  f,
   d`
       .banner {
         position: fixed; left: 0; right: 0; bottom: 0; z-index: 9999;
@@ -405,27 +405,27 @@ b.styles = [
       }
     `
 ];
-O([
-  i({ type: String, attribute: "accept-label" })
+E([
+  n({ type: String, attribute: "accept-label" })
 ], b.prototype, "acceptLabel", 2);
-O([
-  i({ type: String, attribute: "reject-label" })
+E([
+  n({ type: String, attribute: "reject-label" })
 ], b.prototype, "rejectLabel", 2);
-O([
-  i({ type: String, attribute: "banner-label" })
+E([
+  n({ type: String, attribute: "banner-label" })
 ], b.prototype, "bannerLabel", 2);
-O([
-  A()
+E([
+  $()
 ], b.prototype, "visible", 2);
-b = O([
-  p("sd-consent-banner")
+b = E([
+  u("sd-consent-banner")
 ], b);
-var se = Object.defineProperty, oe = Object.getOwnPropertyDescriptor, x = (t, e, o, s) => {
-  for (var r = s > 1 ? void 0 : s ? oe(e, o) : e, a = t.length - 1, n; a >= 0; a--)
-    (n = t[a]) && (r = (s ? n(e, o, r) : n(r)) || r);
-  return s && r && se(e, o, r), r;
+var se = Object.defineProperty, ae = Object.getOwnPropertyDescriptor, k = (t, e, a, s) => {
+  for (var r = s > 1 ? void 0 : s ? ae(e, a) : e, o = t.length - 1, i; o >= 0; o--)
+    (i = t[o]) && (r = (s ? i(e, a, r) : i(r)) || r);
+  return s && r && se(e, a, r), r;
 };
-let f = class extends c {
+let h = class extends p {
   constructor() {
     super(...arguments), this.variant = "primary", this.size = "md", this.disabled = !1, this.fullWidth = !1;
   }
@@ -434,8 +434,8 @@ let f = class extends c {
     return this.href && !this.disabled ? l`<a class=${t} href=${this.href} part="button"><slot></slot></a>` : l`<button class=${t} part="button" ?disabled=${this.disabled}><slot></slot></button>`;
   }
 };
-f.styles = [
-  u,
+h.styles = [
+  f,
   d`
       :host { display: inline-block; }
       :host([full-width]) { display: block; }
@@ -467,24 +467,24 @@ f.styles = [
       .ghost:hover:not(:disabled) { color: var(--sd-color-primary, #2563eb); }
     `
 ];
-x([
-  i({ type: String, reflect: !0 })
-], f.prototype, "variant", 2);
-x([
-  i({ type: String, reflect: !0 })
-], f.prototype, "size", 2);
-x([
-  i({ type: String })
-], f.prototype, "href", 2);
-x([
-  i({ type: Boolean, reflect: !0 })
-], f.prototype, "disabled", 2);
-x([
-  i({ type: Boolean, reflect: !0, attribute: "full-width" })
-], f.prototype, "fullWidth", 2);
-f = x([
-  p("sd-button")
-], f);
+k([
+  n({ type: String, reflect: !0 })
+], h.prototype, "variant", 2);
+k([
+  n({ type: String, reflect: !0 })
+], h.prototype, "size", 2);
+k([
+  n({ type: String })
+], h.prototype, "href", 2);
+k([
+  n({ type: Boolean, reflect: !0 })
+], h.prototype, "disabled", 2);
+k([
+  n({ type: Boolean, reflect: !0, attribute: "full-width" })
+], h.prototype, "fullWidth", 2);
+h = k([
+  u("sd-button")
+], h);
 function J() {
   try {
     return typeof window < "u" && typeof window.matchMedia == "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -492,38 +492,38 @@ function J() {
     return !1;
   }
 }
-function ae(t, e, o = { threshold: 0.15 }) {
+function oe(t, e, a = { threshold: 0.15 }) {
   if (typeof IntersectionObserver > "u")
     return e(), () => {
     };
   const s = new IntersectionObserver((r) => {
-    for (const a of r)
-      if (a.isIntersecting) {
+    for (const o of r)
+      if (o.isIntersecting) {
         e(), s.disconnect();
         return;
       }
-  }, o);
+  }, a);
   return s.observe(t), () => s.disconnect();
 }
-var ne = Object.defineProperty, ie = Object.getOwnPropertyDescriptor, $ = (t, e, o, s) => {
-  for (var r = s > 1 ? void 0 : s ? ie(e, o) : e, a = t.length - 1, n; a >= 0; a--)
-    (n = t[a]) && (r = (s ? n(e, o, r) : n(r)) || r);
-  return s && r && ne(e, o, r), r;
+var ie = Object.defineProperty, ne = Object.getOwnPropertyDescriptor, m = (t, e, a, s) => {
+  for (var r = s > 1 ? void 0 : s ? ne(e, a) : e, o = t.length - 1, i; o >= 0; o--)
+    (i = t[o]) && (r = (s ? i(e, a, r) : i(r)) || r);
+  return s && r && ie(e, a, r), r;
 };
-let h = class extends c {
+let c = class extends p {
   constructor() {
-    super(...arguments), this.tone = "default", this.reveal = !1, this.fullWidth = !1, this.revealed = !0, this.hasHead = !1, this.shown = !1, this.updateHead = () => {
-      this.hasHead = !!this.querySelector(':scope > [slot="eyebrow"], :scope > [slot="title"], :scope > [slot="lead"]');
+    super(...arguments), this.tone = "default", this.reveal = !1, this.fullWidth = !1, this.revealed = !0, this.hasHead = !1, this.hasMedia = !1, this.hasItems = !1, this.shown = !1, this.updateSlots = () => {
+      this.hasHead = !!this.querySelector(':scope > [slot="eyebrow"], :scope > [slot="title"], :scope > [slot="lead"]'), this.hasMedia = !!this.querySelector(':scope > [slot="media"]'), this.hasItems = !!this.querySelector(':scope > [slot="items"]');
     };
   }
   watch() {
     var t;
-    (t = this.stop) == null || t.call(this), this.stop = ae(this, () => {
+    (t = this.stop) == null || t.call(this), this.stop = oe(this, () => {
       this.shown = !0, this.revealed = !0;
     });
   }
   connectedCallback() {
-    super.connectedCallback(), this.shown || (this.shown = !this.reveal || J() || typeof IntersectionObserver > "u", this.revealed = this.shown, !this.shown && this.hasUpdated && this.watch()), this.updateHead();
+    super.connectedCallback(), this.shown || (this.shown = !this.reveal || J() || typeof IntersectionObserver > "u", this.revealed = this.shown, !this.shown && this.hasUpdated && this.watch()), this.updateSlots();
   }
   firstUpdated() {
     this.shown || this.watch();
@@ -537,20 +537,26 @@ let h = class extends c {
     return l`
       <section class=${t} part="section" ?data-revealed=${this.revealed}>
         <div class="inner">
-          <div class="head" ?hidden=${!this.hasHead}>
-            <div class="eyebrow"><slot name="eyebrow" @slotchange=${this.updateHead}></slot></div>
-            <div class="title"><slot name="title" @slotchange=${this.updateHead}></slot></div>
-            <div class="lead"><slot name="lead" @slotchange=${this.updateHead}></slot></div>
+          <div class="layout ${this.hasMedia ? "with-media" : ""}">
+            <div class="main">
+              <div class="head" ?hidden=${!this.hasHead}>
+                <div class="eyebrow"><slot name="eyebrow" @slotchange=${this.updateSlots}></slot></div>
+                <div class="title"><slot name="title" @slotchange=${this.updateSlots}></slot></div>
+                <div class="lead"><slot name="lead" @slotchange=${this.updateSlots}></slot></div>
+              </div>
+              <slot></slot>
+              <div class="actions"><slot name="actions"></slot></div>
+            </div>
+            <div class="media" part="media" ?hidden=${!this.hasMedia}><slot name="media" @slotchange=${this.updateSlots}></slot></div>
           </div>
-          <slot></slot>
-          <div class="actions"><slot name="actions"></slot></div>
+          <div class="items" part="items" ?hidden=${!this.hasItems}><slot name="items" @slotchange=${this.updateSlots}></slot></div>
         </div>
       </section>
     `;
   }
 };
-h.styles = [
-  u,
+c.styles = [
+  f,
   d`
       section { padding: var(--sd-space-8, 4rem) var(--sd-space-5, 1.5rem); }
       section:not(.full) > .inner { max-width: 1200px; margin: 0 auto; }
@@ -559,7 +565,16 @@ h.styles = [
       .inverse { background: var(--sd-color-ink, #1a1a1a); color: var(--sd-color-surface, #ffffff); }
       .brand { background: var(--sd-color-primary, #2563eb); color: #ffffff; }
       .inverse ::slotted(*), .brand ::slotted(*) { color: inherit; }
-      .head[hidden] { display: none; }
+      .head[hidden], .media[hidden], .items[hidden] { display: none; }
+      .layout { display: grid; gap: var(--sd-space-6, 2rem); }
+      @media (min-width: 768px) {
+        .layout.with-media { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
+      }
+      .media ::slotted(img), .media ::slotted(video), .media ::slotted(picture) { display: block; width: 100%; height: auto; }
+      .items {
+        display: grid; gap: var(--sd-space-4, 1rem); margin-top: var(--sd-space-5, 1.5rem);
+        grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+      }
       .head { margin-bottom: var(--sd-space-5, 1.5rem); }
       .eyebrow { text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.8125rem; color: var(--sd-color-accent, #2563eb); }
       .inverse .eyebrow, .brand .eyebrow { color: inherit; opacity: 0.8; }
@@ -570,42 +585,48 @@ h.styles = [
       .reveal:not([data-revealed]) { opacity: 0; transform: translateY(1.75rem); }
     `
 ];
-$([
-  i({ type: String, reflect: !0 })
-], h.prototype, "tone", 2);
-$([
-  i({ type: Boolean })
-], h.prototype, "reveal", 2);
-$([
-  i({ type: Boolean, attribute: "full-width" })
-], h.prototype, "fullWidth", 2);
-$([
-  A()
-], h.prototype, "revealed", 2);
-$([
-  A()
-], h.prototype, "hasHead", 2);
-h = $([
-  p("sd-section")
-], h);
-var le = Object.defineProperty, de = Object.getOwnPropertyDescriptor, H = (t, e, o, s) => {
-  for (var r = s > 1 ? void 0 : s ? de(e, o) : e, a = t.length - 1, n; a >= 0; a--)
-    (n = t[a]) && (r = (s ? n(e, o, r) : n(r)) || r);
-  return s && r && le(e, o, r), r;
+m([
+  n({ type: String, reflect: !0 })
+], c.prototype, "tone", 2);
+m([
+  n({ type: Boolean })
+], c.prototype, "reveal", 2);
+m([
+  n({ type: Boolean, attribute: "full-width" })
+], c.prototype, "fullWidth", 2);
+m([
+  $()
+], c.prototype, "revealed", 2);
+m([
+  $()
+], c.prototype, "hasHead", 2);
+m([
+  $()
+], c.prototype, "hasMedia", 2);
+m([
+  $()
+], c.prototype, "hasItems", 2);
+c = m([
+  u("sd-section")
+], c);
+var le = Object.defineProperty, de = Object.getOwnPropertyDescriptor, B = (t, e, a, s) => {
+  for (var r = s > 1 ? void 0 : s ? de(e, a) : e, o = t.length - 1, i; o >= 0; o--)
+    (i = t[o]) && (r = (s ? i(e, a, r) : i(r)) || r);
+  return s && r && le(e, a, r), r;
 };
-let S = class extends c {
+let C = class extends p {
   constructor() {
     super(...arguments), this.speed = 30, this.paused = !1, this.recopy = () => {
-      var e, o;
+      var e, a;
       for (const s of this.querySelectorAll(":scope > [data-sd-clone]")) s.remove();
       const t = (e = this.shadowRoot) == null ? void 0 : e.querySelector("slot:not([name])");
       for (const s of (t == null ? void 0 : t.assignedNodes()) ?? []) {
         let r;
         if (s.nodeType === Node.ELEMENT_NODE) r = s.cloneNode(!0);
-        else if (s.nodeType === Node.TEXT_NODE && ((o = s.textContent) != null && o.trim()))
+        else if (s.nodeType === Node.TEXT_NODE && ((a = s.textContent) != null && a.trim()))
           r = document.createElement("span"), r.textContent = s.textContent;
         else continue;
-        r.removeAttribute("id"), r.querySelectorAll("[id]").forEach((a) => a.removeAttribute("id")), r.setAttribute("slot", "copy"), r.setAttribute("aria-hidden", "true"), r.setAttribute("inert", ""), r.setAttribute("data-sd-clone", ""), this.appendChild(r);
+        r.removeAttribute("id"), r.querySelectorAll("[id]").forEach((o) => o.removeAttribute("id")), r.setAttribute("slot", "copy"), r.setAttribute("aria-hidden", "true"), r.setAttribute("inert", ""), r.setAttribute("data-sd-clone", ""), this.appendChild(r);
       }
     };
   }
@@ -626,8 +647,8 @@ let S = class extends c {
     `;
   }
 };
-S.styles = [
-  u,
+C.styles = [
+  f,
   d`
       .wrap {
         overflow: hidden; padding: var(--sd-space-3, 0.75rem) 0;
@@ -640,21 +661,21 @@ S.styles = [
       @keyframes sd-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
     `
 ];
-H([
-  i({ type: Number })
-], S.prototype, "speed", 2);
-H([
-  i({ type: Boolean, reflect: !0 })
-], S.prototype, "paused", 2);
-S = H([
-  p("sd-marquee")
-], S);
-var ce = Object.defineProperty, pe = Object.getOwnPropertyDescriptor, I = (t, e, o, s) => {
-  for (var r = s > 1 ? void 0 : s ? pe(e, o) : e, a = t.length - 1, n; a >= 0; a--)
-    (n = t[a]) && (r = (s ? n(e, o, r) : n(r)) || r);
-  return s && r && ce(e, o, r), r;
+B([
+  n({ type: Number })
+], C.prototype, "speed", 2);
+B([
+  n({ type: Boolean, reflect: !0 })
+], C.prototype, "paused", 2);
+C = B([
+  u("sd-marquee")
+], C);
+var ce = Object.defineProperty, pe = Object.getOwnPropertyDescriptor, A = (t, e, a, s) => {
+  for (var r = s > 1 ? void 0 : s ? pe(e, a) : e, o = t.length - 1, i; o >= 0; o--)
+    (i = t[o]) && (r = (s ? i(e, a, r) : i(r)) || r);
+  return s && r && ce(e, a, r), r;
 };
-let w = class extends c {
+let x = class extends p {
   constructor() {
     super(...arguments), this.position = 50, this.beforeLabel = "Before", this.afterLabel = "After";
   }
@@ -680,8 +701,8 @@ let w = class extends c {
     `;
   }
 };
-w.styles = [
-  u,
+x.styles = [
+  f,
   d`
       :host { position: relative; user-select: none; -webkit-user-select: none; }
       .box {
@@ -711,24 +732,24 @@ w.styles = [
       }
     `
 ];
-I([
-  i({ type: Number })
-], w.prototype, "position", 2);
-I([
-  i({ type: String, attribute: "before-label" })
-], w.prototype, "beforeLabel", 2);
-I([
-  i({ type: String, attribute: "after-label" })
-], w.prototype, "afterLabel", 2);
-w = I([
-  p("sd-before-after")
-], w);
-var ue = Object.defineProperty, fe = Object.getOwnPropertyDescriptor, E = (t, e, o, s) => {
-  for (var r = s > 1 ? void 0 : s ? fe(e, o) : e, a = t.length - 1, n; a >= 0; a--)
-    (n = t[a]) && (r = (s ? n(e, o, r) : n(r)) || r);
-  return s && r && ue(e, o, r), r;
+A([
+  n({ type: Number })
+], x.prototype, "position", 2);
+A([
+  n({ type: String, attribute: "before-label" })
+], x.prototype, "beforeLabel", 2);
+A([
+  n({ type: String, attribute: "after-label" })
+], x.prototype, "afterLabel", 2);
+x = A([
+  u("sd-before-after")
+], x);
+var ue = Object.defineProperty, fe = Object.getOwnPropertyDescriptor, L = (t, e, a, s) => {
+  for (var r = s > 1 ? void 0 : s ? fe(e, a) : e, o = t.length - 1, i; o >= 0; o--)
+    (i = t[o]) && (r = (s ? i(e, a, r) : i(r)) || r);
+  return s && r && ue(e, a, r), r;
 };
-let he = 0, C = class extends c {
+let he = 0, _ = class extends p {
   constructor() {
     super(...arguments), this.open = !1, this.headingLevel = 3, this.uid = ++he;
   }
@@ -739,25 +760,25 @@ let he = 0, C = class extends c {
     t.has("open") && t.get("open") !== void 0 && this.dispatchEvent(new CustomEvent("sd-faq-toggle", { detail: { open: this.open }, bubbles: !0, composed: !0 }));
   }
   render() {
-    const t = Math.min(6, Math.max(1, Math.round(this.headingLevel) || 3)), e = `q-${this.uid}`, o = `a-${this.uid}`;
+    const t = Math.min(6, Math.max(1, Math.round(this.headingLevel) || 3)), e = `q-${this.uid}`, a = `a-${this.uid}`;
     return l`
       <div class="heading" role="heading" aria-level=${t}>
         <button id=${e} type="button" part="question" aria-expanded=${this.open ? "true" : "false"}
-          aria-controls=${o} @click=${() => this.toggle()}>
+          aria-controls=${a} @click=${() => this.toggle()}>
           <slot name="question"></slot>
           <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
             <path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </button>
       </div>
-      <div id=${o} class="answer" part="answer" role="region" aria-labelledby=${e} ?hidden=${!this.open}>
+      <div id=${a} class="answer" part="answer" role="region" aria-labelledby=${e} ?hidden=${!this.open}>
         <slot></slot>
       </div>
     `;
   }
 };
-C.styles = [
-  u,
+_.styles = [
+  f,
   d`
       :host { display: block; border-bottom: 1px solid color-mix(in srgb, var(--sd-color-muted, #6b7280) 30%, transparent); }
       .heading { margin: 0; }
@@ -778,20 +799,20 @@ C.styles = [
       @media (prefers-reduced-motion: reduce) { .icon { transition: none; } }
     `
 ];
-E([
-  i({ type: Boolean, reflect: !0 })
-], C.prototype, "open", 2);
-E([
-  i({ type: Number, attribute: "heading-level" })
-], C.prototype, "headingLevel", 2);
-C = E([
-  p("sd-faq-item")
-], C);
-let j = class extends c {
+L([
+  n({ type: Boolean, reflect: !0 })
+], _.prototype, "open", 2);
+L([
+  n({ type: Number, attribute: "heading-level" })
+], _.prototype, "headingLevel", 2);
+_ = L([
+  u("sd-faq-item")
+], _);
+let I = class extends p {
   constructor() {
     super(...arguments), this.single = !1, this.onToggle = (t) => {
-      var o;
-      if (!this.single || !((o = t.detail) != null && o.open)) return;
+      var a;
+      if (!this.single || !((a = t.detail) != null && a.open)) return;
       const e = t.target;
       if (e.closest("sd-faq") === this)
         for (const s of this.mine()) s !== e && (s.open = !1);
@@ -817,37 +838,37 @@ let j = class extends c {
     return l`<slot @slotchange=${this.normalise}></slot>`;
   }
 };
-j.styles = [u, d`:host { display: block; font-family: var(--sd-font-body, inherit); }`];
-E([
-  i({ type: Boolean })
-], j.prototype, "single", 2);
-j = E([
-  p("sd-faq")
-], j);
-var ve = Object.defineProperty, be = Object.getOwnPropertyDescriptor, L = (t, e, o, s) => {
-  for (var r = s > 1 ? void 0 : s ? be(e, o) : e, a = t.length - 1, n; a >= 0; a--)
-    (n = t[a]) && (r = (s ? n(e, o, r) : n(r)) || r);
-  return s && r && ve(e, o, r), r;
+I.styles = [f, d`:host { display: block; font-family: var(--sd-font-body, inherit); }`];
+L([
+  n({ type: Boolean })
+], I.prototype, "single", 2);
+I = L([
+  u("sd-faq")
+], I);
+var me = Object.defineProperty, ve = Object.getOwnPropertyDescriptor, P = (t, e, a, s) => {
+  for (var r = s > 1 ? void 0 : s ? ve(e, a) : e, o = t.length - 1, i; o >= 0; o--)
+    (i = t[o]) && (r = (s ? i(e, a, r) : i(r)) || r);
+  return s && r && me(e, a, r), r;
 };
-const me = l`<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+const be = l`<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
   <rect x="7" y="2.5" width="10" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
   <circle cx="12" cy="18.5" r="1" fill="currentColor"/></svg>`, ge = l`<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
   <path d="M7 4.5v15l12-7.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
-let m = class extends c {
+let g = class extends p {
   constructor() {
     super(...arguments), this.iosHref = "", this.androidHref = "", this.iosLabel = "Download on the App Store", this.androidLabel = "Get it on Google Play";
   }
-  badge(t, e, o, s) {
-    const r = (t ?? "").trim(), a = /^(javascript|data|vbscript):/i.test(r.replace(/[\u0000-\u0020]/g, ""));
-    return r && !a ? l`<a part=${s} href=${r} rel="noopener">${o}<span>${e}</span></a>` : k;
+  badge(t, e, a, s) {
+    const r = (t ?? "").trim(), o = /^(javascript|data|vbscript):/i.test(r.replace(/[\u0000-\u0020]/g, ""));
+    return r && !o ? l`<a part=${s} href=${r} rel="noopener">${a}<span>${e}</span></a>` : S;
   }
   render() {
-    const t = this.badge(this.iosHref, this.iosLabel, me, "ios"), e = this.badge(this.androidHref, this.androidLabel, ge, "android");
-    return t === k && e === k ? k : l`<div class="row">${t}${e}</div>`;
+    const t = this.badge(this.iosHref, this.iosLabel, be, "ios"), e = this.badge(this.androidHref, this.androidLabel, ge, "android");
+    return t === S && e === S ? S : l`<div class="row">${t}${e}</div>`;
   }
 };
-m.styles = [
-  u,
+g.styles = [
+  f,
   d`
       :host { display: block; }
       .row { display: flex; flex-wrap: wrap; gap: var(--sd-space-3, 0.75rem); }
@@ -863,21 +884,21 @@ m.styles = [
       a:focus-visible { outline: 2px solid var(--sd-color-accent, #2563eb); outline-offset: 2px; }
     `
 ];
-L([
-  i({ type: String, attribute: "ios-href" })
-], m.prototype, "iosHref", 2);
-L([
-  i({ type: String, attribute: "android-href" })
-], m.prototype, "androidHref", 2);
-L([
-  i({ type: String, attribute: "ios-label" })
-], m.prototype, "iosLabel", 2);
-L([
-  i({ type: String, attribute: "android-label" })
-], m.prototype, "androidLabel", 2);
-m = L([
-  p("sd-store-badges")
-], m);
+P([
+  n({ type: String, attribute: "ios-href" })
+], g.prototype, "iosHref", 2);
+P([
+  n({ type: String, attribute: "android-href" })
+], g.prototype, "androidHref", 2);
+P([
+  n({ type: String, attribute: "ios-label" })
+], g.prototype, "iosLabel", 2);
+P([
+  n({ type: String, attribute: "android-label" })
+], g.prototype, "androidLabel", 2);
+g = P([
+  u("sd-store-badges")
+], g);
 export {
   Ee as APP_CONFIG,
   Se as ARTICLES,
@@ -887,16 +908,16 @@ export {
   Le as GqlController,
   D as GqlError,
   Ce as PRICING_PLANS,
-  w as SdBeforeAfter,
-  f as SdButton,
+  x as SdBeforeAfter,
+  h as SdButton,
   b as SdConsentBanner,
-  j as SdFaq,
-  C as SdFaqItem,
-  z as SdFooter,
-  S as SdMarquee,
+  I as SdFaq,
+  _ as SdFaqItem,
+  M as SdFooter,
+  C as SdMarquee,
   v as SdNav,
-  h as SdSection,
-  m as SdStoreBadges,
+  c as SdSection,
+  g as SdStoreBadges,
   _e as TESTIMONIALS,
   we as clearGqlCache,
   xe as gql,
@@ -904,6 +925,6 @@ export {
   R as readConfig,
   W as readConsent,
   qe as resetConsent,
-  u as sdBaseStyles,
+  f as sdBaseStyles,
   V as writeConsent
 };
