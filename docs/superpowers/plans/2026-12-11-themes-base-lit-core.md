@@ -42,8 +42,9 @@
   - Colours: `--sd-color-primary`, `--sd-color-accent`, `--sd-color-ink`, `--sd-color-surface`, `--sd-color-muted`.
   - Fonts and radius: `--sd-font-display`, `--sd-font-body`, `--sd-radius`.
   - Spacing: `--sd-space-1` … `--sd-space-8`.
-  - Kits set the defaults; the site's `sdBrandSettings` values override them.
-- **Kit layout:** `Layout = "/Views/SdKit/_SdLayout.cshtml";` with optional sections `head`, `header` (replaces the default `sd-nav`), `footer` (replaces the default `sd-footer`) and `scripts`.
+  - Kits set the defaults; the site's `sdBrandSettings` values override them (ruling R14). Kits declare their defaults on `:where(:root)`, which has zero specificity, and the layout emits the brand `<style>` after the `head` section, so the editor's values always win. Kits must not set `--sd-*` on `:host` or inside shadow roots, which would shadow the inherited brand values regardless of order.
+- **Kit layout:** `Layout = "/Views/SdKit/_SdLayout.cshtml";` with optional sections `head` (rendered before the brand `<style>`), `header` (replaces the default `sd-nav`), `footer` (replaces the default `sd-footer`), `consent` (replaces the default English `sd-consent-banner`; an empty section omits it; ruling R15) and `scripts`.
+- **Header CTA (ruling R15):** the default `sd-nav` labels `headerCta` with the link's title, else the linked page's name; with neither, no CTA renders. The layout has no fallback text of its own.
 - **Consent.**
   - Storage key `sd-consent` holds `{"v":1,"analytics":bool,"marketing":bool,"at":"<ISO>"}`.
   - On change the banner dispatches the window event `sd-consent-change` with `detail: {analytics, marketing}`.
@@ -264,17 +265,17 @@
   - Restrict compilation to `Views/SdKit/**`. Remove the other `Views/**` files from `Content` and Razor compilation, and keep their existing `None` items unchanged.
 - [ ] **Step 5: Implement `_SdLayout.cshtml`** (`@inherits UmbracoViewPage`).
   - **`<html>`:** `lang`, `data-sd-culture` and `data-sd-graphql`.
-  - **`<head>`:** the meta, canonical and noindex handling copied from Base's `_Layout.cshtml`, then `<style>@Html.Raw(BrandTokens.Render(...))</style>` only when non-empty.
+  - **`<head>`:** the meta, canonical and noindex handling copied from Base's `_Layout.cshtml`, then the `head` section, then `<style>@Html.Raw(BrandTokens.Render(...))</style>` only when non-empty (R14: after the head section, so editor values beat kit defaults).
   - **Scripts:** `<script type="module" src="@SdPage.CoreModuleUrl">` only (R8: no import map, no `?v=`).
   - **Header:** the `header` section, or the default `sd-nav`.
     - The logo comes from `siteLogo`, falling back to `siteName`.
     - Links are the root's visible children without `hideFromMenu`, labelled `menuTitle` or `Name`.
-    - The CTA comes from `headerCta`.
+    - The CTA comes from `headerCta`, labelled with its title or the linked page's name, and is omitted when neither exists (R15: no fallback text).
   - **Body:** `<main id="main-content">@RenderBody()</main>`.
   - **Footer:** the `footer` section, or the default `sd-footer`.
     - `legal` holds `copyright`.
     - `social` holds whichever of `linkedIn`, `twitter`, `facebook` and `instagram` are set.
-  - **Consent and sections:** an `sd-consent-banner` with a dictionary-free English default message, then the `head` and `scripts` sections.
+  - **Consent and sections:** the `consent` section, or else an `sd-consent-banner` with a dictionary-free English default message (R15), then the `scripts` section.
   - Every root property read is guarded with `HasProperty`, so a root without `siteRoot` still renders.
 - [ ] **Step 6: Run `dotnet test SplatDev.Umbraco.Themes.Tests --filter "BrandTokensTests|KitLayoutTests|BaseAssetsTests"`.** All pass.
 - [ ] **Step 7: Commit** as `feat(themes-base): kit layout, brand tokens and sdBrandSettings`.

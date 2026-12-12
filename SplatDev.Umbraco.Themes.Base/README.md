@@ -287,14 +287,19 @@ Source code then imports as usual (`import { LitElement, html } from "lit"`, `im
 @{ Layout = "/Views/SdKit/_SdLayout.cshtml"; }
 ```
 
-It writes the `<html>` globals, the brand `<style>` and `<script type="module" src="/App_Plugins/ThemesBase/dist/core.js">`, then a default `sd-nav` and `sd-footer` built from the root's `siteRoot` fields and its visible children, and an `sd-consent-banner`. Every read of the root checks the property exists first, so a root without `siteRoot` or `sdBrandSettings` still renders.
+It writes the `<html>` globals, `<script type="module" src="/App_Plugins/ThemesBase/dist/core.js">`, the `head` section and then the brand `<style>`, followed by a default `sd-nav` and `sd-footer` built from the root's `siteRoot` fields and its visible children, and an `sd-consent-banner`. Every read of the root checks the property exists first, so a root without `siteRoot` or `sdBrandSettings` still renders.
 
 | Section | Required | Description |
 | --- | --- | --- |
-| `head` | No | Extra `<head>` content, such as web fonts and meta tags. |
+| `head` | No | Extra `<head>` content, such as the kit stylesheet, web fonts and meta tags. Rendered before the brand `<style>`. |
 | `header` | No | Replaces the default `sd-nav`. |
 | `footer` | No | Replaces the default `sd-footer`. |
+| `consent` | No | Replaces the default `sd-consent-banner`, whose text is English. Render a localised banner here, or define the section empty to leave the banner out. |
 | `scripts` | No | Script at the end of `<body>`. |
+
+**Kit token defaults go on `:where(:root)`.** The brand `<style>` comes after the `head` section and sets the tokens on `:root`. A kit that declares its own defaults as `:where(:root) { --sd-color-primary: … }` gives them zero specificity, so the values an editor sets in `sdBrandSettings` always win, and the kit's defaults apply wherever the editor left a field empty. A kit default written on plain `:root` in a stylesheet loaded after the layout's would override the editor instead. For the same reason a kit must not set `--sd-*` on `:host` or anywhere else inside a shadow root: a value set there shadows the inherited brand value whatever the order.
+
+**Header call to action.** The default `sd-nav` shows the root's `headerCta` link, labelled with the link's title, or else with the name of the page it points at. When neither exists the CTA is left out; the layout supplies no text of its own.
 
 ### `sdBrandSettings`
 

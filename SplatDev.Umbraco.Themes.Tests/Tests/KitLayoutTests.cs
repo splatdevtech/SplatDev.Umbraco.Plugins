@@ -94,6 +94,50 @@ public class KitLayoutTests
     }
 
     [Fact]
+    public void Layout_BrandStyle_ComesAfterHeadSection()
+    {
+        // R14: a kit links its stylesheet in the head section and declares its token
+        // defaults on :where(:root); the editor's brand <style> must come later to win.
+        var src = LayoutSource();
+        var head = src.IndexOf("RenderSectionAsync(\"head\"", StringComparison.Ordinal);
+        var brand = src.IndexOf("<style>@Html.Raw(brandCss)</style>", StringComparison.Ordinal);
+
+        head.Should().BeGreaterThan(0);
+        brand.Should().BeGreaterThan(head, because: "brand values must override kit defaults");
+        src.IndexOf("</head>", StringComparison.Ordinal).Should().BeGreaterThan(brand);
+    }
+
+    [Fact]
+    public void Layout_ConsentBanner_IsReplaceableThroughConsentSection()
+    {
+        // R15: a kit renders its own localised banner, or omits it, via the consent section.
+        var src = LayoutSource();
+
+        src.Should().Contain("@if (IsSectionDefined(\"consent\"))");
+        var section = src.IndexOf("RenderSectionAsync(\"consent\"", StringComparison.Ordinal);
+        var elseBranch = src.IndexOf("else", section, StringComparison.Ordinal);
+        var banner = src.IndexOf("<sd-consent-banner", StringComparison.Ordinal);
+
+        section.Should().BeGreaterThan(0);
+        banner.Should().BeGreaterThan(elseBranch, because: "the default banner renders only when no consent section is defined");
+        Regex.Matches(src, "<sd-consent-banner").Should().HaveCount(1);
+    }
+
+    [Fact]
+    public void Layout_HeaderCta_HasNoInventedFallbackText()
+    {
+        // R15: no English "Get started"; the CTA uses the link's title or the linked page's
+        // name, and is left out when neither exists.
+        var src = LayoutSource();
+
+        src.Should().NotContain("Get started");
+        src.Should().Contain("headerCtaLabel = headerCta?.Name;");
+        src.Should().Contain("ContentQuery.Content(headerCta.Udi)?.Name");
+        src.Should().Contain("!string.IsNullOrWhiteSpace(headerCtaLabel))");
+        src.Should().Contain(">@headerCtaLabel</a>");
+    }
+
+    [Fact]
     public void Layout_HtmlRaw_OnlyForBrandTokens()
     {
         var raws = Regex.Matches(LayoutSource(), @"Html\.Raw\(([^)]*)\)").Select(m => m.Groups[1].Value).ToArray();

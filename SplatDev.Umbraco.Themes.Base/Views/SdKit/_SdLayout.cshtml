@@ -1,9 +1,15 @@
 @inherits UmbracoViewPage
 @inject IVariationContextAccessor VariationContextAccessor
 @inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@inject Umbraco.Cms.Core.IPublishedContentQuery ContentQuery
 @*
     Kit page shell, compiled into SplatDev.Umbraco.Themes.Base. Kit templates set
-    Layout = "/Views/SdKit/_SdLayout.cshtml". Sections: head, header, footer, scripts.
+    Layout = "/Views/SdKit/_SdLayout.cshtml". Sections: head, header, footer, consent, scripts.
+    The brand <style> comes after the head section, so editor brand values override kit
+    defaults declared on :where(:root) (and anything else of equal specificity).
+    header, footer and consent replace the defaults when defined; an empty consent
+    section omits the banner. The default banner is English; a localised kit renders its
+    own through the consent section.
     Every root read is guarded with HasProperty, so a root without siteRoot or
     sdBrandSettings still renders. Html.Raw is used once only, for the validated
     BrandTokens output. There is no import map: an inline one is blocked by any
@@ -55,6 +61,13 @@
 
     var headerCta = RootLink("headerCta");
     var headerCtaUrl = SdPage.SafeHref(headerCta?.Url);
+    // The link's title, else the name of the page it points at. No invented fallback text:
+    // a label in the layout's language would be wrong on every other-language site.
+    var headerCtaLabel = headerCta?.Name;
+    if (string.IsNullOrWhiteSpace(headerCtaLabel) && headerCta?.Udi != null)
+    {
+        headerCtaLabel = ContentQuery.Content(headerCta.Udi)?.Name;
+    }
     var copyright = RootString("copyright");
     var social = new[]
         {
@@ -85,12 +98,14 @@
     {
         <link rel="canonical" href="@canonical" />
     }
+    <script type="module" src="@SdPage.CoreModuleUrl"></script>
+    @await RenderSectionAsync("head", required: false)
+    @* After the head section: a kit's stylesheet is linked there, and the editor's brand
+       values must win over its defaults. *@
     @if (!string.IsNullOrEmpty(brandCss))
     {
         <style>@Html.Raw(brandCss)</style>
     }
-    <script type="module" src="@SdPage.CoreModuleUrl"></script>
-    @await RenderSectionAsync("head", required: false)
 </head>
 <body>
     @if (IsSectionDefined("header"))
@@ -114,10 +129,10 @@
             {
                 <a slot="links" href="@link.Url">@link.Label</a>
             }
-            @if (headerCta != null && headerCtaUrl != null)
+            @if (headerCta != null && headerCtaUrl != null && !string.IsNullOrWhiteSpace(headerCtaLabel))
             {
                 var ctaTarget = string.IsNullOrWhiteSpace(headerCta.Target) ? null : headerCta.Target;
-                <a slot="cta" href="@headerCtaUrl" target="@ctaTarget" rel="@(ctaTarget == "_blank" ? "noopener noreferrer" : null)">@(string.IsNullOrWhiteSpace(headerCta.Name) ? "Get started" : headerCta.Name)</a>
+                <a slot="cta" href="@headerCtaUrl" target="@ctaTarget" rel="@(ctaTarget == "_blank" ? "noopener noreferrer" : null)">@headerCtaLabel</a>
             }
         </sd-nav>
     }
@@ -151,9 +166,16 @@
         </sd-footer>
     }
 
-    <sd-consent-banner accept-label="Accept all" reject-label="Essential only" banner-label="Cookie consent">
-        We use cookies to keep this site working and, with your permission, to understand how it is used.
-    </sd-consent-banner>
+    @if (IsSectionDefined("consent"))
+    {
+        @await RenderSectionAsync("consent", required: false)
+    }
+    else
+    {
+        <sd-consent-banner accept-label="Accept all" reject-label="Essential only" banner-label="Cookie consent">
+            We use cookies to keep this site working and, with your permission, to understand how it is used.
+        </sd-consent-banner>
+    }
 
     @await RenderSectionAsync("scripts", required: false)
 </body>
