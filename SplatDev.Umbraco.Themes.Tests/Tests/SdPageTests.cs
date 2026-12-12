@@ -15,12 +15,20 @@ public class SdPageTests
         return mock.Object;
     }
 
+    // CI runs with DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1, where `new CultureInfo("fr-FR")`
+    // throws. SdPage only reads CurrentUICulture.Name, so a culture that reports the given
+    // name is enough and works in both modes.
+    private sealed class NamedCulture(string name) : CultureInfo("")
+    {
+        public override string Name => name;
+    }
+
     private static T WithUiCulture<T>(string name, Func<T> act)
     {
         var previous = CultureInfo.CurrentUICulture;
         try
         {
-            CultureInfo.CurrentUICulture = new CultureInfo(name);
+            CultureInfo.CurrentUICulture = name.Length == 0 ? CultureInfo.InvariantCulture : new NamedCulture(name);
             return act();
         }
         finally
