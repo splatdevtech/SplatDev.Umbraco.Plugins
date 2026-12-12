@@ -11,7 +11,8 @@
 # SD_CORE_FIXTURE=1 GRAPHQL_SMOKE_FIXTURE=1): a kit page on /Views/SdKit/_SdLayout.cshtml at
 # /sd-core-probe/ (en-US) and /sd-core-probe-pt/ (pt-BR), brandPrimary #8056D1.
 #
-# Checks: the raw HTML carries every slotted probe string; the layout loads core.js from its one
+# Checks: the raw HTML carries every slotted probe string as element text (>text<, so an
+# attribute such as id="probe-marquee" cannot satisfy it); the layout loads core.js from its one
 # unversioned URL and writes no import map (an inline one is blocked by nonce-based CSPs); core.js
 # and lit.js are served as JavaScript with Cache-Control: no-cache; the brand <style> carries
 # --sd-color-primary; and data-sd-culture is the page's culture on both variants.
@@ -47,7 +48,9 @@ EN_STATUS="$STATUS"; EN_HTML="$BODY"
 for s in probe-eyebrow probe-title probe-lead probe-body probe-button probe-marquee \
          probe-before probe-after probe-faq-q1 probe-faq-a1 probe-faq-q2 probe-faq-a2 \
          probe-courses-title probe-course-server; do
-  if printf '%s' "$EN_HTML" | grep -qF -- "$s"; then pass "html has '$s'"; else fail "html has '$s'"; fi
+  # Match element content (>text<), never an attribute: id="probe-marquee" and
+  # id="probe-before-after" would otherwise satisfy probe-marquee/probe-before/probe-after.
+  if printf '%s' "$EN_HTML" | grep -qF -- ">$s<"; then pass "html has text >$s<"; else fail "html has text >$s<"; fi
 done
 
 for tag in sd-nav sd-footer sd-consent-banner sd-section sd-button sd-marquee sd-before-after \

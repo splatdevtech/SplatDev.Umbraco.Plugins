@@ -270,7 +270,7 @@ describe("fix round 1", () => {
     const assigned = filled.shadowRoot!.querySelector<HTMLSlotElement>('slot[name="items"]')!.assignedElements();
     expect(assigned).toHaveLength(2);
 
-    // Removing the last item hides the wrapper again (slotchange).
+    // Removing the media element hides the media wrapper again (slotchange).
     filled.querySelector('[slot="media"]')!.remove();
     await tick();
     await filled.updateComplete;

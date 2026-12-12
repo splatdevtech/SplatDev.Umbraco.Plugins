@@ -88,9 +88,16 @@ try {
     await page.getByRole("button", { name: "Essential only" }).click();
     await page.reload({ waitUntil: "networkidle" });
     await page.waitForFunction(() => customElements.get("sd-consent-banner"));
-    await page.waitForTimeout(300);
-    const stillThere = await page.getByRole("region", { name: "Cookie consent" }).count();
-    result(stillThere === 0, "after 'Essential only' and a reload the banner is hidden", `${stillThere} region(s)`);
+    // Wait for the element's own render, then inspect it: it must exist (so "hidden" is not
+    // just "missing") and its shadow root must render no .banner.
+    const after = await page.evaluate(async () => {
+      const el = document.querySelector("sd-consent-banner");
+      if (!el) return { exists: false };
+      await el.updateComplete;
+      return { exists: true, upgraded: !!el.shadowRoot, banner: !!el.shadowRoot?.querySelector(".banner") };
+    });
+    result(after.exists && after.upgraded && after.banner === false,
+      "after 'Essential only' and a reload the banner is hidden", JSON.stringify(after));
     const stored = await page.evaluate(() => localStorage.getItem("sd-consent"));
     let parsed = null;
     try { parsed = JSON.parse(stored); } catch { /* reported below */ }
