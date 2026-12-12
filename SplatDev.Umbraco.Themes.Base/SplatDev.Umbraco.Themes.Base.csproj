@@ -9,7 +9,7 @@
     <Authors>SplatDev</Authors>
     <Company>SplatDev</Company>
     <Copyright>Copyright © 2026 SplatDev</Copyright>
-    <Description>Umbraco Base Theme - Foundation theme with reusable components: navigation, footer, sidebar, responsive grid. Required by all other UmbracoCms themes.</Description>
+    <Description>Shared base theme and Lit kit core for Umbraco 17. Provides the base document types and layouts every SplatDev theme builds on, plus the sd-* web components (navigation, footer, cookie consent, buttons, sections, FAQ, marquee, before/after slider, app-store badges), a GraphQL client, the SdKit page layout and editor-set brand settings used by the SplatDev startup kits. Umbraco 13 sites use 1.x.</Description>
     <PackageTags>umbraco umbraco-marketplace theme base-theme</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/splatdevtech/umbraco-themes</PackageProjectUrl>

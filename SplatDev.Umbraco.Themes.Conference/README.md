@@ -22,9 +22,9 @@ Conference/event theme for Umbraco – schedule, speakers, venue, registration, 
 
 ## Compatibility
 
-| NuGet target    | Umbraco version |
-|-----------------|-----------------|
-| `net10.0`       | 17.8.2          |
+| Umbraco | .NET | Package Version |
+|---------|------|-----------------|
+| 17.x | net10.0 | 2.0.0 |
 
 ## Installation
 

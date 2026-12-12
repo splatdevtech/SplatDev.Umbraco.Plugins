@@ -23,9 +23,9 @@ Hotel/hospitality theme for Umbraco – rooms, booking, gallery, amenities, revi
 
 ## Compatibility
 
-| NuGet target    | Umbraco version |
-|-----------------|-----------------|
-| `net10.0`       | 17.8.2          |
+| Umbraco | .NET | Package Version |
+|---------|------|-----------------|
+| 17.x | net10.0 | 2.0.0 |
 
 ## Installation
 
