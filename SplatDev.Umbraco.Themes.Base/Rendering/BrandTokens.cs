@@ -36,7 +36,7 @@ public static partial class BrandTokens
     [GeneratedRegex(@"^[A-Za-z0-9 \-]{1,48}$")]
     private static partial Regex FontPattern();
 
-    [GeneratedRegex(@"^[0-9]{1,2}(px|rem)$")]
+    [GeneratedRegex(@"^[0-9]{1,2}(\.[0-9]{1,3})?(px|rem)$")]
     private static partial Regex RadiusPattern();
 
     /// <summary>

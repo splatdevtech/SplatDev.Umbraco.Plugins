@@ -181,6 +181,26 @@ public class BrandTokensTests
     }
 
     [Theory]
+    [InlineData("0.5rem")]
+    [InlineData("12px")]
+    [InlineData("1.125rem")]
+    public void Radius_AcceptsWholeAndFractionalPxOrRem(string value)
+    {
+        Render(("radius", value)).Should().Be($":root{{--sd-radius:{value}}}");
+    }
+
+    [Theory]
+    [InlineData(".5rem")]
+    [InlineData("1.2345rem")]
+    [InlineData("8vh")]
+    [InlineData("0.5")]
+    [InlineData("1.rem")]
+    public void Radius_RejectsMalformedFractions(string value)
+    {
+        Render(("radius", value)).Should().Be("");
+    }
+
+    [Theory]
     [InlineData("\u0668px")] // Arabic-Indic digit: \d would accept it, [0-9] does not
     [InlineData("123px")]
     public void Radius_OnlyAsciiDigits(string value)
