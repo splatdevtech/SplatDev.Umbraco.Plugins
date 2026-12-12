@@ -5,8 +5,9 @@
     Kit page shell, compiled into SplatDev.Umbraco.Themes.Base. Kit templates set
     Layout = "/Views/SdKit/_SdLayout.cshtml". Sections: head, header, footer, scripts.
     Every root read is guarded with HasProperty, so a root without siteRoot or
-    sdBrandSettings still renders. Html.Raw is used twice only: for the validated
-    BrandTokens output and for the System.Text.Json import map.
+    sdBrandSettings still renders. Html.Raw is used once only, for the validated
+    BrandTokens output. There is no import map: an inline one is blocked by any
+    nonce-based CSP, so kits import the absolute SdPage.CoreModuleUrl/LitModuleUrl.
 *@
 @{
     var page = Model;
@@ -88,8 +89,7 @@
     {
         <style>@Html.Raw(brandCss)</style>
     }
-    <script type="importmap">@Html.Raw(SdPage.ImportMapJson())</script>
-    <script type="module" src="/App_Plugins/ThemesBase/dist/core.js?v=@SdPage.AssetVersion"></script>
+    <script type="module" src="@SdPage.CoreModuleUrl"></script>
     @await RenderSectionAsync("head", required: false)
 </head>
 <body>

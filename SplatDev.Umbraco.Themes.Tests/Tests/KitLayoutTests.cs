@@ -1,4 +1,3 @@
-using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Razor.Hosting;
 using SplatDev.Umbraco.Themes.Base.Composers;
@@ -50,8 +49,7 @@ public class KitLayoutTests
 
         var fromLayout = Regex.Matches(LayoutSource(), @"/App_Plugins/ThemesBase/dist/[A-Za-z0-9_\-./]+\.js")
             .Select(m => m.Value);
-        var fromImportMap = SdPage.ImportMapEntries.Values.Select(v => v.Split('?')[0]);
-        var paths = fromLayout.Concat(fromImportMap).Distinct().ToArray();
+        var paths = fromLayout.Concat(new[] { SdPage.CoreModuleUrl, SdPage.LitModuleUrl }).Distinct().ToArray();
 
         paths.Should().Contain("/App_Plugins/ThemesBase/dist/core.js")
             .And.Contain("/App_Plugins/ThemesBase/dist/lit.js");
@@ -62,32 +60,25 @@ public class KitLayoutTests
     }
 
     [Fact]
-    public void ImportMap_IsValidJson_WithAllSpecifiers()
+    public void ModuleUrls_AreAbsoluteAndUnversioned()
     {
-        var json = SdPage.ImportMapJson();
-
-        json.Should().NotContain("<");
-        using var doc = JsonDocument.Parse(json);
-        var imports = doc.RootElement.GetProperty("imports");
-        var lit = "/App_Plugins/ThemesBase/dist/lit.js";
-        foreach (var spec in new[]
-                 {
-                     "lit", "lit/decorators.js", "lit/directives/class-map.js",
-                     "lit/directives/style-map.js", "lit/directives/if-defined.js",
-                     "lit/directives/repeat.js",
-                 })
-        {
-            imports.GetProperty(spec).GetString().Should().StartWith(lit);
-        }
-
-        imports.GetProperty("@splatdev/themes-core").GetString()
-            .Should().StartWith("/App_Plugins/ThemesBase/dist/core.js");
+        // Kits import these exact strings; a query string would make a second module instance.
+        SdPage.CoreModuleUrl.Should().Be("/App_Plugins/ThemesBase/dist/core.js");
+        SdPage.LitModuleUrl.Should().Be("/App_Plugins/ThemesBase/dist/lit.js");
     }
 
     [Fact]
-    public void AssetVersion_IsUrlSafe()
+    public void Layout_LoadsCoreFromCoreModuleUrl_AndNothingElse()
     {
-        SdPage.AssetVersion.Should().MatchRegex(@"^[0-9A-Za-z.\-]+$");
+        var src = LayoutSource();
+
+        src.Should().Contain("<script type=\"module\" src=\"@SdPage.CoreModuleUrl\"></script>");
+        src.Should().NotContain("?v=");
+        src.Should().NotContain("type=\"importmap\"",
+            because: "an inline import map is blocked by any nonce-based CSP");
+        var scriptSrcs = Regex.Matches(src, @"<script[^>]*\ssrc=""([^""]*)""").Select(m => m.Groups[1].Value).ToArray();
+        scriptSrcs.Should().Equal("@SdPage.CoreModuleUrl");
+        SdPage.CoreModuleUrl.Should().NotContain("?");
     }
 
     [Fact]
@@ -103,11 +94,11 @@ public class KitLayoutTests
     }
 
     [Fact]
-    public void Layout_HtmlRaw_OnlyForBrandTokensAndImportMap()
+    public void Layout_HtmlRaw_OnlyForBrandTokens()
     {
         var raws = Regex.Matches(LayoutSource(), @"Html\.Raw\(([^)]*)\)").Select(m => m.Groups[1].Value).ToArray();
 
-        raws.Should().OnlyContain(arg => arg.Contains("brandCss") || arg.Contains("SdPage.ImportMapJson"));
+        raws.Should().ContainSingle().Which.Should().Be("brandCss");
     }
 
     [Fact]

@@ -1,6 +1,4 @@
 using System.Globalization;
-using System.Reflection;
-using System.Text.Json;
 using Microsoft.Extensions.Configuration;
 using Umbraco.Cms.Core.Models.PublishedContent;
 
@@ -15,13 +13,15 @@ public static class SdPage
     private static readonly string[] UnsafeSchemes = ["javascript:", "data:", "vbscript:"];
 
     /// <summary>
-    /// The Base assembly's informational version, made safe for a <c>?v=</c> query: the build
-    /// metadata after <c>+</c> is dropped and anything outside <c>[0-9A-Za-z.-]</c> is removed.
+    /// The one URL of the kit core module. The layout loads it, and kits import exactly this
+    /// string: any other spelling of it, a query string included, makes the browser evaluate a
+    /// second copy, whose <c>customElements.define</c> calls then throw. Cache busting is done
+    /// with <c>Cache-Control: no-cache</c> (see <c>ThemesBaseAssetsComposer</c>), not a <c>?v=</c>.
     /// </summary>
-    public static string AssetVersion { get; } = ComputeAssetVersion();
+    public const string CoreModuleUrl = Dist + "core.js";
 
-    /// <summary>Bare specifier to URL, as written into the import map.</summary>
-    public static IReadOnlyDictionary<string, string> ImportMapEntries { get; } = BuildEntries();
+    /// <summary>The one URL of the shared Lit runtime; kits map <c>lit</c> and <c>lit/*</c> here. Same rule as <see cref="CoreModuleUrl"/>.</summary>
+    public const string LitModuleUrl = Dist + "lit.js";
 
     /// <summary>Used when neither the variation context nor the UI culture names a culture.</summary>
     public const string DefaultCulture = "en";
@@ -71,46 +71,5 @@ public static class SdPage
     {
         var path = config?["SplatDev:GraphQL:Path"];
         return string.IsNullOrWhiteSpace(path) ? "/graphql" : path;
-    }
-
-    /// <summary>
-    /// The import map as JSON. Serialised with System.Text.Json, whose default encoder escapes
-    /// <c>&lt;</c>, <c>&gt;</c> and <c>&amp;</c>, so the text cannot close the script element it sits in.
-    /// </summary>
-    public static string ImportMapJson() =>
-        JsonSerializer.Serialize(new Dictionary<string, IReadOnlyDictionary<string, string>>
-        {
-            ["imports"] = ImportMapEntries,
-        });
-
-    private static Dictionary<string, string> BuildEntries()
-    {
-        var lit = $"{Dist}lit.js?v={AssetVersion}";
-        return new Dictionary<string, string>(StringComparer.Ordinal)
-        {
-            ["lit"] = lit,
-            ["lit/decorators.js"] = lit,
-            ["lit/directives/class-map.js"] = lit,
-            ["lit/directives/style-map.js"] = lit,
-            ["lit/directives/if-defined.js"] = lit,
-            ["lit/directives/repeat.js"] = lit,
-            ["@splatdev/themes-core"] = $"{Dist}core.js?v={AssetVersion}",
-        };
-    }
-
-    private static string ComputeAssetVersion()
-    {
-        var assembly = typeof(SdPage).Assembly;
-        var version = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
-                      ?? assembly.GetName().Version?.ToString()
-                      ?? "0";
-        var plus = version.IndexOf('+');
-        if (plus >= 0)
-        {
-            version = version[..plus];
-        }
-
-        var safe = new string(version.Where(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-').ToArray());
-        return safe.Length == 0 ? "0" : safe;
     }
 }
