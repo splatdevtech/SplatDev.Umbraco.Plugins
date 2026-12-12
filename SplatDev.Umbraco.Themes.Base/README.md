@@ -190,14 +190,34 @@ Version 2.0.0 adds the shared runtime the SplatDev kits are built on: a set of `
 
 This is what a kit, or your own template, can rely on.
 
-**Import map.** The layout writes one import map. Every Lit specifier points at the same `lit.js`, so the whole page shares one Lit runtime:
+**Module URLs.** There is no import map. An inline one is blocked by any CSP that carries a nonce, and `SplatDev.Umbraco.Plugins.Security` always sends one. Instead there are two fixed, absolute URLs, also exposed as `SdPage.CoreModuleUrl` and `SdPage.LitModuleUrl`:
 
-| Specifier | Resolves to |
+| Module | URL |
 | --- | --- |
-| `lit`, `lit/decorators.js`, `lit/directives/class-map.js`, `lit/directives/style-map.js`, `lit/directives/if-defined.js`, `lit/directives/repeat.js` | `/App_Plugins/ThemesBase/dist/lit.js?v=<version>` |
-| `@splatdev/themes-core` | `/App_Plugins/ThemesBase/dist/core.js?v=<version>` |
+| Kit core (components, `gql`, consent, …) | `/App_Plugins/ThemesBase/dist/core.js` |
+| Shared Lit runtime | `/App_Plugins/ThemesBase/dist/lit.js` |
 
-Import from those specifiers (`import { gql, COURSES } from "@splatdev/themes-core"`), not from a URL of your own: a second URL for `core.js` loads a second copy, which tries to register every `sd-*` element again and throws.
+Import these **exact** strings, with no query string. A module is identified by its URL, so `core.js?v=2` is a second copy, and its `customElements.define` calls throw because every `sd-*` element is already registered.
+
+A kit that bundles with Vite or Rollup keeps Lit and the core out of its bundle and rewrites the bare imports to those URLs:
+
+```js
+// vite.config.js (build.rollupOptions) or rollup.config.js
+const LIT = "/App_Plugins/ThemesBase/dist/lit.js";
+export default {
+  external: ["lit", /^lit\//, "@splatdev/themes-core"],
+  output: {
+    paths: (id) =>
+      id === "@splatdev/themes-core" ? "/App_Plugins/ThemesBase/dist/core.js"
+      : id === "lit" || id.startsWith("lit/") ? LIT
+      : id,
+  },
+};
+```
+
+Source code then imports as usual (`import { LitElement, html } from "lit"`, `import { customElement } from "lit/decorators.js"`, `import { gql, COURSES } from "@splatdev/themes-core"`), and the built file imports the absolute URLs.
+
+`lit.js` re-exports `lit`, `lit/decorators.js` and only four directives: `class-map`, `style-map`, `if-defined` and `repeat`. Any other `lit/directives/*` import resolves to `lit.js` and fails with "does not provide an export named …". A kit that needs another directive must bundle it itself (leave that subpath out of `external`) or ask for it to be added to Base's `client/src/lit.ts`.
 
 **Page globals.** The layout writes them on `<html>`:
 
@@ -212,7 +232,7 @@ Import from those specifiers (`import { gql, COURSES } from "@splatdev/themes-co
 | --- | --- | --- |
 | `sd-nav` | `logo`, `links`, `cta` | Sticky header with a menu button on small screens. |
 | `sd-footer` | `logo`, default, `social`, `nav`, `legal` | |
-| `sd-section` | `eyebrow`, `title`, `lead`, default, `actions` | You supply the heading yourself, at the level the page needs: `<h2 slot="title">…</h2>`. The section does not wrap the title in a heading. |
+| `sd-section` | `eyebrow`, `title`, `lead`, default, `actions`, `media`, `items` | You supply the heading yourself, at the level the page needs: `<h2 slot="title">…</h2>`. The section does not wrap the title in a heading. `media` (an image or video) sits beside the head and body in two columns on wide screens and stacks below them on narrow ones. `items` is a responsive grid (columns at least 16rem wide) under them, for cards. Each wrapper is hidden while its slot is empty. |
 | `sd-button` | default | `variant`, `size`, `href` (renders a link), `disabled`, `full-width`. |
 | `sd-marquee` | default | See the note on clones below. |
 | `sd-before-after` | `before`, `after` | |
@@ -244,12 +264,12 @@ Import from those specifiers (`import { gql, COURSES } from "@splatdev/themes-co
 - `hasConsent("analytics")` and `hasConsent("marketing")` tell a script whether it may run; with no choice stored both are false.
 - `readConsent()` returns the stored record or `null`.
 - `writeConsent({ analytics, marketing })` stores a choice and fires `sd-consent-change`.
-- `resetConsent()` forgets the choice, fires `sd-consent-change` with both false and shows the banner again. Use it for a "Change cookie preferences" link. It is a module export, not a global, so wire it up from a module script rather than an `onclick` attribute (which a CSP with a nonce blocks anyway):
+- `resetConsent()` forgets the choice, fires `sd-consent-change` with both false and shows the banner again. Use it for a "Change cookie preferences" link. It is a module export, not a global, so wire it up from a module rather than an `onclick` attribute (which a CSP with a nonce blocks). Under such a CSP, put the code below in a `.js` file of your own, or give the inline script the site's nonce:
 
 ```html
 <a href="#" id="cookie-preferences">Change cookie preferences</a>
 <script type="module">
-  import { resetConsent } from "@splatdev/themes-core";
+  import { resetConsent } from "/App_Plugins/ThemesBase/dist/core.js";
   document.getElementById("cookie-preferences")
     .addEventListener("click", (e) => { e.preventDefault(); resetConsent(); });
 </script>
@@ -265,7 +285,7 @@ Import from those specifiers (`import { gql, COURSES } from "@splatdev/themes-co
 @{ Layout = "/Views/SdKit/_SdLayout.cshtml"; }
 ```
 
-It writes the `<html>` globals, the brand `<style>`, the import map and the `core.js` module, then a default `sd-nav` and `sd-footer` built from the root's `siteRoot` fields and its visible children, and an `sd-consent-banner`. Every read of the root checks the property exists first, so a root without `siteRoot` or `sdBrandSettings` still renders.
+It writes the `<html>` globals, the brand `<style>` and `<script type="module" src="/App_Plugins/ThemesBase/dist/core.js">`, then a default `sd-nav` and `sd-footer` built from the root's `siteRoot` fields and its visible children, and an `sd-consent-banner`. Every read of the root checks the property exists first, so a root without `siteRoot` or `sdBrandSettings` still renders.
 
 | Section | Required | Description |
 | --- | --- | --- |
@@ -290,13 +310,13 @@ A composition that kits add, together with `siteRoot`, to their root type. The l
 
 The four colours use `sdBrandColor`, an eye-dropper picker that stores a plain hex value, so any brand colour can be entered rather than one from a fixed palette.
 
-Every value is validated before it is written into the page: colours must be 3- or 6-digit hex, font names may contain only letters, digits, spaces and hyphens (up to 48 characters), and the radius must be a whole number of `px` or `rem` from one or two digits (`8px`, `1rem`; `0.5rem` is rejected). A value that fails is dropped, and the component fallback applies instead.
+Every value is validated before it is written into the page: colours must be 3- or 6-digit hex, font names may contain only letters, digits, spaces and hyphens (up to 48 characters), and the radius must be a number of `px` or `rem` with up to two whole digits and three decimals (`8px`, `0.5rem`, `1.125rem`). A value that fails is dropped, and the component fallback applies instead.
 
 ### Notes
 
 - **Fonts are emitted by name only.** The layout writes the font name into the token; it does not load the font. Load any web font yourself, through the `head` section.
-- **Content Security Policy.** The brand `<style>` and the import map are inline and carry no nonce. A site with a strict CSP must allow them. For the style, `style-src 'unsafe-inline'` is enough. For the import map it is not: browsers ignore `'unsafe-inline'` whenever the policy also carries a nonce, and `SplatDev.Umbraco.Plugins.Security` always sends one. On such a site the import map is blocked, so `core.js` itself still loads and the components still render, but any module that imports `lit` or `@splatdev/themes-core` by name fails with "Failed to resolve module specifier". The only remedy today is a `'sha256-…'` hash of the import map in `script-src`, and that hash changes with every package version because the map carries `?v=`.
-- **Caching.** The `?v=` on `core.js` and `lit.js` follows the package version, so an upgrade fetches fresh copies. The files under `chunks/` have no `?v=`; their names carry a content hash instead.
+- **Content Security Policy.** The brand `<style>` is inline and carries no nonce, so a site with a strict CSP must allow inline styles (`style-src 'unsafe-inline'`, or a hash). Scripts need nothing extra: the layout loads only a same-origin module file, which `script-src 'self'` covers.
+- **Caching.** `core.js` and `lit.js` keep the same URL across versions, so they are served with `Cache-Control: no-cache` and the browser revalidates them on every load; an upgrade is picked up at once. The files under `chunks/` keep the default caching, since their names carry a content hash.
 - **Marquee clones.** `sd-marquee` repeats its items by cloning them into its own light DOM with `slot="copy"`, `aria-hidden`, `inert` and `data-sd-clone`. A selector such as `sd-marquee > *` therefore matches the clones too; add `:not([data-sd-clone])` where that matters.
 - **Upgrading from 1.x.** The schema installs once, guarded by `config/themes/base/umbraco.yml.done`. A site that installed Base 1.x keeps that file, so `sdBrandColor` and `sdBrandSettings` are not added on upgrade; only new sites get them. To install them on an existing site, delete `config/themes/base/umbraco.yml.done` and restart. The existing types are updated in place, not recreated.
 

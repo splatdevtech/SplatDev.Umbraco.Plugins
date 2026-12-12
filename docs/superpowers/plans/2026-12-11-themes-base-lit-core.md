@@ -6,7 +6,7 @@
 
 **Architecture:**
 - **Client bundle.** A Vite library build in `SplatDev.Umbraco.Themes.Base/client` emits two entry modules, `lit.js` (one shared Lit runtime) and `core.js` (components, tokens, GraphQL client), into `App_Plugins/ThemesBase/dist/`. They are embedded in the assembly and served by composing a file provider.
-- **Page shell.** A Razor layout compiled into Base's assembly at `/Views/SdKit/_SdLayout.cshtml` emits brand tokens, an import map, the GraphQL endpoint and culture, the nav and the footer.
+- **Page shell.** A Razor layout compiled into Base's assembly at `/Views/SdKit/_SdLayout.cshtml` emits brand tokens, the core module script (no import map, per R8), the GraphQL endpoint and culture, the nav and the footer.
 - **Kits.** Kits mark `lit` and `@splatdev/themes-core` as external, and put editor content into component slots.
 
 **Tech Stack:** .NET 10, Umbraco 17.8.2, Razor SDK, Lit 3, TypeScript 5, Vite 6, Vitest 4 + jsdom, xUnit.
@@ -30,10 +30,12 @@
 
 ## Contract for plans 3–5 (fixed here)
 
-- **Import map specifiers.**
-  - `lit`, `lit/decorators.js`, `lit/directives/class-map.js`, `lit/directives/style-map.js`, `lit/directives/if-defined.js` and `lit/directives/repeat.js` all map to `/App_Plugins/ThemesBase/dist/lit.js`.
-  - `@splatdev/themes-core` maps to `/App_Plugins/ThemesBase/dist/core.js`.
-  - Kits mark `lit`, `/^lit\//` and `@splatdev/themes-core` as Rollup `external`.
+- **Module URLs (ruling R8: no import map).** An inline import map is blocked by any nonce-based CSP, so there is none.
+  - The layout loads `<script type="module" src="/App_Plugins/ThemesBase/dist/core.js">` (`SdPage.CoreModuleUrl`), with no `?v=`. Lit is `/App_Plugins/ThemesBase/dist/lit.js` (`SdPage.LitModuleUrl`).
+  - Kits import those exact strings; any other spelling, a query string included, is a second module instance whose `customElements.define` throws.
+  - Kit build recipe: Rollup `external: ['lit', /^lit\//, '@splatdev/themes-core']` plus `output.paths` mapping `lit` and every `lit/...` subpath to `/App_Plugins/ThemesBase/dist/lit.js` and `@splatdev/themes-core` to `/App_Plugins/ThemesBase/dist/core.js`.
+  - `lit.js` re-exports only `lit`, `lit/decorators.js` and the class-map, style-map, if-defined and repeat directives; any other `lit/directives/*` import fails with "does not provide an export", so a kit must bundle it itself or have it added to Base's `lit.ts`.
+  - Cache busting is `Cache-Control: no-cache` on `core.js` and `lit.js`; hashed `chunks/*` keep default caching.
 - **Page globals** on `<html>`: `lang` and `data-sd-culture` (the culture Umbraco resolved for the request, e.g. `pt-BR`) and `data-sd-graphql` (the endpoint path).
 - **Slot names:** `eyebrow`, `title`, `lead`, default (body), `media`, `actions`, `items`.
 - **Tokens.**
@@ -241,7 +243,7 @@
 - `BrandTokens.FromContent(IPublishedContent? root): IReadOnlyDictionary<string, string?>` reads those aliases where `root.HasProperty(alias)`.
 - `SdPage.Culture(IVariationContextAccessor accessor): string` returns `VariationContext?.Culture`, falling back to `CultureInfo.CurrentUICulture.Name`.
 - `SdPage.GraphQLPath(IConfiguration config): string` returns `config["SplatDev:GraphQL:Path"]`, or `"/graphql"` when that is empty.
-- `SdPage.AssetVersion: string` is the Base assembly's informational version, used as `?v=` on `core.js` and `lit.js`.
+- `SdPage.CoreModuleUrl` / `SdPage.LitModuleUrl` (consts) are the unversioned module URLs (R8 replaced `AssetVersion` and the import map).
 - The YAML adds the composition `sdBrandSettings` with the seven aliases above. Colours use the existing `colorPicker` data type; fonts and radius use `textStringShort`. Kits compose it, together with `siteRoot`, into their root.
 
 - [ ] **Step 1: Write the failing tests in `BrandTokensTests`.**
@@ -263,7 +265,7 @@
 - [ ] **Step 5: Implement `_SdLayout.cshtml`** (`@inherits UmbracoViewPage`).
   - **`<html>`:** `lang`, `data-sd-culture` and `data-sd-graphql`.
   - **`<head>`:** the meta, canonical and noindex handling copied from Base's `_Layout.cshtml`, then `<style>@Html.Raw(BrandTokens.Render(...))</style>` only when non-empty.
-  - **Scripts:** the import map from the Contract section, then `<script type="module" src="/App_Plugins/ThemesBase/dist/core.js?v=@SdPage.AssetVersion">`.
+  - **Scripts:** `<script type="module" src="@SdPage.CoreModuleUrl">` only (R8: no import map, no `?v=`).
   - **Header:** the `header` section, or the default `sd-nav`.
     - The logo comes from `siteLogo`, falling back to `siteName`.
     - Links are the root's visible children without `hideFromMenu`, labelled `menuTitle` or `Name`.
@@ -301,7 +303,7 @@
 - [ ] **Step 2: Write `tools/sd-core-smoke.sh <baseUrl>`** (bash, curl and jq). It exits non-zero on any failure and prints one line per check.
   - The raw HTML contains every slotted probe string.
   - `/App_Plugins/ThemesBase/dist/core.js` and `/lit.js` return 200 with a JavaScript content type.
-  - The import map script is present.
+  - No import map script is present (R8), and `core.js`/`lit.js` carry `Cache-Control: no-cache`.
   - The `<style>` block contains `--sd-color-primary:#8056D1`.
   - `data-sd-culture` is `en-US` on the en-US page and `pt-BR` on the pt-BR page.
 - [ ] **Step 3: Write `sd-core-check.mjs`** (Playwright, run through `tools/capture-dashboards/run-baseline.sh 17`). Its checks:
@@ -316,7 +318,7 @@
   - All checks pass. Record their output in the report.
   - The Base YAML installs once on this database. If Base's `umbraco.yml` fails to install (the composition clash seen before), that is a real finding: fix the YAML.
 - [ ] **Step 5: Update the README.**
-  - Add a "Kit core (Umbraco 17)" section covering: the Contract block (import map, globals, slots, tokens, consent), the layout path and sections, `sdBrandSettings`, and the fact that brand values are validated.
+  - Add a "Kit core (Umbraco 17)" section covering: the Contract block (module URLs and the kit build recipe, globals, slots, tokens, consent), the layout path and sections, `sdBrandSettings`, and the fact that brand values are validated.
   - Note: sites that already installed Base 1.x keep their `.done` sentinel, so `sdBrandSettings` installs only on new sites. Delete `config/themes/base/umbraco.yml.done` to reinstall.
   - Complete the `2.0.0` changelog entry.
 - [ ] **Step 6: Run the guards** from Task 1 Step 5, plus `npx vitest run` and `dotnet test SplatDev.Umbraco.Themes.Tests`.
