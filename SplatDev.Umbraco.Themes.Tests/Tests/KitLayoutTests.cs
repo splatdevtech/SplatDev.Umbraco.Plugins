@@ -98,6 +98,8 @@ public class KitLayoutTests
         src.Should().Contain("data-sd-culture=").And.Contain("data-sd-graphql=");
         src.Should().Contain("<main id=\"main-content\"");
         src.Should().Contain("<sd-consent-banner");
+        src.Should().Contain("<html lang=\"@culture\" data-sd-culture=\"@culture\"",
+            because: "lang and data-sd-culture must come from the same resolved culture");
     }
 
     [Fact]
@@ -119,6 +121,13 @@ public class KitLayoutTests
             .Build()
             .Deserialize<Dictionary<object, object>>(reader.ReadToEnd());
 
+        var brandColor = ((List<object>)root["dataTypes"]).Cast<Dictionary<object, object>>()
+            .SingleOrDefault(d => (d["alias"] as string) == "sdBrandColor");
+        brandColor.Should().NotBeNull(because: "brand colours need a free-hex editor, not fixed swatches");
+        brandColor!["editorUiAlias"].Should().Be("Umbraco.ColorPicker.EyeDropper");
+        var config = (Dictionary<object, object>)brandColor["config"];
+        config["showAlpha"].Should().Be("false");
+
         var docTypes = ((List<object>)root["documentTypes"]).Cast<Dictionary<object, object>>();
         var brand = docTypes.SingleOrDefault(d => (d["alias"] as string) == "sdBrandSettings");
         brand.Should().NotBeNull();
@@ -129,10 +138,10 @@ public class KitLayoutTests
 
         props.Keys.Should().BeEquivalentTo(
             "brandPrimary", "brandAccent", "brandInk", "brandSurface", "fontDisplay", "fontBody", "radius");
-        props["brandPrimary"].Should().Be("colorPicker");
-        props["brandAccent"].Should().Be("colorPicker");
-        props["brandInk"].Should().Be("colorPicker");
-        props["brandSurface"].Should().Be("colorPicker");
+        props["brandPrimary"].Should().Be("sdBrandColor");
+        props["brandAccent"].Should().Be("sdBrandColor");
+        props["brandInk"].Should().Be("sdBrandColor");
+        props["brandSurface"].Should().Be("sdBrandColor");
         props["fontDisplay"].Should().Be("textStringShort");
         props["fontBody"].Should().Be("textStringShort");
         props["radius"].Should().Be("textStringShort");

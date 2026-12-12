@@ -27,14 +27,13 @@
     }
 
     var culture = SdPage.Culture(VariationContextAccessor);
-    var lang = string.IsNullOrWhiteSpace(culture) ? "en" : culture;
     var graphQl = SdPage.GraphQLPath(Configuration);
 
     var pageTitle = ViewBag.Title as string ?? page?.Name ?? "Page";
     var metaTitle = PageString("metaTitle");
     var metaDescription = PageString("metaDescription");
     var noIndex = page != null && page.HasProperty("noIndex") && page.Value<bool>("noIndex");
-    var canonical = PageString("canonical");
+    var canonical = SdPage.SafeHref(PageString("canonical"));
     var displayTitle = !string.IsNullOrWhiteSpace(metaTitle) ? metaTitle : pageTitle;
 
     var brandCss = BrandTokens.Render(BrandTokens.FromContent(root));
@@ -50,10 +49,11 @@
     var navLinks = root?.Children()?
         .Where(c => c.IsVisible() && !IsHiddenFromMenu(c))
         .Select(c => (Label: MenuLabel(c), Url: c.Url()))
-        .Where(l => !string.IsNullOrWhiteSpace(l.Url))
+        .Where(l => !string.IsNullOrWhiteSpace(l.Url) && l.Url != "#")
         .ToList() ?? new List<(string Label, string Url)>();
 
     var headerCta = RootLink("headerCta");
+    var headerCtaUrl = SdPage.SafeHref(headerCta?.Url);
     var copyright = RootString("copyright");
     var social = new[]
         {
@@ -62,12 +62,12 @@
             (Alias: "facebook", Label: "Facebook"),
             (Alias: "instagram", Label: "Instagram"),
         }
-        .Select(s => (s.Label, Link: RootLink(s.Alias)))
-        .Where(s => !string.IsNullOrWhiteSpace(s.Link?.Url))
+        .Select(s => (s.Label, Url: SdPage.SafeHref(RootLink(s.Alias)?.Url)))
+        .Where(s => s.Url != null)
         .ToList();
 }
 <!DOCTYPE html>
-<html lang="@lang" data-sd-culture="@culture" data-sd-graphql="@graphQl">
+<html lang="@culture" data-sd-culture="@culture" data-sd-graphql="@graphQl">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -114,10 +114,10 @@
             {
                 <a slot="links" href="@link.Url">@link.Label</a>
             }
-            @if (!string.IsNullOrWhiteSpace(headerCta?.Url))
+            @if (headerCta != null && headerCtaUrl != null)
             {
                 var ctaTarget = string.IsNullOrWhiteSpace(headerCta.Target) ? null : headerCta.Target;
-                <a slot="cta" href="@headerCta.Url" target="@ctaTarget" rel="@(ctaTarget == "_blank" ? "noopener noreferrer" : null)">@(string.IsNullOrWhiteSpace(headerCta.Name) ? "Get started" : headerCta.Name)</a>
+                <a slot="cta" href="@headerCtaUrl" target="@ctaTarget" rel="@(ctaTarget == "_blank" ? "noopener noreferrer" : null)">@(string.IsNullOrWhiteSpace(headerCta.Name) ? "Get started" : headerCta.Name)</a>
             }
         </sd-nav>
     }
@@ -138,7 +138,7 @@
             }
             @foreach (var item in social)
             {
-                <a slot="social" href="@item.Link!.Url" target="_blank" rel="noopener noreferrer">@item.Label</a>
+                <a slot="social" href="@item.Url" target="_blank" rel="noopener noreferrer">@item.Label</a>
             }
             @foreach (var link in navLinks)
             {

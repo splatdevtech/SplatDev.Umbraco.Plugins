@@ -20,12 +20,50 @@ public static class SdPage
     /// <summary>Bare specifier to URL, as written into the import map.</summary>
     public static IReadOnlyDictionary<string, string> ImportMapEntries { get; } = BuildEntries();
 
-    /// <summary>The culture the client should use for this request.</summary>
+    /// <summary>Used when neither the variation context nor the UI culture names a culture.</summary>
+    public const string DefaultCulture = "en";
+
+    /// <summary>
+    /// The culture for this request: the variation context's culture, else
+    /// <see cref="CultureInfo.CurrentUICulture"/>, else <see cref="DefaultCulture"/>. Never empty,
+    /// so the layout writes the same value to <c>lang</c> and <c>data-sd-culture</c>.
+    /// </summary>
     public static string Culture(IVariationContextAccessor accessor)
     {
         var culture = accessor?.VariationContext?.Culture;
-        return string.IsNullOrEmpty(culture) ? CultureInfo.CurrentUICulture.Name : culture;
+        if (string.IsNullOrWhiteSpace(culture))
+        {
+            culture = CultureInfo.CurrentUICulture.Name;
+        }
+
+        return string.IsNullOrWhiteSpace(culture) ? DefaultCulture : culture;
     }
+
+    /// <summary>
+    /// Returns <paramref name="href"/> trimmed, or null when it is blank or uses a script-capable
+    /// scheme (<c>javascript:</c>, <c>data:</c>, <c>vbscript:</c>). The scheme is checked the way a
+    /// browser reads it: whitespace and control characters are ignored and case does not matter.
+    /// </summary>
+    public static string? SafeHref(string? href)
+    {
+        if (string.IsNullOrWhiteSpace(href))
+        {
+            return null;
+        }
+
+        var probe = new string(href.Where(c => !char.IsControl(c) && !char.IsWhiteSpace(c)).ToArray());
+        foreach (var scheme in UnsafeSchemes)
+        {
+            if (probe.StartsWith(scheme, StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
+            }
+        }
+
+        return href.Trim();
+    }
+
+    private static readonly string[] UnsafeSchemes = ["javascript:", "data:", "vbscript:"];
 
     /// <summary>The GraphQL endpoint path, from <c>SplatDev:GraphQL:Path</c>, defaulting to <c>/graphql</c>.</summary>
     public static string GraphQLPath(IConfiguration config)

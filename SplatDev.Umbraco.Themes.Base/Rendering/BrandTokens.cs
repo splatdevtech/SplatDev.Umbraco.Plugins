@@ -36,7 +36,7 @@ public static partial class BrandTokens
     [GeneratedRegex(@"^[A-Za-z0-9 \-]{1,48}$")]
     private static partial Regex FontPattern();
 
-    [GeneratedRegex(@"^\d{1,2}(px|rem)$")]
+    [GeneratedRegex(@"^[0-9]{1,2}(px|rem)$")]
     private static partial Regex RadiusPattern();
 
     /// <summary>
@@ -69,7 +69,8 @@ public static partial class BrandTokens
     /// <summary>
     /// Reads the brand aliases that <paramref name="root"/> has. Colour picker values are
     /// normalised to their colour, whether they arrive as a <see cref="ColorPickerValueConverter.PickedColor"/>
-    /// (picker configured with labels), a bare hex string or the stored JSON object.
+    /// (swatch picker configured with labels), a bare hex string (the eye dropper used by
+    /// <c>sdBrandColor</c>, e.g. <c>#8056d1</c>) or the stored JSON object.
     /// </summary>
     public static IReadOnlyDictionary<string, string?> FromContent(IPublishedContent? root)
     {

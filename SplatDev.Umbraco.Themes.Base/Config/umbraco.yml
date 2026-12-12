@@ -108,6 +108,15 @@ dataTypes:
         - value: "#999999"
           label: "Light"
 
+  # Free brand colour for sdBrandSettings: colorPicker above only offers fixed swatches,
+  # so a kit's own brand hex could not be entered. Stores a plain hex string.
+  - alias: sdBrandColor
+    name: Brand Colour
+    editorUiAlias: Umbraco.ColorPicker.EyeDropper
+    config:
+      showAlpha: false
+      showPalette: false
+
   # ── Block Lists ───────────────────────────
   - alias: navItemBlockList
     name: Navigation Items Block List
@@ -295,19 +304,19 @@ documentTypes:
         properties:
           - alias: brandPrimary
             name: Primary Colour
-            dataType: colorPicker
+            dataType: sdBrandColor
             description: "Main brand colour (buttons, links, highlights)"
           - alias: brandAccent
             name: Accent Colour
-            dataType: colorPicker
+            dataType: sdBrandColor
             description: "Secondary colour for accents and emphasis"
           - alias: brandInk
             name: Ink Colour
-            dataType: colorPicker
+            dataType: sdBrandColor
             description: "Main text colour"
           - alias: brandSurface
             name: Surface Colour
-            dataType: colorPicker
+            dataType: sdBrandColor
             description: "Page background colour"
           - alias: fontDisplay
             name: Display Font

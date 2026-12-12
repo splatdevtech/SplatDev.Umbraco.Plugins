@@ -172,6 +172,23 @@ public class BrandTokensTests
     }
 
     [Fact]
+    public void FromContent_EyeDropperLowercaseHex_PassesThroughAndRenders()
+    {
+        var values = BrandTokens.FromContent(Content(("brandSurface", "#8056d1")));
+
+        values["brandSurface"].Should().Be("#8056d1");
+        BrandTokens.Render(values).Should().Be(":root{--sd-color-surface:#8056d1}");
+    }
+
+    [Theory]
+    [InlineData("\u0668px")] // Arabic-Indic digit: \d would accept it, [0-9] does not
+    [InlineData("123px")]
+    public void Radius_OnlyAsciiDigits(string value)
+    {
+        Render(("radius", value)).Should().Be("");
+    }
+
+    [Fact]
     public void FromContent_FeedsRender()
     {
         var css = BrandTokens.Render(BrandTokens.FromContent(Content(
