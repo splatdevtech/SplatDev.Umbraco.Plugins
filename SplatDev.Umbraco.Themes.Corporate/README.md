@@ -7,9 +7,9 @@ Professional corporate theme for Umbraco. Provides home, about, services, team, 
 
 ## Supported Umbraco Versions
 
-| Package version | Umbraco | .NET |
-|---|---|---|
-| 2.0.x | 17.x | net10.0 |
+| Umbraco | .NET | Package Version |
+|---------|------|-----------------|
+| 17.x | net10.0 | 2.0.0-preview.1 |
 
 ## Features
 
@@ -87,9 +87,9 @@ Override CSS custom properties in your own stylesheet:
 
 ## Changelog
 
-### 2.0.0 — 2026-12-11
+### 2.0.0-preview.1 — 2026-12-11
 
-Targets Umbraco 17 (net10.0) only; Umbraco 13 sites stay on 1.x.
+Targets Umbraco 17 (net10.0) only; Umbraco 13 sites stay on 1.x. A preview: the shared Base 2.0 kit core is in place, and the redesigned Corporate theme ships as 2.0.0.
 
 ### 1.1.1 — 2026-12-06
 
