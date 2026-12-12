@@ -38,40 +38,37 @@ export function gql<T>(
   if (vars.culture === undefined && config.culture) vars.culture = config.culture;
 
   const key = `${config.endpoint}|${config.culture}|${query}|${JSON.stringify(vars)}`;
-  const hit = cache.get(key);
-  if (hit) return hit as Promise<T>;
+  // A caller joining an in-flight or settled query still honours its own signal.
+  const hit = cache.get(key) as Promise<T> | undefined;
+  if (hit) return withSignal(hit, opts.signal);
 
   const doFetch = opts.fetchImpl ?? fetch;
-  let p = cache.get(key) as Promise<T> | undefined;
-  if (!p) {
-    // The shared fetch deliberately ignores any caller's signal: one caller aborting
-    // must not reject everyone sharing the cached promise.
-    const created: Promise<T> = (async () => {
-      const res = await doFetch(config.endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ query, variables: vars }),
-      });
-      if (!res.ok) throw new GqlError(`GraphQL request failed (${res.status})`, { status: res.status });
-      let json: { data?: T; errors?: { message?: string; extensions?: { code?: string } }[] };
-      try {
-        json = await res.json();
-      } catch {
-        throw new GqlError("GraphQL response was not valid JSON", { status: res.status });
-      }
-      if (json.errors?.length) {
-        const first = json.errors[0];
-        throw new GqlError(first.message ?? "GraphQL error", { code: first.extensions?.code, status: res.status });
-      }
-      return json.data as T;
-    })();
-    p = created;
-    cache.set(key, created);
-    created.catch(() => {
-      if (cache.get(key) === created) cache.delete(key);
+  // The shared fetch deliberately ignores any caller's signal: one caller aborting
+  // must not reject everyone sharing the cached promise.
+  const created: Promise<T> = (async () => {
+    const res = await doFetch(config.endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ query, variables: vars }),
     });
-  }
-  return withSignal(p, opts.signal);
+    if (!res.ok) throw new GqlError(`GraphQL request failed (${res.status})`, { status: res.status });
+    let json: { data?: T; errors?: { message?: string; extensions?: { code?: string } }[] };
+    try {
+      json = await res.json();
+    } catch {
+      throw new GqlError("GraphQL response was not valid JSON", { status: res.status });
+    }
+    if (json.errors?.length) {
+      const first = json.errors[0];
+      throw new GqlError(first.message ?? "GraphQL error", { code: first.extensions?.code, status: res.status });
+    }
+    return json.data as T;
+  })();
+  cache.set(key, created);
+  created.catch(() => {
+    if (cache.get(key) === created) cache.delete(key);
+  });
+  return withSignal(created, opts.signal);
 }
 
 /** Rejects for this caller only when its own signal aborts; the shared promise is untouched. */

@@ -109,6 +109,36 @@ describe("gql abort safety", () => {
     await expect(gql("q", undefined, { config: cfg, fetchImpl: ok({}), signal: a.signal })).rejects.toMatchObject({ name: "AbortError" });
   });
 
+  it("an already-aborted caller joining an in-flight query rejects while the first still resolves", async () => {
+    const { fetchImpl, release, spy } = deferred();
+    const p1 = gql("q", undefined, { config: cfg, fetchImpl });
+    const a = new AbortController();
+    a.abort();
+    const p2 = gql("q", undefined, { config: cfg, fetchImpl, signal: a.signal });
+    // Rejects before the shared fetch settles, not after.
+    let settled = false;
+    p2.catch(() => (settled = true));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(settled).toBe(true);
+    await expect(p2).rejects.toMatchObject({ name: "AbortError" });
+    release();
+    await expect(p1).resolves.toEqual({ ok: 1 });
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it("a caller joining an in-flight query rejects when its own signal aborts later", async () => {
+    const { fetchImpl, release, spy } = deferred();
+    const p1 = gql("q", undefined, { config: cfg, fetchImpl });
+    const a = new AbortController();
+    const p2 = gql("q", undefined, { config: cfg, fetchImpl, signal: a.signal });
+    a.abort();
+    await expect(p2).rejects.toMatchObject({ name: "AbortError" });
+    release();
+    await expect(p1).resolves.toEqual({ ok: 1 });
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
   it("wraps a non-JSON 200 body in GqlError", async () => {
     const fetchImpl = vi.fn(async () => new Response("<html>proxy</html>", { status: 200 }));
     const err = await gql("q", undefined, { config: cfg, fetchImpl }).catch((e) => e);

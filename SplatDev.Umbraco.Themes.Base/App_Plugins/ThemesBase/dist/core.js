@@ -1,4 +1,4 @@
-import { i as d, n, r as $, a as p, b as l, t as u, A as S } from "./chunks/state-CxhrYE5D.js";
+import { i as d, n, r as x, a as p, b as l, t as u, A as k } from "./chunks/state-CxhrYE5D.js";
 const f = d`
   :host {
     display: block;
@@ -55,7 +55,7 @@ const f = d`
     grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
   }
 `;
-class D extends Error {
+class N extends Error {
   constructor(e, a = {}) {
     super(e), this.name = "GqlError", this.code = a.code, this.status = a.status;
   }
@@ -66,80 +66,75 @@ function R(t = document.documentElement) {
     culture: t.getAttribute("data-sd-culture") || t.getAttribute("lang") || ""
   };
 }
-const w = /* @__PURE__ */ new Map();
-function we() {
-  w.clear();
+const S = /* @__PURE__ */ new Map();
+function ye() {
+  S.clear();
 }
-function xe(t, e, a = {}) {
+function we(t, e, a = {}) {
   const s = a.config ?? R(), r = { ...e };
   r.culture === void 0 && s.culture && (r.culture = s.culture);
-  const o = `${s.endpoint}|${s.culture}|${t}|${JSON.stringify(r)}`, i = w.get(o);
-  if (i) return i;
-  const K = a.fetchImpl ?? fetch;
-  let N = w.get(o);
-  if (!N) {
-    const q = (async () => {
-      var U, G;
-      const y = await K(s.endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ query: t, variables: r })
-      });
-      if (!y.ok) throw new D(`GraphQL request failed (${y.status})`, { status: y.status });
-      let j;
-      try {
-        j = await y.json();
-      } catch {
-        throw new D("GraphQL response was not valid JSON", { status: y.status });
-      }
-      if ((U = j.errors) != null && U.length) {
-        const H = j.errors[0];
-        throw new D(H.message ?? "GraphQL error", { code: (G = H.extensions) == null ? void 0 : G.code, status: y.status });
-      }
-      return j.data;
-    })();
-    N = q, w.set(o, q), q.catch(() => {
-      w.get(o) === q && w.delete(o);
+  const o = `${s.endpoint}|${s.culture}|${t}|${JSON.stringify(r)}`, i = S.get(o);
+  if (i) return H(i, a.signal);
+  const K = a.fetchImpl ?? fetch, q = (async () => {
+    var B, U;
+    const y = await K(s.endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ query: t, variables: r })
     });
-  }
-  return Q(N, a.signal);
+    if (!y.ok) throw new N(`GraphQL request failed (${y.status})`, { status: y.status });
+    let j;
+    try {
+      j = await y.json();
+    } catch {
+      throw new N("GraphQL response was not valid JSON", { status: y.status });
+    }
+    if ((B = j.errors) != null && B.length) {
+      const G = j.errors[0];
+      throw new N(G.message ?? "GraphQL error", { code: (U = G.extensions) == null ? void 0 : U.code, status: y.status });
+    }
+    return j.data;
+  })();
+  return S.set(o, q), q.catch(() => {
+    S.get(o) === q && S.delete(o);
+  }), H(q, a.signal);
 }
-function Q(t, e) {
+function H(t, e) {
   return e ? e.aborted ? Promise.reject(new DOMException("Aborted", "AbortError")) : new Promise((a, s) => {
     const r = () => s(new DOMException("Aborted", "AbortError"));
     e.addEventListener("abort", r, { once: !0 }), t.then(a, s).finally(() => e.removeEventListener("abort", r));
   }) : t;
 }
-const $e = `query Courses($category: String, $first: Int, $skip: Int, $culture: String) {
+const xe = `query Courses($category: String, $first: Int, $skip: Int, $culture: String) {
   courses(category: $category, first: $first, skip: $skip, culture: $culture) {
     key name url category summary imageUrl startDate durationHours format classSize seatsLeft enrolUrl
   }
-}`, ke = `query CaseStudies($industry: String, $first: Int, $skip: Int, $culture: String) {
+}`, $e = `query CaseStudies($industry: String, $first: Int, $skip: Int, $culture: String) {
   caseStudies(industry: $industry, first: $first, skip: $skip, culture: $culture) {
     key name url industry summary imageUrl
   }
-}`, Se = `query Articles($first: Int, $skip: Int, $culture: String) {
+}`, ke = `query Articles($first: Int, $skip: Int, $culture: String) {
   articles(first: $first, skip: $skip, culture: $culture) {
     key name url summary imageUrl publishDate
   }
-}`, Ce = `query PricingPlans($culture: String) {
+}`, Se = `query PricingPlans($culture: String) {
   pricingPlans(culture: $culture) {
     key name description monthlyPrice yearlyPrice currency features isPopular ctaText ctaUrl sortOrder
   }
-}`, _e = `query Testimonials($kind: String, $first: Int, $skip: Int, $culture: String) {
+}`, Ce = `query Testimonials($kind: String, $first: Int, $skip: Int, $culture: String) {
   testimonials(kind: $kind, first: $first, skip: $skip, culture: $culture) {
     key quote authorName authorRole kind photoUrl
   }
-}`, Oe = `query Changelog($first: Int, $skip: Int, $culture: String) {
+}`, _e = `query Changelog($first: Int, $skip: Int, $culture: String) {
   changelog(first: $first, skip: $skip, culture: $culture) {
     key version title body releaseDate
   }
-}`, Ee = `query AppConfig($culture: String) {
+}`, Oe = `query AppConfig($culture: String) {
   appConfig(culture: $culture) {
     iosStoreUrl androidStoreUrl minimumIosVersion minimumAndroidVersion featureFlags
   }
 }`;
-class Le {
+class Ee {
   constructor(e, a) {
     this.host = e, this.run = a, this.status = "idle", e.addController(this);
   }
@@ -166,10 +161,10 @@ class Le {
     this.host.requestUpdate();
   }
 }
-const z = "sd-consent", F = "sd-consent-change", T = "sd-consent-reset";
+const M = "sd-consent", F = "sd-consent-change", D = "sd-consent-reset";
 function W() {
   try {
-    const t = window.localStorage.getItem(z);
+    const t = window.localStorage.getItem(M);
     if (!t) return null;
     const e = JSON.parse(t);
     return !e || typeof e != "object" || e.v !== 1 || typeof e.analytics != "boolean" || typeof e.marketing != "boolean" ? null : { v: 1, analytics: e.analytics, marketing: e.marketing, at: String(e.at ?? "") };
@@ -177,11 +172,11 @@ function W() {
     return null;
   }
 }
-function Pe(t) {
+function Le(t) {
   const e = W();
   return e ? e[t] === !0 : !1;
 }
-function V(t) {
+function Q(t) {
   const e = {
     v: 1,
     analytics: t.analytics,
@@ -189,24 +184,24 @@ function V(t) {
     at: (/* @__PURE__ */ new Date()).toISOString()
   };
   try {
-    window.localStorage.setItem(z, JSON.stringify(e));
+    window.localStorage.setItem(M, JSON.stringify(e));
   } catch {
   }
   return window.dispatchEvent(
     new CustomEvent(F, { detail: { analytics: e.analytics, marketing: e.marketing } })
   ), e;
 }
-function qe() {
+function Pe() {
   try {
-    window.localStorage.removeItem(z);
+    window.localStorage.removeItem(M);
   } catch {
   }
-  window.dispatchEvent(new CustomEvent(F, { detail: { analytics: !1, marketing: !1 } })), window.dispatchEvent(new CustomEvent(T));
+  window.dispatchEvent(new CustomEvent(F, { detail: { analytics: !1, marketing: !1 } })), window.dispatchEvent(new CustomEvent(D));
 }
-var X = Object.defineProperty, Y = Object.getOwnPropertyDescriptor, O = (t, e, a, s) => {
-  for (var r = s > 1 ? void 0 : s ? Y(e, a) : e, o = t.length - 1, i; o >= 0; o--)
+var V = Object.defineProperty, X = Object.getOwnPropertyDescriptor, O = (t, e, a, s) => {
+  for (var r = s > 1 ? void 0 : s ? X(e, a) : e, o = t.length - 1, i; o >= 0; o--)
     (i = t[o]) && (r = (s ? i(e, a, r) : i(r)) || r);
-  return s && r && X(e, a, r), r;
+  return s && r && V(e, a, r), r;
 };
 let v = class extends p {
   constructor() {
@@ -284,17 +279,17 @@ O([
   n({ type: Boolean, reflect: !0 })
 ], v.prototype, "scrolled", 2);
 O([
-  $()
+  x()
 ], v.prototype, "open", 2);
 v = O([
   u("sd-nav")
 ], v);
-var Z = Object.getOwnPropertyDescriptor, ee = (t, e, a, s) => {
-  for (var r = s > 1 ? void 0 : s ? Z(e, a) : e, o = t.length - 1, i; o >= 0; o--)
+var Y = Object.getOwnPropertyDescriptor, Z = (t, e, a, s) => {
+  for (var r = s > 1 ? void 0 : s ? Y(e, a) : e, o = t.length - 1, i; o >= 0; o--)
     (i = t[o]) && (r = i(r) || r);
   return r;
 };
-let M = class extends p {
+let T = class extends p {
   render() {
     return l`
       <footer>
@@ -311,7 +306,7 @@ let M = class extends p {
     `;
   }
 };
-M.styles = [
+T.styles = [
   f,
   d`
       :host {
@@ -340,13 +335,13 @@ M.styles = [
       }
     `
 ];
-M = ee([
+T = Z([
   u("sd-footer")
-], M);
-var te = Object.defineProperty, re = Object.getOwnPropertyDescriptor, E = (t, e, a, s) => {
-  for (var r = s > 1 ? void 0 : s ? re(e, a) : e, o = t.length - 1, i; o >= 0; o--)
+], T);
+var ee = Object.defineProperty, te = Object.getOwnPropertyDescriptor, E = (t, e, a, s) => {
+  for (var r = s > 1 ? void 0 : s ? te(e, a) : e, o = t.length - 1, i; o >= 0; o--)
     (i = t[o]) && (r = (s ? i(e, a, r) : i(r)) || r);
-  return s && r && te(e, a, r), r;
+  return s && r && ee(e, a, r), r;
 };
 let b = class extends p {
   constructor() {
@@ -355,13 +350,13 @@ let b = class extends p {
     };
   }
   connectedCallback() {
-    super.connectedCallback(), this.visible = W() === null, window.addEventListener(T, this.onReset);
+    super.connectedCallback(), this.visible = W() === null, window.addEventListener(D, this.onReset);
   }
   disconnectedCallback() {
-    super.disconnectedCallback(), window.removeEventListener(T, this.onReset);
+    super.disconnectedCallback(), window.removeEventListener(D, this.onReset);
   }
   choose(t) {
-    V({ analytics: t, marketing: t }), this.visible = !1;
+    Q({ analytics: t, marketing: t }), this.visible = !1;
   }
   render() {
     return this.visible ? l`
@@ -374,7 +369,7 @@ let b = class extends p {
           </div>
         </div>
       </section>
-    ` : S;
+    ` : k;
   }
 };
 b.styles = [
@@ -415,15 +410,15 @@ E([
   n({ type: String, attribute: "banner-label" })
 ], b.prototype, "bannerLabel", 2);
 E([
-  $()
+  x()
 ], b.prototype, "visible", 2);
 b = E([
   u("sd-consent-banner")
 ], b);
-var se = Object.defineProperty, ae = Object.getOwnPropertyDescriptor, k = (t, e, a, s) => {
-  for (var r = s > 1 ? void 0 : s ? ae(e, a) : e, o = t.length - 1, i; o >= 0; o--)
+var re = Object.defineProperty, se = Object.getOwnPropertyDescriptor, $ = (t, e, a, s) => {
+  for (var r = s > 1 ? void 0 : s ? se(e, a) : e, o = t.length - 1, i; o >= 0; o--)
     (i = t[o]) && (r = (s ? i(e, a, r) : i(r)) || r);
-  return s && r && se(e, a, r), r;
+  return s && r && re(e, a, r), r;
 };
 let h = class extends p {
   constructor() {
@@ -467,22 +462,22 @@ h.styles = [
       .ghost:hover:not(:disabled) { color: var(--sd-color-primary, #2563eb); }
     `
 ];
-k([
+$([
   n({ type: String, reflect: !0 })
 ], h.prototype, "variant", 2);
-k([
+$([
   n({ type: String, reflect: !0 })
 ], h.prototype, "size", 2);
-k([
+$([
   n({ type: String })
 ], h.prototype, "href", 2);
-k([
+$([
   n({ type: Boolean, reflect: !0 })
 ], h.prototype, "disabled", 2);
-k([
+$([
   n({ type: Boolean, reflect: !0, attribute: "full-width" })
 ], h.prototype, "fullWidth", 2);
-h = k([
+h = $([
   u("sd-button")
 ], h);
 function J() {
@@ -492,7 +487,7 @@ function J() {
     return !1;
   }
 }
-function oe(t, e, a = { threshold: 0.15 }) {
+function ae(t, e, a = { threshold: 0.15 }) {
   if (typeof IntersectionObserver > "u")
     return e(), () => {
     };
@@ -505,10 +500,10 @@ function oe(t, e, a = { threshold: 0.15 }) {
   }, a);
   return s.observe(t), () => s.disconnect();
 }
-var ie = Object.defineProperty, ne = Object.getOwnPropertyDescriptor, m = (t, e, a, s) => {
-  for (var r = s > 1 ? void 0 : s ? ne(e, a) : e, o = t.length - 1, i; o >= 0; o--)
+var oe = Object.defineProperty, ie = Object.getOwnPropertyDescriptor, m = (t, e, a, s) => {
+  for (var r = s > 1 ? void 0 : s ? ie(e, a) : e, o = t.length - 1, i; o >= 0; o--)
     (i = t[o]) && (r = (s ? i(e, a, r) : i(r)) || r);
-  return s && r && ie(e, a, r), r;
+  return s && r && oe(e, a, r), r;
 };
 let c = class extends p {
   constructor() {
@@ -518,7 +513,7 @@ let c = class extends p {
   }
   watch() {
     var t;
-    (t = this.stop) == null || t.call(this), this.stop = oe(this, () => {
+    (t = this.stop) == null || t.call(this), this.stop = ae(this, () => {
       this.shown = !0, this.revealed = !0;
     });
   }
@@ -595,24 +590,24 @@ m([
   n({ type: Boolean, attribute: "full-width" })
 ], c.prototype, "fullWidth", 2);
 m([
-  $()
+  x()
 ], c.prototype, "revealed", 2);
 m([
-  $()
+  x()
 ], c.prototype, "hasHead", 2);
 m([
-  $()
+  x()
 ], c.prototype, "hasMedia", 2);
 m([
-  $()
+  x()
 ], c.prototype, "hasItems", 2);
 c = m([
   u("sd-section")
 ], c);
-var le = Object.defineProperty, de = Object.getOwnPropertyDescriptor, B = (t, e, a, s) => {
-  for (var r = s > 1 ? void 0 : s ? de(e, a) : e, o = t.length - 1, i; o >= 0; o--)
+var ne = Object.defineProperty, le = Object.getOwnPropertyDescriptor, z = (t, e, a, s) => {
+  for (var r = s > 1 ? void 0 : s ? le(e, a) : e, o = t.length - 1, i; o >= 0; o--)
     (i = t[o]) && (r = (s ? i(e, a, r) : i(r)) || r);
-  return s && r && le(e, a, r), r;
+  return s && r && ne(e, a, r), r;
 };
 let C = class extends p {
   constructor() {
@@ -661,21 +656,21 @@ C.styles = [
       @keyframes sd-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
     `
 ];
-B([
+z([
   n({ type: Number })
 ], C.prototype, "speed", 2);
-B([
+z([
   n({ type: Boolean, reflect: !0 })
 ], C.prototype, "paused", 2);
-C = B([
+C = z([
   u("sd-marquee")
 ], C);
-var ce = Object.defineProperty, pe = Object.getOwnPropertyDescriptor, A = (t, e, a, s) => {
-  for (var r = s > 1 ? void 0 : s ? pe(e, a) : e, o = t.length - 1, i; o >= 0; o--)
+var de = Object.defineProperty, ce = Object.getOwnPropertyDescriptor, A = (t, e, a, s) => {
+  for (var r = s > 1 ? void 0 : s ? ce(e, a) : e, o = t.length - 1, i; o >= 0; o--)
     (i = t[o]) && (r = (s ? i(e, a, r) : i(r)) || r);
-  return s && r && ce(e, a, r), r;
+  return s && r && de(e, a, r), r;
 };
-let x = class extends p {
+let w = class extends p {
   constructor() {
     super(...arguments), this.position = 50, this.beforeLabel = "Before", this.afterLabel = "After";
   }
@@ -701,7 +696,7 @@ let x = class extends p {
     `;
   }
 };
-x.styles = [
+w.styles = [
   f,
   d`
       :host { position: relative; user-select: none; -webkit-user-select: none; }
@@ -734,24 +729,24 @@ x.styles = [
 ];
 A([
   n({ type: Number })
-], x.prototype, "position", 2);
+], w.prototype, "position", 2);
 A([
   n({ type: String, attribute: "before-label" })
-], x.prototype, "beforeLabel", 2);
+], w.prototype, "beforeLabel", 2);
 A([
   n({ type: String, attribute: "after-label" })
-], x.prototype, "afterLabel", 2);
-x = A([
+], w.prototype, "afterLabel", 2);
+w = A([
   u("sd-before-after")
-], x);
-var ue = Object.defineProperty, fe = Object.getOwnPropertyDescriptor, L = (t, e, a, s) => {
-  for (var r = s > 1 ? void 0 : s ? fe(e, a) : e, o = t.length - 1, i; o >= 0; o--)
+], w);
+var pe = Object.defineProperty, ue = Object.getOwnPropertyDescriptor, L = (t, e, a, s) => {
+  for (var r = s > 1 ? void 0 : s ? ue(e, a) : e, o = t.length - 1, i; o >= 0; o--)
     (i = t[o]) && (r = (s ? i(e, a, r) : i(r)) || r);
-  return s && r && ue(e, a, r), r;
+  return s && r && pe(e, a, r), r;
 };
-let he = 0, _ = class extends p {
+let fe = 0, _ = class extends p {
   constructor() {
-    super(...arguments), this.open = !1, this.headingLevel = 3, this.uid = ++he;
+    super(...arguments), this.open = !1, this.headingLevel = 3, this.uid = ++fe;
   }
   toggle() {
     this.open = !this.open;
@@ -845,14 +840,14 @@ L([
 I = L([
   u("sd-faq")
 ], I);
-var me = Object.defineProperty, ve = Object.getOwnPropertyDescriptor, P = (t, e, a, s) => {
-  for (var r = s > 1 ? void 0 : s ? ve(e, a) : e, o = t.length - 1, i; o >= 0; o--)
+var he = Object.defineProperty, me = Object.getOwnPropertyDescriptor, P = (t, e, a, s) => {
+  for (var r = s > 1 ? void 0 : s ? me(e, a) : e, o = t.length - 1, i; o >= 0; o--)
     (i = t[o]) && (r = (s ? i(e, a, r) : i(r)) || r);
-  return s && r && me(e, a, r), r;
+  return s && r && he(e, a, r), r;
 };
-const be = l`<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+const ve = l`<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
   <rect x="7" y="2.5" width="10" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
-  <circle cx="12" cy="18.5" r="1" fill="currentColor"/></svg>`, ge = l`<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+  <circle cx="12" cy="18.5" r="1" fill="currentColor"/></svg>`, be = l`<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
   <path d="M7 4.5v15l12-7.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
 let g = class extends p {
   constructor() {
@@ -860,11 +855,11 @@ let g = class extends p {
   }
   badge(t, e, a, s) {
     const r = (t ?? "").trim(), o = /^(javascript|data|vbscript):/i.test(r.replace(/[\u0000-\u0020]/g, ""));
-    return r && !o ? l`<a part=${s} href=${r} rel="noopener">${a}<span>${e}</span></a>` : S;
+    return r && !o ? l`<a part=${s} href=${r} rel="noopener">${a}<span>${e}</span></a>` : k;
   }
   render() {
-    const t = this.badge(this.iosHref, this.iosLabel, be, "ios"), e = this.badge(this.androidHref, this.androidLabel, ge, "android");
-    return t === S && e === S ? S : l`<div class="row">${t}${e}</div>`;
+    const t = this.badge(this.iosHref, this.iosLabel, ve, "ios"), e = this.badge(this.androidHref, this.androidLabel, be, "android");
+    return t === k && e === k ? k : l`<div class="row">${t}${e}</div>`;
   }
 };
 g.styles = [
@@ -900,31 +895,31 @@ g = P([
   u("sd-store-badges")
 ], g);
 export {
-  Ee as APP_CONFIG,
-  Se as ARTICLES,
-  ke as CASE_STUDIES,
-  Oe as CHANGELOG,
-  $e as COURSES,
-  Le as GqlController,
-  D as GqlError,
-  Ce as PRICING_PLANS,
-  x as SdBeforeAfter,
+  Oe as APP_CONFIG,
+  ke as ARTICLES,
+  $e as CASE_STUDIES,
+  _e as CHANGELOG,
+  xe as COURSES,
+  Ee as GqlController,
+  N as GqlError,
+  Se as PRICING_PLANS,
+  w as SdBeforeAfter,
   h as SdButton,
   b as SdConsentBanner,
   I as SdFaq,
   _ as SdFaqItem,
-  M as SdFooter,
+  T as SdFooter,
   C as SdMarquee,
   v as SdNav,
   c as SdSection,
   g as SdStoreBadges,
-  _e as TESTIMONIALS,
-  we as clearGqlCache,
-  xe as gql,
-  Pe as hasConsent,
+  Ce as TESTIMONIALS,
+  ye as clearGqlCache,
+  we as gql,
+  Le as hasConsent,
   R as readConfig,
   W as readConsent,
-  qe as resetConsent,
+  Pe as resetConsent,
   f as sdBaseStyles,
-  V as writeConsent
+  Q as writeConsent
 };
