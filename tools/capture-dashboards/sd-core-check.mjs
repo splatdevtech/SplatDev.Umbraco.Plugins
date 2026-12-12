@@ -15,15 +15,21 @@
  *   3. with reducedMotion 'reduce' the marquee is paused;
  *   4. on the pt-BR page, gql(COURSES, {first: 1}) returns at least one course;
  *   5. with /graphql answering 500, a GqlController on #probe-courses ends in "error" and the
- *      server-rendered article is still there and visible.
+ *      server-rendered article (slot="items") is still there and visible;
+ *   6. under the site's real CSP, a kit's imports work: import() of the two absolute module URLs
+ *      (SdPage.CoreModuleUrl / LitModuleUrl) succeeds, and importing core a second time is the
+ *      same instance, with no console error and no redefinition error.
  *
- * Core exports are imported from the exact module URL the layout loaded (with its ?v=). Importing a
- * different URL would evaluate a second copy, which re-registers the sd-* elements and throws.
+ * Kits import those exact URLs; there is no import map (an inline one is blocked by nonce-based
+ * CSPs) and no ?v= (a different URL would evaluate a second copy, which re-registers the sd-*
+ * elements and throws). No context here uses bypassCSP.
  */
 import { chromium } from "playwright";
 
 const BASE = process.env.BASE_URL || "http://127.0.0.1:5000";
 const EN = `${BASE}/sd-core-probe/`;
+const CORE_URL = "/App_Plugins/ThemesBase/dist/core.js";
+const LIT_URL = "/App_Plugins/ThemesBase/dist/lit.js";
 const PT = `${BASE}/sd-core-probe-pt/`;
 const TAGS = [
   "sd-nav", "sd-footer", "sd-consent-banner", "sd-button", "sd-section", "sd-marquee",
@@ -121,8 +127,7 @@ try {
     const res = await page.goto(PT, { waitUntil: "networkidle", timeout: 120_000 });
     result(res?.status() === 200, "pt-BR probe page is 200", `HTTP ${res?.status()}`);
     const out = await page.evaluate(async () => {
-      // The exact module URL the layout loaded, ?v= included.
-      const core = await import(document.querySelector('script[type="module"][src*="/ThemesBase/dist/core.js"]').getAttribute("src"));
+      const core = await import("/App_Plugins/ThemesBase/dist/core.js");
       try {
         const data = await core.gql(core.COURSES, { first: 1 });
         return { culture: core.readConfig().culture, courses: data?.courses ?? null };
@@ -146,8 +151,7 @@ try {
       return route.fulfill({ status: 500, contentType: "application/json", body: '{"errors":[{"message":"forced"}]}' });
     });
     const out = await page.evaluate(async () => {
-      // The exact module URL the layout loaded, ?v= included.
-      const core = await import(document.querySelector('script[type="module"][src*="/ThemesBase/dist/core.js"]').getAttribute("src"));
+      const core = await import("/App_Plugins/ThemesBase/dist/core.js");
       core.clearGqlCache();
       const host = document.querySelector("#probe-courses");
       const ctrl = new core.GqlController(host, (cfg, signal) =>
@@ -156,7 +160,7 @@ try {
         await new Promise((r) => setTimeout(r, 50));
       }
       await host.updateComplete;
-      const article = host.querySelector(":scope > article.probe-course");
+      const article = host.querySelector(':scope > article[slot="items"].probe-course');
       const box = article?.getBoundingClientRect();
       return {
         status: ctrl.status,
@@ -169,6 +173,40 @@ try {
       "GqlController on #probe-courses reaches 'error' on a 500", `routed=${routed} ${JSON.stringify(out)}`);
     result(out.article === "probe-course-server" && out.visible,
       "server-rendered course article stays in place and visible", JSON.stringify(out));
+    await context.close();
+  }
+
+  // 6. A kit's imports, under the real CSP: absolute URLs, one instance.
+  {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    const problems = [];
+    page.on("console", (m) => { if (m.type() === "error") problems.push(`console: ${m.text()}`); });
+    page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
+    const res = await page.goto(EN, { waitUntil: "networkidle", timeout: 120_000 });
+    const csp = res?.headers()["content-security-policy"] ?? "";
+    result(/nonce-/.test(csp), "page is served under a nonce-based CSP", csp || "<no CSP header>");
+    const out = await page.evaluate(async ({ coreUrl, litUrl }) => {
+      const r = {};
+      try {
+        const lit = await import(litUrl);
+        r.lit = typeof lit.LitElement === "function" && typeof lit.html === "function" && typeof lit.customElement === "function";
+      } catch (e) { r.lit = `FAILED: ${e.message}`; }
+      try {
+        const core = await import(coreUrl);
+        r.core = typeof core.gql === "function" && typeof core.SdSection === "function";
+        const again = await import(coreUrl);
+        r.sameInstance = again === core;
+        r.sameElement = customElements.get("sd-section") === core.SdSection;
+      } catch (e) { r.core = `FAILED: ${e.message}`; }
+      return r;
+    }, { coreUrl: CORE_URL, litUrl: LIT_URL });
+    await page.waitForTimeout(300);
+    result(out.lit === true, `import("${LIT_URL}") works under the CSP`, JSON.stringify(out));
+    result(out.core === true, `import("${CORE_URL}") works under the CSP`, JSON.stringify(out));
+    result(out.sameInstance === true && out.sameElement === true,
+      "a second import of core is the same instance as the layout's", JSON.stringify(out));
+    result(problems.length === 0, "no console error or redefinition error from the imports", problems.join(" | "));
     await context.close();
   }
 } catch (e) {

@@ -11,9 +11,10 @@
 # SD_CORE_FIXTURE=1 GRAPHQL_SMOKE_FIXTURE=1): a kit page on /Views/SdKit/_SdLayout.cshtml at
 # /sd-core-probe/ (en-US) and /sd-core-probe-pt/ (pt-BR), brandPrimary #8056D1.
 #
-# Checks: the raw HTML carries every slotted probe string; core.js and lit.js are served as
-# JavaScript; the import map is present; the brand <style> carries --sd-color-primary; and
-# data-sd-culture is the page's culture on both variants.
+# Checks: the raw HTML carries every slotted probe string; the layout loads core.js from its one
+# unversioned URL and writes no import map (an inline one is blocked by nonce-based CSPs); core.js
+# and lit.js are served as JavaScript with Cache-Control: no-cache; the brand <style> carries
+# --sd-color-primary; and data-sd-culture is the page's culture on both variants.
 #
 # The browser half (elements defined, consent, reduced motion, gql, fallback) is
 # tools/capture-dashboards/sd-core-check.mjs.
@@ -60,35 +61,50 @@ else
   fail "sd-store-badges carries ios-href"
 fi
 
-# The module the layout loads, with its ?v=, and the import map's lit entry.
-CORE_SRC=$(printf '%s' "$EN_HTML" | grep -oE '<script type="module" src="[^"]*core\.js[^"]*"' | head -1 | sed -E 's/.*src="([^"]*)"/\1/')
-MAP=$(printf '%s' "$EN_HTML" | tr '\n' ' ' | grep -oE '<script type="importmap">[^<]*</script>' | head -1 \
-  | sed -E 's#<script type="importmap">(.*)</script>#\1#')
-if [ -n "$MAP" ] && printf '%s' "$MAP" | jq -e '.imports.lit | type == "string"' >/dev/null 2>&1; then
-  pass "import map present with a lit entry"
+# The layout loads core.js from exactly SdPage.CoreModuleUrl (no query string) and has no import map.
+CORE_URL=/App_Plugins/ThemesBase/dist/core.js
+LIT_URL=/App_Plugins/ThemesBase/dist/lit.js
+CORE_SRCS=$(printf '%s' "$EN_HTML" | grep -oE '<script type="module" src="[^"]*"' | sed -E 's/.*src="([^"]*)"/\1/' | sort -u)
+if [ "$CORE_SRCS" = "$CORE_URL" ]; then
+  pass "layout loads core.js as $CORE_URL, unversioned"
 else
-  fail "import map present with a lit entry" "${MAP:-<none>}"
+  fail "layout loads core.js as $CORE_URL, unversioned" "module srcs: ${CORE_SRCS:-<none>}"
 fi
-LIT_SRC=$(printf '%s' "$MAP" | jq -r '.imports.lit // empty' 2>/dev/null)
+if printf '%s' "$EN_HTML" | grep -qF 'type="importmap"'; then
+  fail "no import map in the page"
+else
+  pass "no import map in the page"
+fi
 
-for pair in "core.js|${CORE_SRC:-/App_Plugins/ThemesBase/dist/core.js}" "lit.js|${LIT_SRC:-/App_Plugins/ThemesBase/dist/lit.js}"; do
-  name="${pair%%|*}"; path="${pair#*|}"
-  fetch "$path"
-  if [ "$STATUS" = 200 ] && printf '%s' "$CTYPE" | grep -qiE 'javascript'; then
-    pass "$name ($path) is 200 $CTYPE"
+for path in "$CORE_URL" "$LIT_URL"; do
+  out=$(curl -s -D - -o /dev/null "$BASE$path")
+  status=$(printf '%s' "$out" | head -1 | awk '{print $2}')
+  ctype=$(printf '%s' "$out" | grep -i '^content-type:' | head -1 | cut -d' ' -f2- | tr -d '\r')
+  cc=$(printf '%s' "$out" | grep -i '^cache-control:' | head -1 | cut -d' ' -f2- | tr -d '\r')
+  if [ "$status" = 200 ] && printf '%s' "$ctype" | grep -qi javascript; then
+    pass "$path is 200 $ctype"
   else
-    fail "$name ($path) is 200 JavaScript" "HTTP $STATUS '$CTYPE'"
+    fail "$path is 200 JavaScript" "HTTP $status '$ctype'"
+  fi
+  if printf '%s' "$cc" | grep -qi 'no-cache'; then
+    pass "$path has Cache-Control: $cc"
+  else
+    fail "$path has Cache-Control containing no-cache" "got '${cc}'"
   fi
 done
-# And the bare paths the brief names, without ?v=.
-for path in /App_Plugins/ThemesBase/dist/core.js /App_Plugins/ThemesBase/dist/lit.js; do
-  fetch "$path"
-  if [ "$STATUS" = 200 ] && printf '%s' "$CTYPE" | grep -qiE 'javascript'; then
-    pass "$path is 200 $CTYPE"
+
+# The hashed chunks core.js imports keep the default caching (their names change per build).
+CHUNK=$(curl -s "$BASE$CORE_URL" | grep -oE 'chunks/[A-Za-z0-9_.-]+\.js' | head -1)
+if [ -n "$CHUNK" ]; then
+  cc=$(curl -s -D - -o /dev/null "$BASE/App_Plugins/ThemesBase/dist/$CHUNK" | grep -i '^cache-control:' | head -1 | tr -d '\r')
+  if printf '%s' "$cc" | grep -qi 'no-cache'; then
+    fail "hashed $CHUNK keeps default caching" "got '$cc'"
   else
-    fail "$path is 200 JavaScript" "HTTP $STATUS '$CTYPE'"
+    pass "hashed $CHUNK keeps default caching (${cc:-no Cache-Control})"
   fi
-done
+else
+  fail "core.js imports a hashed chunk"
+fi
 
 STYLE=$(printf '%s' "$EN_HTML" | tr '\n' ' ' | grep -oE '<style>[^<]*</style>' | head -1)
 if printf '%s' "$STYLE" | grep -qF -- "--sd-color-primary:$BRAND"; then

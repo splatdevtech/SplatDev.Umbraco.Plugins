@@ -64,9 +64,8 @@ public sealed class SdCoreFixtureSeeder(
     public const string BrandPrimary = "#8056D1";
 
     /// <summary>
-    /// Every core tag with slotted probe text. The course article sits in sd-section's default slot:
-    /// sd-section has no "items" slot, and an element assigned to a slot that does not exist is not
-    /// rendered, so the fallback check would pass on invisible markup.
+    /// Every core tag with slotted probe text. The server-rendered course article sits in
+    /// sd-section's <c>items</c> slot, the grid a kit fills from GraphQL.
     /// </summary>
     internal const string TemplateContent = """
         @inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage
@@ -92,7 +91,7 @@ public sealed class SdCoreFixtureSeeder(
         <sd-store-badges id="probe-badges" ios-href="https://apps.apple.com/app/id000000000"></sd-store-badges>
         <sd-section id="probe-courses">
             <h2 slot="title">probe-courses-title</h2>
-            <article class="probe-course"><h3>probe-course-server</h3></article>
+            <article slot="items" class="probe-course"><h3>probe-course-server</h3></article>
         </sd-section>
         """;
 
