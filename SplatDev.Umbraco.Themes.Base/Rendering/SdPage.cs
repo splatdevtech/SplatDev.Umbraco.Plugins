@@ -11,6 +11,9 @@ public static class SdPage
 {
     private const string Dist = "/App_Plugins/ThemesBase/dist/";
 
+    /// <summary>Schemes <see cref="SafeHref"/> refuses: they run script when followed.</summary>
+    private static readonly string[] UnsafeSchemes = ["javascript:", "data:", "vbscript:"];
+
     /// <summary>
     /// The Base assembly's informational version, made safe for a <c>?v=</c> query: the build
     /// metadata after <c>+</c> is dropped and anything outside <c>[0-9A-Za-z.-]</c> is removed.
@@ -62,8 +65,6 @@ public static class SdPage
 
         return href.Trim();
     }
-
-    private static readonly string[] UnsafeSchemes = ["javascript:", "data:", "vbscript:"];
 
     /// <summary>The GraphQL endpoint path, from <c>SplatDev:GraphQL:Path</c>, defaulting to <c>/graphql</c>.</summary>
     public static string GraphQLPath(IConfiguration config)

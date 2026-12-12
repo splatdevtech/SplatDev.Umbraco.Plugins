@@ -125,8 +125,12 @@ public class KitLayoutTests
             .SingleOrDefault(d => (d["alias"] as string) == "sdBrandColor");
         brandColor.Should().NotBeNull(because: "brand colours need a free-hex editor, not fixed swatches");
         brandColor!["editorUiAlias"].Should().Be("Umbraco.ColorPicker.EyeDropper");
-        var config = (Dictionary<object, object>)brandColor["config"];
-        config["showAlpha"].Should().Be("false");
+        // Yaml2Schema hands config scalars to Umbraco as strings, and the string "false" is
+        // truthy to the eye dropper, so these must be absent (both default to false).
+        var config = brandColor.TryGetValue("config", out var rawConfig) && rawConfig is Dictionary<object, object> c
+            ? c
+            : new Dictionary<object, object>();
+        config.Keys.Select(k => k.ToString()).Should().NotContain(new[] { "showAlpha", "showPalette" });
 
         var docTypes = ((List<object>)root["documentTypes"]).Cast<Dictionary<object, object>>();
         var brand = docTypes.SingleOrDefault(d => (d["alias"] as string) == "sdBrandSettings");
