@@ -5,6 +5,8 @@
 
 E-commerce theme for Umbraco. Provides product grid, product detail, cart, checkout, and category browse pages.
 
+> **Umbraco 13:** 2.x targets Umbraco 17 only. Umbraco 13 sites stay on 1.x: `dotnet add package SplatDev.Umbraco.Themes.Commerce --version 1.1.0`.
+
 ## Supported Umbraco Versions
 
 | Package version | Umbraco | .NET |

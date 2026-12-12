@@ -5,6 +5,8 @@
 
 Hotel/hospitality theme for Umbraco – rooms, booking, gallery, amenities, reviews, location map.
 
+> **Umbraco 13:** 2.x targets Umbraco 17 only. Umbraco 13 sites stay on 1.x: `dotnet add package SplatDev.Umbraco.Themes.Hotel --version 1.1.0`.
+
 ## Features
 
 - Hotel root with global settings (star rating, check-in/out times, booking URL, social links)

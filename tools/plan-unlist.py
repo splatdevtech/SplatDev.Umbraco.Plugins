@@ -8,6 +8,13 @@ Three ids carry Umbraco 8 builds whose numbers sort above the current release �
 the failure this repo already hit once, when Backups served 8.18.7.2 over the release that
 added authorization to its anonymous endpoints.
 
+Ids on RETAIN_MAJOR also keep the highest listed version of an older major line — the
+Umbraco 13 builds of the themes, which 2.x (Umbraco 17 only) cannot replace for those sites.
+
+  --self-test          offline checks of the keep/unlist rules against fake version lists
+  --keepers-out FILE   also write every id@version deliberately kept, for the guard step
+  --print-retained     list RETAIN_MAJOR as "id major" lines
+
 Prints one `id@version` per line, and refuses to plan anything for a package whose shipped
 version is not on NuGet yet, because unlisting the rest would leave it with nothing listed.
 """
@@ -48,6 +55,85 @@ DELIST_ENTIRELY = [
     "AdPreview",
     "SplatDev.Umbraco.Plugins.HideContent",
 ]
+
+# Ids whose previous major line stays listed alongside the shipped <Version>.
+#
+# SplatDev.Umbraco.Themes.* 2.x target Umbraco 17 (net10.0) only. Umbraco 13 sites cannot
+# install 2.x at all, so unlisting the whole 1.x line would leave them nothing to resolve:
+# `dotnet add package` with no version would pick 2.x and fail on net8.0. The highest
+# listed version of the named major is kept, and only that one — older 1.x builds still go.
+RETAIN_MAJOR = {
+    f"SplatDev.Umbraco.Themes.{name}": 1
+    for name in ("Base", "Blog", "Commerce", "Conference", "Corporate",
+                 "Forum", "Hotel", "Landing", "Portfolio")
+}
+
+
+def version_key(version):
+    """Sort key for a NuGet version: numeric release parts, then prerelease below release."""
+    core, _, pre = version.partition("+")[0].partition("-")
+    nums = tuple(int(x) if x.isdigit() else 0 for x in core.split("."))
+    nums = nums + (0,) * (4 - len(nums))
+    return nums, (pre == "",), pre
+
+
+def major_of(version):
+    head = version.split(".", 1)[0]
+    return int(head) if head.isdigit() else None
+
+
+def keepers(pid, shipped, versions):
+    """Versions of `pid` that must stay listed: the shipped one, plus RETAIN_MAJOR's."""
+    keep = {shipped}
+    major = RETAIN_MAJOR.get(pid)
+    if major is not None:
+        line = [v for v in versions if major_of(v) == major]
+        if line:
+            keep.add(max(line, key=version_key))
+    return keep
+
+
+def plan_for(pid, shipped, versions):
+    """The id@version entries to unlist for one project. Pure, so --self-test can run it."""
+    keep = keepers(pid, shipped, versions)
+    return [f"{pid}@{v}" for v in versions if v not in keep], sorted(keep)
+
+
+def self_test():
+    """Offline checks against fake version lists. Exits non-zero on the first failure."""
+    themes = "SplatDev.Umbraco.Themes.Corporate"
+    versions = ["1.0.2", "1.0.7", "1.1.0", "1.1.1", "1.1.1-beta", "2.0.0-preview.1", "2.0.0"]
+    plan, kept = plan_for(themes, "2.0.0", versions)
+    assert kept == ["1.1.1", "2.0.0"], kept
+    assert f"{themes}@1.1.1" not in plan and f"{themes}@2.0.0" not in plan, plan
+    assert plan == [f"{themes}@{v}" for v in ("1.0.2", "1.0.7", "1.1.0", "1.1.1-beta", "2.0.0-preview.1")], plan
+
+    # The highest 1.x is chosen numerically, not by string order (1.10.0 > 1.9.0).
+    _, kept = plan_for(themes, "2.0.0", ["1.9.0", "1.10.0", "2.0.0"])
+    assert kept == ["1.10.0", "2.0.0"], kept
+
+    # A prerelease shipped version is kept as itself.
+    plan, kept = plan_for(themes, "2.0.0-preview.1", ["1.1.1", "2.0.0-preview.1"])
+    assert plan == [] and kept == ["1.1.1", "2.0.0-preview.1"], (plan, kept)
+
+    # No 1.x published: nothing extra is kept.
+    plan, kept = plan_for(themes, "2.0.0", ["2.0.0"])
+    assert plan == [] and kept == ["2.0.0"], (plan, kept)
+
+    # Every one of the nine is covered.
+    for name in ("Base", "Blog", "Commerce", "Conference", "Corporate",
+                 "Forum", "Hotel", "Landing", "Portfolio"):
+        _, kept = plan_for(f"SplatDev.Umbraco.Themes.{name}", "2.0.0", ["1.1.0", "2.0.0"])
+        assert "1.1.0" in kept, name
+
+    # Ids not on RETAIN_MAJOR keep only <Version> — Backups' Umbraco 8 build still goes.
+    plan, kept = plan_for("SplatDev.Umbraco.Plugins.Backups", "3.3.3", ["1.0.0", "3.3.2", "3.3.3", "8.18.7.2"])
+    assert kept == ["3.3.3"], kept
+    assert "SplatDev.Umbraco.Plugins.Backups@8.18.7.2" in plan and len(plan) == 3, plan
+
+    assert version_key("2.0.0-preview.1") < version_key("2.0.0") < version_key("2.0.1")
+    print("plan-unlist self-test: all checks passed")
+
 
 def published(pid):
     """Versions that are still LISTED.
@@ -121,11 +207,24 @@ def expand_package_id(text, fallback):
 
 
 def main():
+    args = sys.argv[1:]
+    if "--self-test" in args:
+        self_test()
+        return
+    if "--print-retained" in args:
+        # id and retained major, one per line, for the workflow's guard.
+        for pid, major in sorted(RETAIN_MAJOR.items()):
+            print(f"{pid} {major}")
+        return
+    keep_out = None
+    if "--keepers-out" in args:
+        keep_out = args[args.index("--keepers-out") + 1]
+
     listing = subprocess.run(["bash", "-c",
         'find . -maxdepth 3 -name "SplatDev.*.csproj" | grep -v "Tests\\|BackupManager\\|FormsClone\\|obj\\|bin\\|PdfCurator\\|/customers/\\|test-environments"'],
         cwd=ROOT, capture_output=True, text=True).stdout.split()
 
-    plan, skipped, failures = [], [], []
+    plan, skipped, failures, retained = [], [], [], []
     for rel in sorted(listing):
         path = os.path.join(ROOT, rel.lstrip("./"))
         text = open(path, encoding="utf-8").read()
@@ -143,9 +242,9 @@ def main():
             skipped.append(f"{pid}: no <Version> in the project"); continue
         if shipped not in versions:
             skipped.append(f"{pid}: ships {shipped}, which is not published yet — nothing unlisted"); continue
-        for v in versions:
-            if v != shipped:
-                plan.append(f"{pid}@{v}")
+        entries, kept = plan_for(pid, shipped, versions)
+        plan.extend(entries)
+        retained.extend(f"{pid}@{v}" for v in kept)
 
     for pid in DELIST_ENTIRELY:
         try:
@@ -164,6 +263,12 @@ def main():
 
     for line in plan:
         print(line)
+    # Every version deliberately kept, so the workflow's guard can refuse a plan that
+    # contains one — the same independent check it already makes against <Version>.
+    if keep_out:
+        with open(keep_out, "w", encoding="utf-8") as handle:
+            for line in retained:
+                handle.write(line + "\n")
     for note in skipped:
         print(f"# skipped {note}", file=sys.stderr)
     for note in failures:

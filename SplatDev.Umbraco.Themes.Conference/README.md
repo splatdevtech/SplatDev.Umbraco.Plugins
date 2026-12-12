@@ -5,6 +5,8 @@
 
 Conference/event theme for Umbraco – schedule, speakers, venue, registration, countdown.
 
+> **Umbraco 13:** 2.x targets Umbraco 17 only. Umbraco 13 sites stay on 1.x: `dotnet add package SplatDev.Umbraco.Themes.Conference --version 1.1.0`.
+
 ## Features
 
 - Conference root with event dates, location, and registration URL

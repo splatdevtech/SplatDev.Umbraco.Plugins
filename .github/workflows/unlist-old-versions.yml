@@ -78,7 +78,8 @@ jobs:
           # meant a failed plan reported "Could not build the unlist plan" and nothing
           # else, with the actual cause sitting in a file nobody sees — the same shape
           # as the unlist step that once sent dotnet's output to /dev/null.
-          python3 tools/plan-unlist.py > plan.txt 2> plan-notes.txt || {
+          python3 tools/plan-unlist.py --self-test
+          python3 tools/plan-unlist.py --keepers-out kept.txt > plan.txt 2> plan-notes.txt || {
             echo "::error::Could not build the unlist plan."
             echo "--- plan-notes.txt ---"
             cat plan-notes.txt
@@ -107,8 +108,28 @@ jobs:
               FAILED=1
             fi
           done < plan.txt
+
+          # Every version the planner chose to keep — <Version> plus the highest 1.x of the
+          # themes, which Umbraco 13 sites still install (RETAIN_MAJOR in plan-unlist.py).
+          while IFS= read -r entry; do
+            [ -z "$entry" ] && continue
+            if grep -qxF "$entry" plan.txt; then
+              echo "::error::Plan would unlist $entry, which the planner itself marked as kept"
+              FAILED=1
+            fi
+          done < kept.txt
+
+          # Independent of kept.txt: for an id whose older major must stay listed, a plan
+          # that unlists any version of that major must leave one of them kept.
+          while read -r id major; do
+            if grep -q "^$id@$major\." plan.txt && ! grep -q "^$id@$major\." kept.txt; then
+              echo "::error::Plan unlists $id $major.x but keeps none of it — Umbraco 13 sites would have nothing to install"
+              FAILED=1
+            fi
+          done < <(python3 tools/plan-unlist.py --print-retained)
+
           [ "$FAILED" -eq 0 ] || exit 1
-          echo "No shipped version appears in the plan."
+          echo "No shipped or retained version appears in the plan."
 
       - name: Check confirmation
         if: ${{ inputs.dry_run == false }}

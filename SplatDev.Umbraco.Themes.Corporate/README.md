@@ -5,6 +5,8 @@
 
 Professional corporate theme for Umbraco. Provides home, about, services, team, and contact pages designed for business/company websites.
 
+> **Umbraco 13:** 2.x targets Umbraco 17 only. Umbraco 13 sites stay on 1.x: `dotnet add package SplatDev.Umbraco.Themes.Corporate --version 1.1.1`.
+
 ## Supported Umbraco Versions
 
 | Umbraco | .NET | Package Version |

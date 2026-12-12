@@ -11,6 +11,8 @@ Foundation theme package for Umbraco 17. Provides reusable document types, data 
 
 ---
 
+> **Umbraco 13:** 2.x targets Umbraco 17 only. Umbraco 13 sites stay on 1.x: `dotnet add package SplatDev.Umbraco.Themes.Base --version 1.1.1`.
+
 ## Features
 
 - Base document types: `basePage`, `siteRoot`, `homePage`, `standardPage`

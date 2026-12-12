@@ -5,6 +5,8 @@
 
 Landing page theme for Umbraco CMS. Provides a complete single-page landing experience: hero section with video background support, features grid, social proof (trust logos, testimonials, animated counters), pricing cards, CSS-only FAQ accordion, and a CTA banner.
 
+> **Umbraco 13:** 2.x targets Umbraco 17 only. Umbraco 13 sites stay on 1.x: `dotnet add package SplatDev.Umbraco.Themes.Landing --version 1.1.1`.
+
 ## Requirements
 
 - Umbraco CMS 17.x (net10.0)

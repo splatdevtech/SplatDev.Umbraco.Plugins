@@ -5,6 +5,8 @@
 
 Forum/community theme for Umbraco — thread list, post view, user profiles, categories.
 
+> **Umbraco 13:** 2.x targets Umbraco 17 only. Umbraco 13 sites stay on 1.x: `dotnet add package SplatDev.Umbraco.Themes.Forum --version 1.1.0`.
+
 ## Package Info
 
 | Property | Value |

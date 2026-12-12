@@ -5,6 +5,8 @@
 
 Portfolio theme for Umbraco — project grid, project detail, filtering, lightbox, about page.
 
+> **Umbraco 13:** 2.x targets Umbraco 17 only. Umbraco 13 sites stay on 1.x: `dotnet add package SplatDev.Umbraco.Themes.Portfolio --version 1.1.1`.
+
 ## Package Info
 
 | Property | Value |

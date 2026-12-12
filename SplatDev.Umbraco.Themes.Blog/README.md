@@ -5,6 +5,8 @@
 
 Blog theme for Umbraco CMS. Provides a complete blogging experience: post listing with pagination, individual post pages with author bio, comment section, related posts, category/tag archive, and a configurable sidebar.
 
+> **Umbraco 13:** 2.x targets Umbraco 17 only. Umbraco 13 sites stay on 1.x: `dotnet add package SplatDev.Umbraco.Themes.Blog --version 1.1.0`.
+
 ## Requirements
 
 - Umbraco CMS 17.x (net10.0)
