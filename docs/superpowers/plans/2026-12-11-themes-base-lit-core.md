@@ -72,7 +72,7 @@
   - Delete the `net8.0` conditional `ItemGroup` and drop the condition from the `net10.0` one.
   - Set `<Version>2.0.0</Version>`.
   - Set `SplatDev.Umbraco.Themes.Tests` to `<TargetFramework>net10.0</TargetFramework>`.
-  - Ruling: Corporate goes to 2.0.0 here, because its net8 build would break otherwise. No `v*` tag may be pushed until plan 3 ships the redesigned Corporate 2.0.0.
+  - Ruling: Corporate goes to 2.0.0 here, because its net8 build would break otherwise. No `v*` tag may be pushed until plan 3 ships the redesigned Corporate 2.0.0. Superseded by ruling R11: Corporate ships as `2.0.0-preview.1` instead, which cannot collide with plan 3's 2.0.0, so no tag freeze is needed.
 - [ ] **Step 2: Update each README.**
   - Remove every Umbraco 13 / `net8.0` statement. Conference and Hotel have a `NuGet target | Umbraco version` table: make it one row, `` `net10.0` `` / `17.8.2`.
   - Add `### 2.0.0 — 2026-12-11` under `## Changelog` (create the section above `## License` if it is missing) with one sentence: "Targets Umbraco 17 (net10.0) only; Umbraco 13 sites stay on 1.x."
