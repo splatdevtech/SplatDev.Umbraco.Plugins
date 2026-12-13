@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
+using Umbraco.Extensions;
 using SplatDev.Umbraco.Plugins.Yaml2Schema.Models;
 
 namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
@@ -17,21 +18,39 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
         private readonly IContentTypeService _contentTypeService;
         private readonly IMediaService _mediaService;
         private readonly ILogger<ContentCreator>? _logger;
+#if NET10_0_OR_GREATER
+        private readonly ILanguageService? _languageService;
+#else
+        private readonly ILocalizationService? _languageService;
+#endif
+
+        /// <summary>Site language ISO codes keyed case-insensitively; loaded on first use per run.</summary>
+        private Dictionary<string, string>? _siteCultures;
 
         public ContentCreator(
             IContentService contentService,
             IContentTypeService contentTypeService,
             IMediaService mediaService,
-            ILogger<ContentCreator>? logger = null)
+            ILogger<ContentCreator>? logger = null,
+#if NET10_0_OR_GREATER
+            ILanguageService? languageService = null)
+#else
+            ILocalizationService? languageService = null)
+#endif
         {
             _contentService = contentService ?? throw new ArgumentNullException(nameof(contentService));
             _contentTypeService = contentTypeService ?? throw new ArgumentNullException(nameof(contentTypeService));
             _mediaService = mediaService ?? throw new ArgumentNullException(nameof(mediaService));
             _logger = logger;
+            _languageService = languageService;
         }
 
         public void CreateContent(List<YamlContent> contentList, int? parentId = null)
         {
+            // Languages may have been created earlier in this run; re-read them per top-level call.
+            if (!parentId.HasValue)
+                _siteCultures = null;
+
             foreach (var yamlContent in contentList)
             {
                 try
@@ -54,22 +73,15 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
                                     toUpdate.TemplateId = ct.DefaultTemplateId;
                             }
 
-                            foreach (var kvp in yamlContent.Values)
-                            {
-                                var prop = toUpdate.Properties.FirstOrDefault(p => p.Alias == kvp.Key);
-                                if (prop != null)
-                                    toUpdate.SetValue(kvp.Key, CoerceValue(kvp.Value, prop));
-                            }
+                            var updateCultures = ResolveCultures(
+                                yamlContent, toUpdate.ContentType?.Variations.VariesByCulture() ?? false);
+                            SetValues(toUpdate, yamlContent, updateCultures);
 
                             toUpdate.SortOrder = yamlContent.SortOrder;
                             _contentService.Save(toUpdate, null, null);
 
                             if (yamlContent.Published)
-                                #if NET10_0_OR_GREATER
-                                _contentService.Publish(toUpdate, Array.Empty<string>(), Constants.Security.SuperUserId);
-#else
-                                _contentService.SaveAndPublish(toUpdate, userId: Constants.Security.SuperUserId);
-#endif
+                                Publish(toUpdate, yamlContent, updateCultures);
 
                             _logger?.LogInformation("Content '{Name}' updated.", yamlContent.Name);
 
@@ -111,33 +123,26 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
                         continue;
                     }
 
-                    var content = _contentService.Create(yamlContent.Name, parentId ?? -1, contentType.Alias, Constants.Security.SuperUserId);
+                    var cultures = ResolveCultures(yamlContent, contentType.VariesByCulture());
+                    var nodeName = yamlContent.Name
+                        ?? cultures?.Select(c => c.Culture.Name).FirstOrDefault(n => !string.IsNullOrEmpty(n));
+
+                    var content = _contentService.Create(nodeName, parentId ?? -1, contentType.Alias, Constants.Security.SuperUserId);
 
                     // IContentService.Create does not auto-assign the document type's default template.
                     // Explicitly set it so the content node is renderable immediately after creation.
                     if (contentType.DefaultTemplateId > 0)
                         content.TemplateId = contentType.DefaultTemplateId;
 
-                    // Set property values
-                    foreach (var kvp in yamlContent.Values)
-                    {
-                        var prop = content.Properties.FirstOrDefault(p => p.Alias == kvp.Key);
-                        if (prop != null)
-                            content.SetValue(kvp.Key, CoerceValue(kvp.Value, prop));
-                    }
+                    // Set property values (invariant, then per culture)
+                    SetValues(content, yamlContent, cultures);
 
                     content.SortOrder = yamlContent.SortOrder;
 
                     _contentService.Save(content, null, null);
 
                     if (yamlContent.Published)
-                    {
-#if NET10_0_OR_GREATER
-                        _contentService.Publish(content, Array.Empty<string>(), Constants.Security.SuperUserId);
-#else
-                        _contentService.SaveAndPublish(content, userId: Constants.Security.SuperUserId);
-#endif
-                    }
+                        Publish(content, yamlContent, cultures);
 
                     _logger?.LogInformation("Created Content: {Alias}", yamlContent.Alias);
 
@@ -154,6 +159,166 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
                 }
             }
         }
+        // ── Culture variation ─────────────────────────────────────────────────────────
+
+        /// <summary>
+        /// The <c>cultures:</c> entries to apply, each paired with the site's own ISO code, or
+        /// <c>null</c> when the node is invariant (no <c>cultures:</c>, or a type that does not
+        /// vary — which is warned about). Cultures that are not site languages are skipped with
+        /// a warning.
+        /// </summary>
+        private List<(string Iso, YamlContentCulture Culture)>? ResolveCultures(YamlContent yaml, bool typeVaries)
+        {
+            if (yaml.Cultures == null || yaml.Cultures.Count == 0)
+                return null;
+
+            if (!typeVaries)
+            {
+                _logger?.LogWarning(
+                    "Content '{Name}' lists cultures, but its document type '{Type}' does not vary by culture. Cultures ignored.",
+                    yaml.Name, yaml.Type);
+                return null;
+            }
+
+            var siteCultures = GetSiteCultures();
+            var resolved = new List<(string, YamlContentCulture)>();
+            foreach (var entry in yaml.Cultures)
+            {
+                if (entry.Value == null || string.IsNullOrWhiteSpace(entry.Key))
+                    continue;
+
+                string iso;
+                if (siteCultures == null)
+                {
+                    iso = entry.Key; // no language service to check against: trust the YAML
+                }
+                else if (!siteCultures.TryGetValue(entry.Key, out iso!))
+                {
+                    _logger?.LogWarning(
+                        "Content '{Name}': culture '{Culture}' is not a language on this site. Skipped.",
+                        yaml.Name, entry.Key);
+                    continue;
+                }
+                resolved.Add((iso, entry.Value));
+            }
+            return resolved;
+        }
+
+        private Dictionary<string, string>? GetSiteCultures()
+        {
+            if (_siteCultures != null || _languageService == null)
+                return _siteCultures;
+
+#if NET10_0_OR_GREATER
+            var languages = _languageService.GetAllAsync().GetAwaiter().GetResult();
+#else
+            var languages = _languageService.GetAllLanguages();
+#endif
+            _siteCultures = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var language in languages ?? Enumerable.Empty<ILanguage>())
+            {
+                if (!string.IsNullOrEmpty(language.IsoCode))
+                    _siteCultures.TryAdd(language.IsoCode, language.IsoCode);
+            }
+            return _siteCultures;
+        }
+
+        /// <summary>
+        /// Writes the top-level properties, then each culture's name and values. With
+        /// <paramref name="cultures"/> null this is exactly the pre-1.3.0 behaviour.
+        /// </summary>
+        private void SetValues(IContent content, YamlContent yaml, List<(string Iso, YamlContentCulture Culture)>? cultures)
+        {
+            foreach (var kvp in yaml.Values)
+            {
+                var prop = content.Properties.FirstOrDefault(p => p.Alias == kvp.Key);
+                if (prop == null)
+                    continue;
+
+                if (cultures != null && prop.PropertyType.VariesByCulture())
+                {
+                    _logger?.LogWarning(
+                        "Content '{Name}': property '{Alias}' varies by culture, so its value belongs under cultures:, not the top-level properties. Skipped.",
+                        yaml.Name, kvp.Key);
+                    continue;
+                }
+
+                content.SetValue(kvp.Key, CoerceValue(kvp.Value, prop));
+            }
+
+            if (cultures == null)
+                return;
+
+            foreach (var (iso, culture) in cultures)
+            {
+                content.SetCultureName(string.IsNullOrEmpty(culture.Name) ? yaml.Name : culture.Name, iso);
+
+                foreach (var kvp in culture.Properties ?? new Dictionary<string, object>())
+                {
+                    var prop = content.Properties.FirstOrDefault(p => p.Alias == kvp.Key);
+                    if (prop == null)
+                        continue;
+
+                    if (!prop.PropertyType.VariesByCulture())
+                    {
+                        _logger?.LogWarning(
+                            "Content '{Name}': property '{Alias}' does not vary by culture; its '{Culture}' value is ignored. Put it in the top-level properties.",
+                            yaml.Name, kvp.Key, iso);
+                        continue;
+                    }
+
+                    content.SetValue(kvp.Key, CoerceValue(kvp.Value, prop), iso);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Publishes a saved node. Invariant content publishes as before; culture-variant content
+        /// publishes the cultures whose <c>isPublished</c> is not false. On Umbraco 17
+        /// <c>Publish</c> does not save, so the caller has already saved.
+        /// </summary>
+        private void Publish(IContent content, YamlContent yaml, List<(string Iso, YamlContentCulture Culture)>? cultures)
+        {
+            if (cultures == null)
+            {
+#if NET10_0_OR_GREATER
+                var result = _contentService.Publish(content, Array.Empty<string>(), Constants.Security.SuperUserId);
+#else
+                var result = _contentService.SaveAndPublish(content, userId: Constants.Security.SuperUserId);
+#endif
+                LogPublishFailure(result, yaml.Name, null);
+                return;
+            }
+
+            var toPublish = cultures.Where(c => c.Culture.IsPublished).Select(c => c.Iso).ToArray();
+            if (toPublish.Length == 0)
+            {
+                _logger?.LogInformation("Content '{Name}': no culture is marked for publishing. Saved only.", yaml.Name);
+                return;
+            }
+
+#if NET10_0_OR_GREATER
+            var cultureResult = _contentService.Publish(content, toPublish, Constants.Security.SuperUserId);
+            LogPublishFailure(cultureResult, yaml.Name, string.Join(",", toPublish));
+#else
+            foreach (var iso in toPublish)
+            {
+                var cultureResult = _contentService.SaveAndPublish(content, iso, Constants.Security.SuperUserId);
+                LogPublishFailure(cultureResult, yaml.Name, iso);
+            }
+#endif
+        }
+
+        private void LogPublishFailure(PublishResult? result, string? name, string? cultures)
+        {
+            if (result is { Success: false })
+            {
+                _logger?.LogWarning(
+                    "Content '{Name}' was saved but not published ({Cultures}): {Result}.",
+                    name, cultures ?? "invariant", result.Result);
+            }
+        }
+
         /// <summary>
         /// Converts YAML-deserialized values to the type expected by the Umbraco property editor:
         /// <list type="bullet">

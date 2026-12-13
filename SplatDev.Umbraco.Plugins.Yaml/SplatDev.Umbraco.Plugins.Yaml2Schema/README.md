@@ -62,6 +62,57 @@ documentTypes:
         dataType: Umbraco.TextBox
 ```
 
+## Culture variation
+
+A document type varies by culture when it sets `variesByCulture: true`, and so does each property that sets it too. A property can only vary on a type that varies; on an invariant type the key is ignored and a warning is logged. Leave the key out and the type is invariant, as before. With `update: true`, a missing key leaves the existing type's variation as it is, so an older YAML file never resets a type that varies.
+
+```yaml
+documentTypes:
+  - alias: page
+    name: Page
+    variesByCulture: true
+    tabs:
+      - name: Content
+        properties:
+          - alias: title
+            name: Title
+            dataType: textString
+            variesByCulture: true
+          - alias: code
+            name: Internal code
+            dataType: textString      # invariant: one value for every language
+```
+
+Content for such a type lists its languages under `cultures:`, keyed by ISO code. Each culture has its own `name`, its own `properties` (the culture-varying ones), and `isPublished`, which defaults to true. The top-level `name` and `properties` are the invariant ones. When the node's own `isPublished` is true, it is saved and then published in every culture that is not marked `isPublished: false`. A culture that is not a language on the site is skipped with a warning, so create the languages under `languages:` in the same file.
+
+```yaml
+content:
+  - alias: home
+    name: Home
+    documentType: page
+    isPublished: true
+    properties:
+      code: H1
+    cultures:
+      en-US:
+        name: Home
+        properties:
+          title: Welcome
+      pt-BR:
+        name: Início
+        properties:
+          title: Bem-vindo
+      es-ES:
+        name: Inicio
+        isPublished: false        # written, not published yet
+        properties:
+          title: Bienvenido
+```
+
+## Data-type config values
+
+Plain YAML booleans and numbers in a data type's `config:` now reach Umbraco typed: `multiple: false` arrives as the boolean `false`, `maxNumberOfItems: 1` as a number, `step: 0.5` as a decimal. Before 1.3.0 they arrived as the strings `"false"`, `"1"` and `"0.5"`, and Umbraco read the string `"false"` as on. That is why image pickers in every theme that wrote `multiple: false` still allowed several images. Quote a value that must stay text, such as `label: "true"` or `code: "007"`. Values like `1.2.3` stay text without quotes. A plain list under `items:`, such as dropdown or checkbox-list options, keeps its text exactly as written, so `items: [10, 20]` is still the options `"10"` and `"20"`. Only data-type config is affected. Content, media and member property values are read as before.
+
 ## Known Limitations
 
 - When `OverwriteExisting` is false, matching content types are skipped — no merge or partial update support
@@ -69,6 +120,12 @@ documentTypes:
 - YAML format must match the structure produced by `Schema2Yaml`; hand-written YAML files may fail validation
 
 ## Changelog
+
+### 1.3.0 — 2026-12-13
+
+Document types, properties and content can now vary by culture. Set `variesByCulture: true` on a document type and on each property that should vary. Then give content a `cultures:` block with a name and values for each language (en-US, es-ES, pt-BR and so on). The node is saved first and then published in the languages you list. A language that is not on the site is skipped with a warning instead of failing the import. YAML without the new keys behaves exactly as before, and `update: true` without `variesByCulture` leaves an existing type's variation alone. See "Culture variation" above.
+
+Plain booleans and numbers in a data type's `config:` now reach Umbraco as real booleans and numbers. Before, `false` arrived as the string `"false"`, which Umbraco read as on. Every theme that wrote `multiple: false` on an image picker still got a picker that allowed several images. Quoted values stay text, and so does a plain list under `items:`. See "Data-type config values" above.
 
 ### 1.2.2 — 2026-12-06
 
