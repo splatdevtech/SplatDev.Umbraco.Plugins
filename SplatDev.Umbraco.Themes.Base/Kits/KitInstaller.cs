@@ -22,8 +22,8 @@ public enum KitInstallResult
 /// <summary>
 /// Installs a startup kit's embedded YAML schema and optional sample content through
 /// Yaml2Schema. Each kit calls this from its own <c>UmbracoApplicationStartedNotification</c>
-/// handler. Only one kit may be installed per site: the first to install claims
-/// <c>config/themes/kit.lock</c> and any other is refused.
+/// handler. Only one kit may be installed per site: the first to start installing claims
+/// <c>config/themes/kit.lock</c>, even if its install then fails, and any other is refused.
 /// </summary>
 /// <remarks>
 /// Never throws. It runs at application start, where an exception takes the whole site down,
@@ -58,6 +58,9 @@ public sealed class KitInstaller
                 || options.KitName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0
                 || options.KitName is "." or "..")
                 throw new ArgumentException($"'{options.KitName}' is not a valid kit name.", nameof(options));
+            if (string.IsNullOrWhiteSpace(options.SchemaVersion)
+                || options.SchemaVersion.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+                throw new ArgumentException($"'{options.SchemaVersion}' is not a valid schema version.", nameof(options));
 
             var themesDir = Path.Combine(_hostEnvironment.ContentRootPath, "config", "themes");
 
@@ -81,6 +84,12 @@ public sealed class KitInstaller
                 return KitInstallResult.AlreadyInstalled;
             }
 
+            // Claim the site before any creator runs. A kit that fails partway has already
+            // written some of its schema, so the lock must stop another kit installing over
+            // it; the same kit still passes Allows and retries on the next start.
+            if (owner is null)
+                KitLock.Claim(themesDir, options.KitName);
+
             _logger.LogInformation("Installing kit '{Kit}' schema {Version}.", options.KitName, options.SchemaVersion);
             Directory.CreateDirectory(kitDir);
 
@@ -89,7 +98,17 @@ public sealed class KitInstaller
                 _parser, options.ResourceAssembly, options.SchemaResource, schemaPath, ct);
             SchemaInstall.Run(_steps, schema, _logger);
 
-            if (options.InstallSampleContent && options.SampleContentResource is not null)
+            // Sample content is attempted at most once per schema version. Yaml2Schema creates
+            // content without looking for existing nodes, so retrying a step that failed
+            // partway would publish the pages it had already created a second time.
+            var contentMarker = Path.Combine(kitDir, $"content-{options.SchemaVersion}.attempted");
+            if (options.InstallSampleContent && options.SampleContentResource is not null && File.Exists(contentMarker))
+            {
+                _logger.LogInformation(
+                    "Kit '{Kit}' sample content was already attempted ('{Marker}'); not creating it again.",
+                    options.KitName, contentMarker);
+            }
+            else if (options.InstallSampleContent && options.SampleContentResource is not null)
             {
                 var contentPath = Path.Combine(kitDir, "content.yml");
                 var content = await SchemaInstall.ParseResourceAsync(
@@ -97,15 +116,14 @@ public sealed class KitInstaller
                 if (content.Content?.Count > 0)
                 {
                     _logger.LogInformation("Creating kit '{Kit}' sample content.", options.KitName);
+                    File.WriteAllText(contentMarker, DateTimeOffset.UtcNow.ToString("O"));
                     _steps.CreateContent(content.Content);
                 }
             }
 
-            // The installed schema becomes the guard, and the kit claims the site, only once
-            // everything above has succeeded: a failed install neither blocks the other kits
-            // nor stops itself being retried.
+            // The installed schema becomes the guard only once everything above has
+            // succeeded, so a failed install is retried on the next start.
             File.Move(schemaPath, guardPath, overwrite: true);
-            KitLock.Claim(themesDir, options.KitName);
 
             _logger.LogInformation("Kit '{Kit}' schema {Version} installed.", options.KitName, options.SchemaVersion);
             return KitInstallResult.Installed;

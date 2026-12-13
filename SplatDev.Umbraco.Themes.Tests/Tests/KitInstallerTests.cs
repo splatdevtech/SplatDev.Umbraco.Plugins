@@ -140,9 +140,70 @@ public sealed class KitInstallerTests : IDisposable
 
         (await act.Should().NotThrowAsync()).Which.Should().Be(KitInstallResult.Failed);
         File.Exists(Path.Combine(ThemesDir, "corporate", "kit-2.0.0.done")).Should().BeFalse();
-        File.Exists(Path.Combine(ThemesDir, "kit.lock")).Should().BeFalse();
+        File.ReadAllText(Path.Combine(ThemesDir, "kit.lock")).Should().Be("corporate",
+            because: "a partial install still owns the site, so no other kit installs over it");
         _calls.Should().NotContain("content");
         ErrorCount().Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Failed_kit_still_blocks_another_kit()
+    {
+        _steps.Setup(s => s.CreateTemplates(It.IsAny<List<YamlTemplate>>()))
+            .Throws(new InvalidOperationException("boom"));
+        (await CreateInstaller().InstallAsync(Options(kit: "corporate"), CancellationToken.None))
+            .Should().Be(KitInstallResult.Failed);
+        _calls.Clear();
+
+        var result = await CreateInstaller().InstallAsync(Options(kit: "clinic"), CancellationToken.None);
+
+        result.Should().Be(KitInstallResult.RefusedOtherKit);
+        _calls.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Failed_kit_retries_itself()
+    {
+        _steps.SetupSequence(s => s.CreateTemplates(It.IsAny<List<YamlTemplate>>()))
+            .Throws(new InvalidOperationException("boom"))
+            .Pass();
+        (await CreateInstaller().InstallAsync(Options(), CancellationToken.None))
+            .Should().Be(KitInstallResult.Failed);
+
+        (await CreateInstaller().InstallAsync(Options(), CancellationToken.None))
+            .Should().Be(KitInstallResult.Installed);
+        File.Exists(Path.Combine(ThemesDir, "corporate", "kit-2.0.0.done")).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Sample_content_is_attempted_at_most_once()
+    {
+        var contentCalls = 0;
+        _steps.Setup(s => s.CreateContent(It.IsAny<List<YamlContent>>()))
+            .Callback(() => contentCalls++)
+            .Throws(new InvalidOperationException("node 3 of 5 failed"));
+
+        (await CreateInstaller().InstallAsync(Options(), CancellationToken.None))
+            .Should().Be(KitInstallResult.Failed);
+        File.Exists(Path.Combine(ThemesDir, "corporate", "content-2.0.0.attempted")).Should().BeTrue();
+
+        var second = await CreateInstaller().InstallAsync(Options(), CancellationToken.None);
+
+        contentCalls.Should().Be(1, because: "retrying would publish the pages created before the failure again");
+        second.Should().Be(KitInstallResult.Installed);
+        File.Exists(Path.Combine(ThemesDir, "corporate", "kit-2.0.0.done")).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("../2.0.0")]
+    [InlineData("")]
+    public async Task Invalid_schema_version_fails_without_installing(string version)
+    {
+        var result = await CreateInstaller().InstallAsync(Options(version: version), CancellationToken.None);
+
+        result.Should().Be(KitInstallResult.Failed);
+        _calls.Should().BeEmpty();
+        File.Exists(Path.Combine(ThemesDir, "kit.lock")).Should().BeFalse();
     }
 
     [Fact]
