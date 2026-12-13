@@ -319,13 +319,34 @@ The four colours use `sdBrandColor`, an eye-dropper picker that stores a plain h
 
 Every value is validated before it is written into the page: colours must be 3- or 6-digit hex, font names may contain only letters, digits, spaces and hyphens (up to 48 characters), and the radius must be a number of `px` or `rem` with up to two whole digits and three decimals (`8px`, `0.5rem`, `1.125rem`). A value that fails is dropped, and the component fallback applies instead.
 
+### Kit installer
+
+The SplatDev startup kits (Corporate, Clinic, SaaS) install their schema through `KitInstaller`, which this package registers in DI. A kit calls it from its own `UmbracoApplicationStartedNotification` handler:
+
+```csharp
+var result = await kitInstaller.InstallAsync(new KitInstallOptions(
+    KitName: "corporate",
+    ResourceAssembly: typeof(CorporateKitComposer).Assembly,
+    SchemaResource: "SplatDev.Umbraco.Themes.Corporate.Config.schema.yml",
+    SampleContentResource: "SplatDev.Umbraco.Themes.Corporate.Config.content.yml",
+    InstallSampleContent: true,
+    SchemaVersion: "2.0.0"), cancellationToken);
+```
+
+It installs, in this order: languages, data types, document types, templates, the template links on each document type, Block List element types, dictionary items, and then the sample content if it was asked for and everything before it succeeded. A property can name any of Base's data types by alias (`textString`, `textStringShort`, `sdBrandColor`, …) without redefining it.
+
+- **One kit per site.** The first kit to install writes its name to `config/themes/kit.lock`. Any other kit is refused: it installs nothing, returns `RefusedOtherKit` and logs one error naming both kits. The same kit installing a newer version goes ahead.
+- **Languages.** Languages the kit lists that the site lacks are added. The site's existing default language is never changed, and existing languages are never updated or removed.
+- **Versioned guard.** A successful install writes `config/themes/<kit>/kit-<SchemaVersion>.done`, so each version installs once, and a new version installs over an older one.
+- **Never throws.** A failure is logged and returned as `Failed`; no guard and no lock is written, so the next start tries again. The site keeps running either way.
+
 ### Notes
 
 - **Fonts are emitted by name only.** The layout writes the font name into the token; it does not load the font. Load any web font yourself, through the `head` section.
 - **Content Security Policy.** The brand `<style>` is inline and carries no nonce, so a site with a strict CSP must allow inline styles (`style-src 'unsafe-inline'`, or a hash). `sd-marquee` (its animation speed) and `sd-before-after` (the slider position) also set inline `style=` attributes, which a hash cannot cover, so those two need `style-src 'unsafe-inline'` as well. Scripts need nothing extra: the layout loads only a same-origin module file, which `script-src 'self'` covers.
 - **Caching.** `core.js` and `lit.js` keep the same URL across versions, so they are served with `Cache-Control: no-cache` and the browser revalidates them on every load; an upgrade is picked up at once. The files under `chunks/` keep the default caching, since their names carry a content hash.
 - **Marquee clones.** `sd-marquee` repeats its items by cloning them into its own light DOM with `slot="copy"`, `aria-hidden`, `inert` and `data-sd-clone`. A selector such as `sd-marquee > *` therefore matches the clones too; add `:not([data-sd-clone])` where that matters.
-- **Upgrading from 1.x.** The schema installs once, guarded by `config/themes/base/umbraco.yml.done`. A site that installed Base 1.x keeps that file, so `sdBrandColor` and `sdBrandSettings` are not added on upgrade; only new sites get them. To install them on an existing site, delete `config/themes/base/umbraco.yml.done` and restart. The existing types are updated in place, not recreated.
+- **Upgrading from 1.x.** The schema is installed from two files, each under its own guard in `config/themes/base/`. `umbraco.yml` (the data types, document types and templates 1.x already had) keeps its `umbraco.yml.done` guard, so a site upgraded from 1.x skips it, and its templates are never overwritten. `brand.yml` (`sdBrandColor` and `sdBrandSettings`) is guarded by `brand-2.1.0.done`, which no 1.x site has, so it installs on the first start after the upgrade. Nothing needs deleting.
 
 ---
 
@@ -341,6 +362,12 @@ Other UmbracoCms themes depend on this package and override or extend:
 ---
 
 ## Changelog
+
+### 2.1.0 — 2026-12-13
+
+Sites upgraded from 1.x now get the brand settings automatically. `sdBrandColor` and `sdBrandSettings` have moved into their own file with its own install guard, so they install on the first start after the upgrade; there is no longer any need to delete `umbraco.yml.done` by hand. The rest of the schema is still skipped on upgraded sites, and your templates are never overwritten.
+
+Adds `KitInstaller`, the shared installer the SplatDev startup kits use. It installs a kit's languages, types, templates, dictionary and optional sample content in a fixed order, adds missing languages without changing your default language, and allows only one kit per site: a second kit is refused with an error in the log and installs nothing. A failed install is logged and retried on the next start instead of stopping the site. See "Kit installer" above.
 
 ### 2.0.0 — 2026-12-11
 

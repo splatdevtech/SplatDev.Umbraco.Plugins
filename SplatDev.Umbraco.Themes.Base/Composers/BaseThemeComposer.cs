@@ -1,7 +1,8 @@
-using System.Reflection;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SplatDev.Umbraco.Plugins.Yaml2Schema.Services;
+using SplatDev.Umbraco.Themes.Base.Kits;
 using Umbraco.Cms.Core.Composing;
 using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Events;
@@ -11,52 +12,53 @@ using Umbraco.Cms.Core.Services;
 namespace SplatDev.Umbraco.Themes.Base.Composers;
 
 /// <summary>
-/// Composer that registers the Base Theme initialization handler.
-/// On first startup, extracts the embedded YAML schema to disk and installs
-/// data types, document types, and templates into Umbraco.
+/// Composer that registers the Base Theme initialization handler and the shared
+/// <see cref="KitInstaller"/> the startup kits install through.
 /// </summary>
 public sealed class BaseThemeComposer : IComposer
 {
     public void Compose(IUmbracoBuilder builder)
     {
+        // Scoped, like the Yaml2Schema creators they wrap.
+        builder.Services.AddScoped<IKitSchemaSteps, YamlKitSchemaSteps>();
+        builder.Services.AddScoped<KitInstaller>();
+
         builder.AddNotificationAsyncHandler<UmbracoApplicationStartedNotification, BaseThemeInitializationHandler>();
     }
 }
 
 /// <summary>
 /// Handles <see cref="UmbracoApplicationStartedNotification"/> to install the Base Theme schema
-/// from an embedded YAML file. Runs once per installation; subsequent starts are skipped
-/// when the <c>.done</c> sentinel file is present.
+/// from embedded YAML. Two files, each under its own <c>.done</c> guard:
+/// <list type="bullet">
+/// <item><c>umbraco.yml</c> — data types, document types and templates; guarded by
+/// <c>umbraco.yml.done</c> as in 1.x, so an upgraded site skips it.</item>
+/// <item><c>brand.yml</c> — <c>sdBrandColor</c> and <c>sdBrandSettings</c>; guarded by
+/// <c>brand-2.1.0.done</c>, so it installs on every site that lacks it, 1.x upgrades included.</item>
+/// </list>
 /// </summary>
 internal sealed class BaseThemeInitializationHandler
     : INotificationAsyncHandler<UmbracoApplicationStartedNotification>
 {
     private const string ThemeFolder = "base";
-    private const string YamlResourceName = "SplatDev.Umbraco.Themes.Base.Config.umbraco.yml";
-    private const string YamlFileName = "umbraco.yml";
-    private const string DoneFileName = "umbraco.yml.done";
+    private const string UmbracoDoneFileName = "umbraco.yml.done";
+    private const string BrandDoneFileName = "brand-2.1.0.done";
 
     private readonly YamlParser _yamlParser;
-    private readonly DataTypeCreator _dataTypeCreator;
-    private readonly DocumentTypeCreator _documentTypeCreator;
-    private readonly TemplateCreator _templateCreator;
+    private readonly IKitSchemaSteps _steps;
     private readonly IRuntimeState _runtimeState;
     private readonly IHostEnvironment _hostEnvironment;
     private readonly ILogger<BaseThemeInitializationHandler> _logger;
 
     public BaseThemeInitializationHandler(
         YamlParser yamlParser,
-        DataTypeCreator dataTypeCreator,
-        DocumentTypeCreator documentTypeCreator,
-        TemplateCreator templateCreator,
+        IKitSchemaSteps steps,
         IRuntimeState runtimeState,
         IHostEnvironment hostEnvironment,
         ILogger<BaseThemeInitializationHandler> logger)
     {
         _yamlParser = yamlParser ?? throw new ArgumentNullException(nameof(yamlParser));
-        _dataTypeCreator = dataTypeCreator ?? throw new ArgumentNullException(nameof(dataTypeCreator));
-        _documentTypeCreator = documentTypeCreator ?? throw new ArgumentNullException(nameof(documentTypeCreator));
-        _templateCreator = templateCreator ?? throw new ArgumentNullException(nameof(templateCreator));
+        _steps = steps ?? throw new ArgumentNullException(nameof(steps));
         _runtimeState = runtimeState ?? throw new ArgumentNullException(nameof(runtimeState));
         _hostEnvironment = hostEnvironment ?? throw new ArgumentNullException(nameof(hostEnvironment));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
@@ -78,93 +80,52 @@ internal sealed class BaseThemeInitializationHandler
         var themeDir = Path.Combine(
             _hostEnvironment.ContentRootPath, "config", "themes", ThemeFolder);
 
-        var yamlPath = Path.Combine(themeDir, YamlFileName);
-        var donePath = Path.Combine(themeDir, DoneFileName);
+        // brand.yml uses umbraco.yml's data types (textStringShort), so it waits for it.
+        if (!await InstallAsync(themeDir, SchemaInstall.UmbracoResource, "umbraco.yml", UmbracoDoneFileName, cancellationToken))
+            return;
 
-        // Guard: if the .done sentinel already exists, the schema has been installed.
+        await InstallAsync(themeDir, SchemaInstall.BrandResource, "brand.yml", BrandDoneFileName, cancellationToken);
+    }
+
+    /// <summary>
+    /// Installs one embedded YAML unless its guard exists. Returns true when the schema is in
+    /// place (installed now or earlier), false when the install failed.
+    /// </summary>
+    private async Task<bool> InstallAsync(
+        string themeDir,
+        string resourceName,
+        string yamlFileName,
+        string doneFileName,
+        CancellationToken cancellationToken)
+    {
+        var yamlPath = Path.Combine(themeDir, yamlFileName);
+        var donePath = Path.Combine(themeDir, doneFileName);
+
         if (File.Exists(donePath))
         {
             _logger.LogInformation(
-                "BaseThemeInitializationHandler: Schema already installed (sentinel found at '{DonePath}'). Skipping.",
-                donePath);
-            return;
+                "BaseThemeInitializationHandler: {File} already installed (sentinel found at '{DonePath}'). Skipping.",
+                yamlFileName, donePath);
+            return true;
         }
 
-        _logger.LogInformation(
-            "BaseThemeInitializationHandler: Starting Base Theme schema installation.");
+        _logger.LogInformation("BaseThemeInitializationHandler: Installing {File}.", yamlFileName);
 
         try
         {
-            // Ensure the target directory exists.
             Directory.CreateDirectory(themeDir);
 
-            // Extract the embedded YAML to disk (overwrite if a previous partial run left it).
-            await ExtractEmbeddedYamlAsync(yamlPath, cancellationToken);
+            var schema = await SchemaInstall.ParseResourceAsync(
+                _yamlParser, typeof(BaseThemeInitializationHandler).Assembly, resourceName, yamlPath, cancellationToken);
+            SchemaInstall.Run(_steps, schema, _logger);
 
-            // Parse the YAML schema definition.
-            _logger.LogInformation(
-                "BaseThemeInitializationHandler: Parsing YAML from '{YamlPath}'.", yamlPath);
-
-            var yamlRoot = _yamlParser.ParseYaml(yamlPath);
-
-            if (yamlRoot?.Umbraco is null)
-            {
-                _logger.LogWarning(
-                    "BaseThemeInitializationHandler: YAML parsed but root 'umbraco' key is missing or empty. Aborting.");
-                return;
-            }
-
-            // 1. Create data types.
-            if (yamlRoot.Umbraco.DataTypes?.Count > 0)
-            {
-                _logger.LogInformation(
-                    "BaseThemeInitializationHandler: Creating {Count} data type(s).",
-                    yamlRoot.Umbraco.DataTypes.Count);
-                _dataTypeCreator.CreateDataTypes(yamlRoot.Umbraco.DataTypes);
-            }
-
-            // 2. Create document types (element types first, then pages).
-            if (yamlRoot.Umbraco.DocumentTypes?.Count > 0)
-            {
-                _logger.LogInformation(
-                    "BaseThemeInitializationHandler: Creating {Count} document type(s).",
-                    yamlRoot.Umbraco.DocumentTypes.Count);
-                _documentTypeCreator.CreateDocumentTypes(
-                    yamlRoot.Umbraco.DocumentTypes,
-                    yamlRoot.Umbraco.DataTypes);
-            }
-
-            // 3. Create templates.
-            if (yamlRoot.Umbraco.Templates?.Count > 0)
-            {
-                _logger.LogInformation(
-                    "BaseThemeInitializationHandler: Creating {Count} template(s).",
-                    yamlRoot.Umbraco.Templates.Count);
-                _templateCreator.CreateTemplates(yamlRoot.Umbraco.Templates);
-            }
-
-            // 4. Link templates to document types now that both sides exist.
-            if (yamlRoot.Umbraco.DocumentTypes?.Count > 0)
-            {
-                _logger.LogInformation(
-                    "BaseThemeInitializationHandler: Linking templates to document types.");
-                _documentTypeCreator.LinkTemplatesToDocumentTypes(yamlRoot.Umbraco.DocumentTypes);
-            }
-
-            // 5. Resolve any Block List element type references.
-            if (yamlRoot.Umbraco.DataTypes?.Count > 0)
-            {
-                _dataTypeCreator.LinkBlockListElementTypes(yamlRoot.Umbraco.DataTypes);
-            }
-
-            _logger.LogInformation(
-                "BaseThemeInitializationHandler: Schema installation completed successfully.");
-
-            // Rename the YAML to .done so this handler is skipped on subsequent startups.
+            // Rename the YAML to its .done sentinel so it is skipped on subsequent startups.
             File.Move(yamlPath, donePath, overwrite: true);
 
             _logger.LogInformation(
-                "BaseThemeInitializationHandler: Sentinel created at '{DonePath}'.", donePath);
+                "BaseThemeInitializationHandler: {File} installed; sentinel created at '{DonePath}'.",
+                yamlFileName, donePath);
+            return true;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -182,32 +143,10 @@ internal sealed class BaseThemeInitializationHandler
             // No sentinel is written, so a corrected schema still installs on next start.
             _logger.LogError(
                 ex,
-                "BaseThemeInitializationHandler: schema installation failed; the site will "
-                + "continue without the Base Theme schema. It will be retried on the next start.");
+                "BaseThemeInitializationHandler: installing {File} failed; the site will continue "
+                + "without it. It will be retried on the next start.",
+                yamlFileName);
+            return false;
         }
-
-        await Task.CompletedTask;
-    }
-
-    /// <summary>
-    /// Extracts the embedded <c>Config/umbraco.yml</c> resource to <paramref name="targetPath"/>.
-    /// </summary>
-    private static async Task ExtractEmbeddedYamlAsync(string targetPath, CancellationToken cancellationToken)
-    {
-        var assembly = Assembly.GetExecutingAssembly();
-        using var resourceStream = assembly.GetManifestResourceStream(YamlResourceName)
-            ?? throw new InvalidOperationException(
-                $"Embedded resource '{YamlResourceName}' not found in assembly '{assembly.FullName}'. " +
-                "Ensure Config/umbraco.yml is marked as EmbeddedResource in the project file.");
-
-        await using var fileStream = new FileStream(
-            targetPath,
-            FileMode.Create,
-            FileAccess.Write,
-            FileShare.None,
-            bufferSize: 4096,
-            useAsync: true);
-
-        await resourceStream.CopyToAsync(fileStream, cancellationToken);
     }
 }

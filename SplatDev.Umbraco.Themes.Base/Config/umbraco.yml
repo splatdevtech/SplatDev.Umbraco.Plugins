@@ -108,15 +108,6 @@ dataTypes:
         - value: "#999999"
           label: "Light"
 
-  # Free brand colour for sdBrandSettings: colorPicker above only offers fixed swatches,
-  # so a kit's own brand hex could not be entered. Stores a plain hex string.
-  # No config on purpose: showAlpha/showPalette default to false, and Yaml2Schema passes
-  # YAML scalars through as strings, so "false" would arrive truthy and switch alpha ON
-  # (an 8-digit #rrggbbaa, which BrandTokens rejects).
-  - alias: sdBrandColor
-    name: Brand Colour
-    editorUiAlias: Umbraco.ColorPicker.EyeDropper
-
   # ── Block Lists ───────────────────────────
   - alias: navItemBlockList
     name: Navigation Items Block List
@@ -288,48 +279,6 @@ documentTypes:
             name: Header CTA
             dataType: urlPicker
             description: "Primary call-to-action button displayed in the header navigation"
-
-  # ── Brand Settings (composition for kit roots) ─
-  # Kits compose this, together with siteRoot, into their root type. The kit layout
-  # (/Views/SdKit/_SdLayout.cshtml) turns these into --sd-* CSS custom properties;
-  # values that fail validation are dropped, so the component defaults apply.
-  - alias: sdBrandSettings
-    name: Brand Settings
-    icon: icon-palette
-    allowAsRoot: false
-    allowedChildTypes: []
-    update: true
-    tabs:
-      - name: Brand
-        properties:
-          - alias: brandPrimary
-            name: Primary Colour
-            dataType: sdBrandColor
-            description: "Main brand colour (buttons, links, highlights)"
-          - alias: brandAccent
-            name: Accent Colour
-            dataType: sdBrandColor
-            description: "Secondary colour for accents and emphasis"
-          - alias: brandInk
-            name: Ink Colour
-            dataType: sdBrandColor
-            description: "Main text colour"
-          - alias: brandSurface
-            name: Surface Colour
-            dataType: sdBrandColor
-            description: "Page background colour"
-          - alias: fontDisplay
-            name: Display Font
-            dataType: textStringShort
-            description: "Font family for headings, e.g. Space Grotesk. Letters, digits, spaces and hyphens only; must already be loaded by the site."
-          - alias: fontBody
-            name: Body Font
-            dataType: textStringShort
-            description: "Font family for body text, e.g. Inter. Letters, digits, spaces and hyphens only; must already be loaded by the site."
-          - alias: radius
-            name: Corner Radius
-            dataType: textStringShort
-            description: "Corner radius for cards and buttons, in px or rem (e.g. 8px or 1rem)"
 
   # ── Home Page ─────────────────────────────
   - alias: homePage

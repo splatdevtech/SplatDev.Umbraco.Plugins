@@ -148,7 +148,7 @@ public class KitLayoutTests
     [Fact]
     public void Yaml_DeclaresSdBrandSettings()
     {
-        using var stream = BaseAssembly.GetManifestResourceStream("SplatDev.Umbraco.Themes.Base.Config.umbraco.yml")!;
+        using var stream = BaseAssembly.GetManifestResourceStream("SplatDev.Umbraco.Themes.Base.Config.brand.yml")!;
         using var reader = new StreamReader(stream);
         var root = new DeserializerBuilder()
             .WithNamingConvention(CamelCaseNamingConvention.Instance)
