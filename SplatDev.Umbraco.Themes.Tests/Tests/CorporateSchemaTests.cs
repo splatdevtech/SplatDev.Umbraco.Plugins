@@ -61,7 +61,7 @@ public sealed class CorporateSchemaTests : IDisposable
     private static readonly string[] RequiredDictionaryKeys =
     {
         "Corp.LearnMore", "Corp.AllServices", "Corp.SeeAllWork", "Corp.ReadMore",
-        "Corp.Filter.All", "Corp.Filter.Label", "Corp.Error.LoadFailed",
+        "Corp.Filter.All", "Corp.Filter.Label", "Corp.Error.LoadFailed", "Corp.Work.Empty",
         "Corp.Insights.Title", "Corp.Work.Title", "Corp.TrustedBy",
         "Corp.Consent.Message", "Corp.Consent.Accept", "Corp.Consent.Reject", "Corp.Consent.Label",
         "Corp.Footer.Rights",
@@ -440,7 +440,6 @@ public sealed class CorporateSchemaTests : IDisposable
     }
 
     [Fact]
-    [Trait("Category", "InDevelopment")] // Goes green with the views in Task 5.
     public void Every_template_is_the_one_line_wrapper_for_an_existing_view()
     {
         var schema = ParseCorporate();

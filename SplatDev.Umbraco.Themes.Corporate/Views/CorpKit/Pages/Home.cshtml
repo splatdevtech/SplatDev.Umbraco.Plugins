@@ -1,0 +1,205 @@
+@inherits UmbracoViewPage
+@*
+    The home page. The model is the corpRoot node: it composes corpHomeContent (hero, sections,
+    call to action). Work and insights are the first published kitCaseStudy and kitArticle
+    children of the root's corpWorkList and corpInsightsList, server-rendered into the items
+    slot so the page reads without script; corp-work and corp-insights refresh them through
+    GraphQL. Testimonials are the root's kitTestimonial children.
+*@
+@{
+    const int WorkFirst = 6;
+    const int InsightsFirst = 3;
+    var dict = DictionaryFactory.CreateDictionary();
+
+    var heroTitle = Model.Text("heroTitle") ?? Model.Name;
+    var heroEyebrow = Model.Text("heroEyebrow");
+    var heroLead = Model.Text("heroLead");
+    var heroBadge = Model.Text("heroBadge");
+    var heroImage = Model.Media("heroImage");
+    var heroActions = new[] { Model.LinkValue("heroPrimaryLink"), Model.LinkValue("heroSecondaryLink") }
+        .Select(l => (Link: l, Label: l.Label(ContentQuery)))
+        .Where(a => a.Link != null && a.Label != null)
+        .Select(a => (Url: a.Link!.Url, Label: a.Label!))
+        .ToList();
+
+    var servicesTitle = Model.Text("servicesTitle");
+    var services = Model.Blocks("services")
+        .Select((s, i) => (Index: (i + 1).ToString("00", CultureInfo.InvariantCulture), Title: s.Text("title"), Text: s.Text("text"), Link: s.LinkValue("link")))
+        .Where(s => s.Title != null)
+        .ToList();
+
+    var stats = Model.Blocks("stats")
+        .Select(s => (Value: s.Text("value"), Label: s.Text("label")))
+        .Where(s => s.Value != null)
+        .ToList();
+
+    var logos = Model.Blocks("logos")
+        .Select(l => (Media: l.Media("logo"), Title: l.Text("title"), Link: l.LinkValue("link")))
+        .Where(l => l.Media != null)
+        .Select(l => (Src: l.Media.MediaUrl(), Alt: l.Title ?? l.Media!.Name, Url: l.Link?.Url))
+        .ToList();
+    var linkedLogos = logos.Where(l => l.Url != null).ToList();
+    var plainLogos = logos.Where(l => l.Url == null).ToList();
+
+    var workList = Model.FirstChildOfType(CorpListing.CorpWorkList);
+    var cases = workList.ChildrenOfType(KitContentTypes.CaseStudy).Take(WorkFirst)
+        .Select(c => (Url: c.Url(), Name: c.Name, Image: c.Media("image").MediaUrl(), Industry: c.Text("industry"), Summary: c.Text("summary")))
+        .ToList();
+    var industries = CorpListing.Industries(cases.Select(c => c.Industry));
+
+    var insightsList = Model.FirstChildOfType(CorpListing.CorpInsightsList);
+    var articles = insightsList.ChildrenOfType(KitContentTypes.Article).NewestFirst("publishDate").Take(InsightsFirst)
+        .Select(a => (Url: a.Url(), Name: a.Name, Date: a.Date("publishDate"), Summary: a.Text("summary")))
+        .ToList();
+
+    var testimonials = Model.ChildrenOfType(KitContentTypes.Testimonial)
+        .Select(t => (Quote: t.Text("quote"), Name: t.Text("authorName"), Role: t.Text("authorRole"), Photo: t.Media("photo")))
+        .Where(t => t.Quote != null)
+        .ToList();
+}
+<corp-hero>
+    @if (heroEyebrow != null)
+    {
+        <span slot="eyebrow">@heroEyebrow</span>
+    }
+    <h1 slot="title">@heroTitle</h1>
+    @if (heroLead != null)
+    {
+        <p slot="lead">@heroLead</p>
+    }
+    @foreach (var action in heroActions)
+    {
+        <a slot="actions" href="@SdPage.SafeHref(action.Url)">@action.Label</a>
+    }
+    @if (heroImage != null)
+    {
+        <img slot="media" src="@SdPage.SafeHref(heroImage.MediaUrl())" alt="@heroImage.Name" />
+    }
+    @if (heroBadge != null)
+    {
+        <span slot="badge">@heroBadge</span>
+    }
+</corp-hero>
+
+@if (services.Count != 0)
+{
+    <sd-section>
+        @if (servicesTitle != null)
+        {
+            <h2 slot="title">@servicesTitle</h2>
+        }
+        @foreach (var service in services)
+        {
+            <corp-card slot="items" href="@SdPage.SafeHref(service.Link?.Url)">
+                <span slot="index">@service.Index</span>
+                <h3 slot="title">@service.Title</h3>
+                @if (service.Text != null)
+                {
+                    <p>@service.Text</p>
+                }
+                @if (service.Link != null)
+                {
+                    <a slot="link" href="@SdPage.SafeHref(service.Link.Url)">@dict.T("Corp.LearnMore", "Learn more")</a>
+                }
+            </corp-card>
+        }
+    </sd-section>
+}
+
+@if (stats.Count != 0)
+{
+    <corp-stats>
+        @foreach (var stat in stats)
+        {
+            <div data-stat><strong>@stat.Value</strong><span>@stat.Label</span></div>
+        }
+    </corp-stats>
+}
+
+@if (logos.Count != 0)
+{
+    <sd-section tone="muted">
+        <h2 slot="title">@dict.T("Corp.TrustedBy", "Trusted by")</h2>
+        @foreach (var logo in linkedLogos)
+        {
+            <a slot="items" href="@SdPage.SafeHref(logo.Url)"><img src="@SdPage.SafeHref(logo.Src)" alt="@logo.Alt" /></a>
+        }
+        @foreach (var logo in plainLogos)
+        {
+            <img slot="items" src="@SdPage.SafeHref(logo.Src)" alt="@logo.Alt" />
+        }
+    </sd-section>
+}
+
+@if (cases.Count != 0)
+{
+    <corp-work industries="@industries" first="@WorkFirst" all-label="@dict.T("Corp.Filter.All", "All")" filter-label="@dict.T("Corp.Filter.Label", "Filter by industry")" error-label="@dict.T("Corp.Error.LoadFailed", "The latest items could not be loaded. Showing the saved ones.")" empty-label="@dict.T("Corp.Work.Empty", "No work matches this filter yet.")">
+        <h2 slot="title">@dict.T("Corp.Work.Title", "Selected work")</h2>
+        @foreach (var item in cases)
+        {
+            <a data-case slot="items" href="@SdPage.SafeHref(item.Url)">
+                @if (item.Image != null)
+                {
+                    <img src="@SdPage.SafeHref(item.Image)" alt="" loading="lazy" decoding="async" />
+                }
+                @if (item.Industry != null)
+                {
+                    <span data-industry>@item.Industry</span>
+                }
+                <h3>@item.Name</h3>
+                @if (item.Summary != null)
+                {
+                    <p>@item.Summary</p>
+                }
+            </a>
+        }
+    </corp-work>
+    @if (workList != null)
+    {
+        <sd-section>
+            <a slot="actions" href="@SdPage.SafeHref(workList.Url())">@dict.T("Corp.SeeAllWork", "See all work")</a>
+        </sd-section>
+    }
+}
+
+@foreach (var testimonial in testimonials)
+{
+    <corp-quote>
+        <p>@testimonial.Quote</p>
+        @if (testimonial.Photo != null)
+        {
+            <img slot="photo" src="@SdPage.SafeHref(testimonial.Photo.MediaUrl())" alt="@testimonial.Photo.Name" />
+        }
+        @if (testimonial.Name != null)
+        {
+            <span slot="name">@testimonial.Name</span>
+        }
+        @if (testimonial.Role != null)
+        {
+            <span slot="role">@testimonial.Role</span>
+        }
+    </corp-quote>
+}
+
+@if (articles.Count != 0)
+{
+    <corp-insights first="@InsightsFirst" error-label="@dict.T("Corp.Error.LoadFailed", "The latest items could not be loaded. Showing the saved ones.")">
+        <h2 slot="title">@dict.T("Corp.Insights.Title", "Latest insights")</h2>
+        @foreach (var article in articles)
+        {
+            <a data-article slot="items" href="@SdPage.SafeHref(article.Url)">
+                @if (article.Date != null)
+                {
+                    <time datetime="@CorpListing.IsoDate(article.Date.Value)">@CorpListing.DisplayDate(article.Date.Value, CultureInfo.CurrentCulture)</time>
+                }
+                <h3>@article.Name</h3>
+                @if (article.Summary != null)
+                {
+                    <p>@article.Summary</p>
+                }
+            </a>
+        }
+    </corp-insights>
+}
+
+@await Html.PartialAsync("/Views/CorpKit/Partials/Cta.cshtml")

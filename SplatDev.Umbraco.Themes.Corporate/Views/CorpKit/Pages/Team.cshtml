@@ -1,0 +1,43 @@
+@inherits UmbracoViewPage
+@* corpTeam: heading and lead in the hero, one card per member, then the call to action. *@
+@{
+    var heading = Model.Text("heading") ?? Model.Name;
+    var lead = Model.Text("lead");
+    var members = Model.Blocks("members")
+        .Select(m => (Name: m.Text("fullName"), Role: m.Text("role"), Photo: m.Media("photo"), Bio: m.Text("bio"), Link: m.LinkValue("link")))
+        .Where(m => m.Name != null)
+        .ToList();
+}
+<corp-hero>
+    <h1 slot="title">@heading</h1>
+    @if (lead != null)
+    {
+        <p slot="lead">@lead</p>
+    }
+</corp-hero>
+
+@if (members.Count != 0)
+{
+    <sd-section>
+        @foreach (var member in members)
+        {
+            <corp-card slot="items" href="@SdPage.SafeHref(member.Link?.Url)">
+                @if (member.Photo != null)
+                {
+                    <img slot="index" src="@SdPage.SafeHref(member.Photo.MediaUrl())" alt="@member.Photo.Name" />
+                }
+                <h2 slot="title">@member.Name</h2>
+                @if (member.Role != null)
+                {
+                    <p><strong>@member.Role</strong></p>
+                }
+                @if (member.Bio != null)
+                {
+                    <p>@member.Bio</p>
+                }
+            </corp-card>
+        }
+    </sd-section>
+}
+
+@await Html.PartialAsync("/Views/CorpKit/Partials/Cta.cshtml")

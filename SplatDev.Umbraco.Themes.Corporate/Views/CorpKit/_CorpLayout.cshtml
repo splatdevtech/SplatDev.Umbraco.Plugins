@@ -1,0 +1,21 @@
+@inherits UmbracoViewPage
+@*
+    Corporate page shell, compiled into SplatDev.Umbraco.Themes.Corporate. Every corp* template
+    sets this layout and renders one view from Pages/. It chains to Base's kit layout, which
+    draws the navigation, footer and <main>; this file adds the Corporate stylesheet and
+    elements to the head and replaces the consent banner with one localised through Corp.Consent.*.
+*@
+@{
+    Layout = "/Views/SdKit/_SdLayout.cshtml";
+    var dict = DictionaryFactory.CreateDictionary();
+}
+@section head {
+    <link rel="stylesheet" href="/App_Plugins/ThemesCorporate/dist/corporate.css" />
+    <script type="module" src="/App_Plugins/ThemesCorporate/dist/corporate.js"></script>
+}
+@section consent {
+    <sd-consent-banner accept-label="@dict.T("Corp.Consent.Accept", "Accept all")" reject-label="@dict.T("Corp.Consent.Reject", "Essential only")" banner-label="@dict.T("Corp.Consent.Label", "Cookie consent")">
+        @dict.T("Corp.Consent.Message", "We use cookies to keep this site working and, with your permission, to understand how it is used.")
+    </sd-consent-banner>
+}
+@RenderBody()

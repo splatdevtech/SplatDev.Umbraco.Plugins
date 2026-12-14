@@ -768,6 +768,11 @@ dictionaryItems:
       en-US: The latest items could not be loaded. Showing the saved ones.
       es-ES: No se pudieron cargar los elementos más recientes. Se muestran los guardados.
       pt-BR: Não foi possível carregar os itens mais recentes. Exibindo os salvos.
+  - key: Corp.Work.Empty
+    translations:
+      en-US: No work matches this filter yet.
+      es-ES: Todavía no hay trabajos para este filtro.
+      pt-BR: Ainda não há trabalhos para este filtro.
 
   # Section labels
   - key: Corp.Insights.Title

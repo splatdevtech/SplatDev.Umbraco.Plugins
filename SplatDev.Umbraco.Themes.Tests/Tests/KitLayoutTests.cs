@@ -138,6 +138,17 @@ public class KitLayoutTests
     }
 
     [Fact]
+    public void Layout_Navigation_SkipsPagesWithoutATemplate()
+    {
+        // Kits keep routable data nodes under the root (Corporate's kitTestimonial): they have a
+        // URL but no template, so they must not become menu or footer links.
+        var src = LayoutSource();
+
+        src.Should().Contain(".Where(c => c.IsVisible() && !IsHiddenFromMenu(c) && HasTemplate(c))");
+        src.Should().Contain("bool HasTemplate(IPublishedContent child) => child.TemplateId is > 0;");
+    }
+
+    [Fact]
     public void Layout_HtmlRaw_OnlyForBrandTokens()
     {
         var raws = Regex.Matches(LayoutSource(), @"Html\.Raw\(([^)]*)\)").Select(m => m.Groups[1].Value).ToArray();

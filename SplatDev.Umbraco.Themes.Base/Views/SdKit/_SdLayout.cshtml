@@ -25,6 +25,9 @@
         root != null && root.HasProperty(alias) && root.HasValue(alias) ? root.Value<Link>(alias) : null;
     string? PageString(string alias) =>
         page != null && page.HasProperty(alias) && page.HasValue(alias) ? page.Value<string>(alias) : null;
+    // A child with no template has a URL but nothing renders there (Corporate's testimonials
+    // live under the root as data), so it is never a menu or footer link.
+    bool HasTemplate(IPublishedContent child) => child.TemplateId is > 0;
     bool IsHiddenFromMenu(IPublishedContent child) =>
         child.HasProperty("hideFromMenu") && child.Value<bool>("hideFromMenu");
     string MenuLabel(IPublishedContent child)
@@ -54,7 +57,7 @@
     var homeUrl = root?.Url() ?? "/";
 
     var navLinks = root?.Children()?
-        .Where(c => c.IsVisible() && !IsHiddenFromMenu(c))
+        .Where(c => c.IsVisible() && !IsHiddenFromMenu(c) && HasTemplate(c))
         .Select(c => (Label: MenuLabel(c), Url: c.Url()))
         .Where(l => !string.IsNullOrWhiteSpace(l.Url) && l.Url != "#")
         .ToList() ?? new List<(string Label, string Url)>();

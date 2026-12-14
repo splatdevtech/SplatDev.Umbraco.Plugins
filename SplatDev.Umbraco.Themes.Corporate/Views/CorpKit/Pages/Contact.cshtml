@@ -1,0 +1,47 @@
+@inherits UmbracoViewPage
+@* corpContact: heading and lead in the hero, then the body and the email, phone and address. *@
+@{
+    var heading = Model.Text("heading") ?? Model.Name;
+    var lead = Model.Text("lead");
+    var body = Model.Html("body");
+    var email = Model.Text("contactEmail")?.Trim();
+    var emailHref = email == null ? null : "mailto:" + email;
+    var phone = Model.Text("phone")?.Trim();
+    var phoneHref = phone == null ? null : "tel:" + new string(phone.Where(c => char.IsDigit(c) || c == '+').ToArray());
+    var address = Model.Text("address");
+    var hasDetails = email != null || phone != null || address != null;
+}
+<corp-hero>
+    <h1 slot="title">@heading</h1>
+    @if (lead != null)
+    {
+        <p slot="lead">@lead</p>
+    }
+</corp-hero>
+
+@if (body != null || hasDetails)
+{
+    <sd-section>
+        @if (body != null)
+        {
+            <div>@body</div>
+        }
+        @if (hasDetails)
+        {
+            <address>
+                @if (email != null)
+                {
+                    <p><a href="@SdPage.SafeHref(emailHref)">@email</a></p>
+                }
+                @if (phone != null)
+                {
+                    <p><a href="@SdPage.SafeHref(phoneHref)">@phone</a></p>
+                }
+                @if (address != null)
+                {
+                    <p>@address</p>
+                }
+            </address>
+        }
+    </sd-section>
+}

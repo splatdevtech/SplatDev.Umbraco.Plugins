@@ -1,0 +1,45 @@
+@inherits UmbracoViewPage
+@*
+    corpWorkList: every published case study under this page, server-rendered as corp-work
+    cards, with the industry filter. ListFirst is the GraphQL page size limit (KitQuery.MaxPage),
+    so a filter can return as many cards as the page shows.
+*@
+@{
+    const int ListFirst = 100;
+    var dict = DictionaryFactory.CreateDictionary();
+    var heading = Model.Text("heading") ?? Model.Name;
+    var lead = Model.Text("lead");
+    var cases = Model.ChildrenOfType(KitContentTypes.CaseStudy).Take(ListFirst)
+        .Select(c => (Url: c.Url(), Name: c.Name, Image: c.Media("image").MediaUrl(), Industry: c.Text("industry"), Summary: c.Text("summary")))
+        .ToList();
+    var industries = CorpListing.Industries(cases.Select(c => c.Industry));
+}
+<corp-hero>
+    <h1 slot="title">@heading</h1>
+    @if (lead != null)
+    {
+        <p slot="lead">@lead</p>
+    }
+</corp-hero>
+
+<corp-work industries="@industries" first="@ListFirst" all-label="@dict.T("Corp.Filter.All", "All")" filter-label="@dict.T("Corp.Filter.Label", "Filter by industry")" error-label="@dict.T("Corp.Error.LoadFailed", "The latest items could not be loaded. Showing the saved ones.")" empty-label="@dict.T("Corp.Work.Empty", "No work matches this filter yet.")">
+    <h2 slot="title">@dict.T("Corp.Work.Title", "Selected work")</h2>
+    @foreach (var item in cases)
+    {
+        <a data-case slot="items" href="@SdPage.SafeHref(item.Url)">
+            @if (item.Image != null)
+            {
+                <img src="@SdPage.SafeHref(item.Image)" alt="" loading="lazy" decoding="async" />
+            }
+            @if (item.Industry != null)
+            {
+                <span data-industry>@item.Industry</span>
+            }
+            <h3>@item.Name</h3>
+            @if (item.Summary != null)
+            {
+                <p>@item.Summary</p>
+            }
+        </a>
+    }
+</corp-work>
