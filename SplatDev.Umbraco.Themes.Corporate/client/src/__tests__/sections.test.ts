@@ -18,6 +18,7 @@ const WORK_ATTRS = {
   "all-label": "All work",
   "filter-label": "Filter by industry",
   "error-label": "Could not load case studies",
+  "empty-label": "No case studies in this industry yet",
 };
 const SERVER_CARDS = `
   <h2 slot="title">Selected work</h2>
@@ -101,6 +102,24 @@ describe("corp-work", () => {
     expect(w.button("Finance").getAttribute("aria-pressed")).toBe("true");
     expect(w.button("All work").getAttribute("aria-pressed")).toBe("false");
     expect(w.button("Retail").getAttribute("aria-pressed")).toBe("false");
+    expect(w.status().textContent!.trim()).toBe("");
+  });
+
+  it("announces empty-label when a filter returns no case studies", async () => {
+    gqlMock.mockResolvedValueOnce({ caseStudies: [] });
+    const el = await mount("corp-work", WORK_ATTRS, SERVER_CARDS);
+    const w = work(el);
+    expect(w.status().textContent!.trim()).toBe("");
+    w.button("Retail").click();
+    await settle(el);
+    expect(w.status().textContent!.trim()).toBe("No case studies in this industry yet");
+    expect(w.server().hidden).toBe(true);
+    expect(w.results()).toHaveLength(0);
+    expect(w.button("Retail").getAttribute("aria-pressed")).toBe("true");
+
+    // Cleared again by "All", and by a filter that does find something.
+    w.button("All work").click();
+    await settle(el);
     expect(w.status().textContent!.trim()).toBe("");
   });
 
@@ -226,7 +245,10 @@ describe("corp-insights", () => {
     expect(failed.shadowRoot!.querySelector<HTMLElement>(".server")!.hidden).toBe(false);
     expect(failed.querySelectorAll("a[data-article]")).toHaveLength(1);
     expect(failed.shadowRoot!.querySelectorAll(".results a[data-article]")).toHaveLength(0);
-    expect(failed.shadowRoot!.querySelector('[role="status"]')!.textContent!.trim()).toBe("Could not refresh");
+    const status = failed.shadowRoot!.querySelector<HTMLElement>('[role="status"]')!;
+    expect(status.textContent!.trim()).toBe("Could not refresh");
+    // The rows are still correct, so the failure is announced but not shown.
+    expect(status.classList.contains("sr-only")).toBe(true);
 
     document.body.innerHTML = "";
     gqlMock.mockResolvedValueOnce({ articles: [article("two", "Two"), article("three", "Three")] });

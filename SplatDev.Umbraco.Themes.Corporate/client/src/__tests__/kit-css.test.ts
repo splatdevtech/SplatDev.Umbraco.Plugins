@@ -33,7 +33,16 @@ describe("kit.css", () => {
     expect(body).toMatch(/--sd-font-body\s*:\s*"Zalando Sans"/);
   });
 
-  it("loads Zalando Sans, with the @import first", () => {
-    expect(source.replace(/\/\*[\s\S]*?\*\//g, "").trim()).toMatch(/^@import url\("https:\/\/fonts\.googleapis\.com\/css2\?family=Zalando\+Sans/);
+  it("self-hosts Zalando Sans and references no third-party host", () => {
+    const code = source.replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(code).not.toMatch(/@import/);
+    expect(code).not.toMatch(/https?:\/\//);
+    const faces = code.match(/@font-face\s*\{[^}]*\}/g) ?? [];
+    expect(faces.length).toBeGreaterThan(0);
+    for (const f of faces) {
+      expect(f).toMatch(/font-family:\s*"Zalando Sans"/);
+      expect(f).toMatch(/font-display:\s*swap/);
+      expect(f).toMatch(/src:\s*url\("\/App_Plugins\/ThemesCorporate\/dist\/fonts\/[a-z-]+\.woff2"\)\s*format\("woff2"\)/);
+    }
   });
 });

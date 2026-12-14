@@ -10,7 +10,8 @@ import { corpListStyles } from "../styles";
  * "Selected work": server-rendered case-study cards (`<a data-case slot="items">`) with
  * industry filters. A filter asks GraphQL for that industry and shows the result in place
  * of the server cards; "All" puts the server cards back without a request. A failed
- * request keeps the server cards and announces `error-label`.
+ * request keeps the server cards and announces `error-label`; a filter that matches
+ * nothing announces `empty-label`.
  */
 export class CorpWork extends LitElement {
   static styles = [
@@ -41,6 +42,8 @@ export class CorpWork extends LitElement {
   @property({ type: String, attribute: "all-label" }) allLabel = "";
   @property({ type: String, attribute: "filter-label" }) filterLabel = "";
   @property({ type: String, attribute: "error-label" }) errorLabel = "";
+  /** Announced when a filter returns no case studies. */
+  @property({ type: String, attribute: "empty-label" }) emptyLabel = "";
 
   /** The pressed filter; "" is "All", which shows the server cards. */
   @state() private active = "";
@@ -115,7 +118,8 @@ export class CorpWork extends LitElement {
               ${filter("", this.allLabel)}${list.map((i) => filter(i, i))}
             </div>`
           : nothing}
-        <div class="status" role="status">${this.failed ? this.errorLabel : nothing}</div>
+        <div class="status" role="status">${this.failed ? this.errorLabel
+          : this.results?.length === 0 ? this.emptyLabel : nothing}</div>
         <div class="grid server" part="items" ?hidden=${showResults} aria-busy=${this.loading ? "true" : "false"}><slot name="items"></slot></div>
         <div class="grid results" part="results" ?hidden=${!showResults} aria-busy=${this.loading ? "true" : "false"}>
           ${repeat(this.results ?? [], (c) => c.key, (c) => this.card(c))}

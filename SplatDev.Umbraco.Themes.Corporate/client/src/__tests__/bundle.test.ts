@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { rules } from "./helpers";
@@ -10,8 +10,22 @@ const js = read("corporate.js");
 const css = read("corporate.css");
 
 describe("built bundle", () => {
-  it("has exactly corporate.js and corporate.css (run vite build first)", () => {
-    expect(existsSync(dist) ? readdirSync(dist).sort() : []).toEqual(["corporate.css", "corporate.js"]);
+  it("has exactly the bundle, its stylesheet and the self-hosted font (run vite build first)", () => {
+    const list = (d: string, pre = ""): string[] => readdirSync(d).flatMap((n) =>
+      statSync(resolve(d, n)).isDirectory() ? list(resolve(d, n), `${pre}${n}/`) : [`${pre}${n}`]);
+    expect(existsSync(dist) ? list(dist).sort() : []).toEqual([
+      "corporate.css", "corporate.js",
+      "fonts/OFL.txt", "fonts/zalando-sans-latin-ext.woff2", "fonts/zalando-sans-latin.woff2",
+    ]);
+  });
+
+  it("every font the stylesheet references is in the dist", () => {
+    const urls = [...css.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)].map((m) => m[1]);
+    expect(urls.length).toBeGreaterThan(0);
+    for (const u of urls) {
+      expect(u).toMatch(/^\/App_Plugins\/ThemesCorporate\/dist\/fonts\//);
+      expect(existsSync(resolve(dist, u.replace("/App_Plugins/ThemesCorporate/dist/", "")))).toBe(true);
+    }
   });
 
   it("imports core and lit by absolute URL only", () => {
@@ -38,6 +52,8 @@ describe("built bundle", () => {
     const declaring = rules(css).filter((r) => /--sd-[a-z0-9-]+\s*:/.test(r.body));
     expect(declaring.length).toBeGreaterThan(0);
     for (const r of declaring) expect(r.selector).toBe(":where(:root)");
-    expect(css).toMatch(/^@import\s*(url\()?["']?https:\/\/fonts\.googleapis\.com/);
+    // Nothing third-party: no @import and no absolute http(s) URL anywhere in the CSS.
+    expect(css).not.toMatch(/@import/);
+    expect(css).not.toMatch(/https?:\/\//);
   });
 });

@@ -9,7 +9,7 @@ import { corpListStyles } from "../styles";
 /**
  * "Latest insights": server-rendered article rows (`<a data-article slot="items">`),
  * refreshed once from GraphQL when the element connects. The rows stay when the request
- * fails or returns nothing.
+ * fails or returns nothing; a failure is announced to screen readers only (`error-label`).
  */
 export class CorpInsights extends LitElement {
   static styles = [
@@ -17,6 +17,12 @@ export class CorpInsights extends LitElement {
     corpListStyles,
     css`
       :host { display: block; }
+      /* The server rows are still correct when a refresh fails, so the error is for screen
+         readers only. */
+      .sr-only {
+        position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+        overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+      }
       a[data-article] { grid-template-columns: 1fr; }
       @media (min-width: 768px) {
         a[data-article] { grid-template-columns: 10rem minmax(0, 1fr); column-gap: var(--sd-space-5, 1.5rem); }
@@ -58,7 +64,7 @@ export class CorpInsights extends LitElement {
     return html`
       <sd-section part="section">
         <slot name="title" slot="title"></slot>
-        <div class="status" role="status">${status === "error" ? this.errorLabel : nothing}</div>
+        <div class="status sr-only" role="status">${status === "error" ? this.errorLabel : nothing}</div>
         <div class="rows server" part="items" ?hidden=${showResults}><slot name="items"></slot></div>
         <div class="rows results" part="results" ?hidden=${!showResults}>
           ${repeat(showResults ? value! : [], (a) => a.key, (a) => this.row(a))}
