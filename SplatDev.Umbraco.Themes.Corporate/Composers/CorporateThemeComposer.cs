@@ -1,122 +1,94 @@
-using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
-using SplatDev.Umbraco.Plugins.Yaml2Schema.Services;
+using SplatDev.Umbraco.Themes.Base.Composers;
+using SplatDev.Umbraco.Themes.Base.Kits;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Composing;
-using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Notifications;
+using Umbraco.Cms.Core.Services;
 
 namespace SplatDev.Umbraco.Themes.Corporate.Composers;
 
-public class CorporateThemeComposer : IComposer
+/// <summary>
+/// Installs the Corporate kit through Base's <see cref="KitInstaller"/> once Umbraco has started.
+/// </summary>
+/// <remarks>
+/// Composed after <see cref="BaseThemeComposer"/> so Base's started handler is registered, and
+/// therefore runs, first: <c>corpRoot</c> composes Base's <c>siteRoot</c> and
+/// <c>sdBrandSettings</c>, which that handler creates.
+/// </remarks>
+[ComposeAfter(typeof(BaseThemeComposer))]
+public sealed class CorporateThemeComposer : IComposer
 {
-    public void Compose(IUmbracoBuilder builder)
-    {
-        builder.AddNotificationAsyncHandler<UmbracoApplicationStartedNotification, CorporateThemeStartupHandler>();
-    }
+    public void Compose(IUmbracoBuilder builder) =>
+        builder.AddNotificationAsyncHandler<UmbracoApplicationStartedNotification, CorporateKitStartupHandler>();
 }
 
-public class CorporateThemeStartupHandler : INotificationAsyncHandler<UmbracoApplicationStartedNotification>
+/// <summary>What the Corporate kit asks <see cref="KitInstaller"/> to install.</summary>
+public static class CorporateKit
 {
-    private const string ThemeName = "corporate";
-    private const string EmbeddedYamlPath = "SplatDev.Umbraco.Themes.Corporate.Config.umbraco.yml";
+    public const string KitName = "corporate";
 
-    private readonly ILogger<CorporateThemeStartupHandler> _logger;
-    private readonly IHostEnvironment _hostEnvironment;
+    /// <summary>The schema's version; the install guard is <c>config/themes/corporate/kit-2.0.0.done</c>.</summary>
+    public const string SchemaVersion = "2.0.0";
+
+    public const string SchemaResource = "SplatDev.Umbraco.Themes.Corporate.Config.umbraco.yml";
+
+    /// <summary>Embedded sample content. None yet: it ships as <c>Config/sample-content.yml</c>.</summary>
+    public const string? SampleContentResource = null;
+
+    /// <summary>Set to <c>true</c> to install the sample content. Off when unset.</summary>
+    public const string SampleContentSetting = "SplatDev:Themes:Corporate:SampleContent";
+
+    public static bool InstallSampleContent(IConfiguration configuration) =>
+        configuration.GetValue(SampleContentSetting, false);
+
+    public static KitInstallOptions CreateOptions(IConfiguration configuration) => new(
+        KitName,
+        typeof(CorporateKit).Assembly,
+        SchemaResource,
+        SampleContentResource,
+        InstallSampleContent(configuration),
+        SchemaVersion);
+}
+
+/// <summary>
+/// Installs the Corporate kit on <see cref="UmbracoApplicationStartedNotification"/>.
+/// <see cref="KitInstaller"/> never throws, so a failed install leaves the site running and is
+/// retried on the next start.
+/// </summary>
+internal sealed class CorporateKitStartupHandler : INotificationAsyncHandler<UmbracoApplicationStartedNotification>
+{
+    private readonly KitInstaller _installer;
     private readonly IRuntimeState _runtimeState;
-    private readonly YamlParser _yamlParser;
-    private readonly DataTypeCreator _dataTypeCreator;
-    private readonly DocumentTypeCreator _documentTypeCreator;
-    private readonly TemplateCreator _templateCreator;
+    private readonly IConfiguration _configuration;
+    private readonly ILogger<CorporateKitStartupHandler> _logger;
 
-    public CorporateThemeStartupHandler(
-        ILogger<CorporateThemeStartupHandler> logger,
-        IHostEnvironment hostEnvironment,
+    public CorporateKitStartupHandler(
+        KitInstaller installer,
         IRuntimeState runtimeState,
-        YamlParser yamlParser,
-        DataTypeCreator dataTypeCreator,
-        DocumentTypeCreator documentTypeCreator,
-        TemplateCreator templateCreator)
+        IConfiguration configuration,
+        ILogger<CorporateKitStartupHandler> logger)
     {
-        _logger = logger;
-        _hostEnvironment = hostEnvironment;
-        _runtimeState = runtimeState;
-        _yamlParser = yamlParser;
-        _dataTypeCreator = dataTypeCreator;
-        _documentTypeCreator = documentTypeCreator;
-        _templateCreator = templateCreator;
+        _installer = installer ?? throw new ArgumentNullException(nameof(installer));
+        _runtimeState = runtimeState ?? throw new ArgumentNullException(nameof(runtimeState));
+        _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     public async Task HandleAsync(UmbracoApplicationStartedNotification notification, CancellationToken cancellationToken)
     {
+        // Only once Umbraco is installed and running: never during the installer or an upgrade.
         if (_runtimeState.Level != RuntimeLevel.Run)
         {
-            _logger.LogDebug("Corporate theme setup skipped – runtime level is {Level}", _runtimeState.Level);
+            _logger.LogInformation(
+                "Corporate kit: skipping install, runtime level is {Level} (requires Run).", _runtimeState.Level);
             return;
         }
 
-        var contentRoot = _hostEnvironment.ContentRootPath;
-        var themeDir = Path.Combine(contentRoot, "config", "themes", ThemeName);
-        var yamlDest = Path.Combine(themeDir, "umbraco.yml");
-        var doneFile = Path.Combine(themeDir, "umbraco.done");
-
-        if (File.Exists(doneFile))
-        {
-            _logger.LogDebug("Corporate theme already installed (found {DoneFile})", doneFile);
-            return;
-        }
-
-        _logger.LogInformation("Installing Corporate theme schema…");
-
-        try
-        {
-            Directory.CreateDirectory(themeDir);
-
-            // Extract embedded YAML to disk
-            var assembly = typeof(CorporateThemeComposer).Assembly;
-            await using (var stream = assembly.GetManifestResourceStream(EmbeddedYamlPath)
-                ?? throw new InvalidOperationException($"Embedded resource '{EmbeddedYamlPath}' not found."))
-            await using (var fileStream = File.Create(yamlDest))
-            {
-                await stream.CopyToAsync(fileStream, cancellationToken);
-            }
-
-            _logger.LogInformation("Corporate theme YAML extracted to {Path}", yamlDest);
-
-            // Parse YAML
-            var yamlRoot = _yamlParser.ParseYaml(yamlDest);
-            var schema = yamlRoot.Umbraco;
-
-            // Install data types
-            if (schema.DataTypes is { Count: > 0 })
-            {
-                _logger.LogInformation("Creating {Count} Corporate data type(s)…", schema.DataTypes.Count);
-                _dataTypeCreator.CreateDataTypes(schema.DataTypes);
-            }
-
-            // Install document / element types
-            if (schema.DocumentTypes is { Count: > 0 })
-            {
-                _logger.LogInformation("Creating {Count} Corporate document type(s)…", schema.DocumentTypes.Count);
-                _documentTypeCreator.CreateDocumentTypes(schema.DocumentTypes, schema.DataTypes);
-            }
-
-            // Install templates
-            if (schema.Templates is { Count: > 0 })
-            {
-                _logger.LogInformation("Creating {Count} Corporate template(s)…", schema.Templates.Count);
-                _templateCreator.CreateTemplates(schema.Templates);
-            }
-
-            // Mark as done
-            await File.WriteAllTextAsync(doneFile, DateTime.UtcNow.ToString("O"), cancellationToken);
-            _logger.LogInformation("Corporate theme installed successfully.");
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Corporate theme installation failed.");
-        }
+        var result = await _installer.InstallAsync(CorporateKit.CreateOptions(_configuration), cancellationToken);
+        _logger.LogInformation("Corporate kit: install result {Result}.", result);
     }
 }

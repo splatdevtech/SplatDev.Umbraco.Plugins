@@ -247,18 +247,11 @@ public class ViewsTests
             .Should().BeTrue(because: "Landing theme requires a LandingPage.cshtml view");
     }
 
-    // ── Corporate / Hotel / Portfolio theme views ─────────────────────────────
+    // ── Hotel / Portfolio theme views ─────────────────────────────────────────
     // These themes are in active development; the tests assert the directories
     // exist and will fail gracefully until the views are added.
-
-    [Fact]
-    [Trait("Category", "InDevelopment")]
-    public void CorporateTheme_ViewsDirectory_Exists()
-    {
-        var viewsDir = GetThemeViewsDir("Corporate");
-        Directory.Exists(viewsDir).Should().BeTrue(
-            because: $"Corporate Views directory should exist at '{viewsDir}'");
-    }
+    // Corporate 2.0 compiles its views under Views/CorpKit (see CorporateSchemaTests); the
+    // 1.x views these tests used to look for were removed.
 
     [Fact]
     [Trait("Category", "InDevelopment")]
@@ -280,7 +273,6 @@ public class ViewsTests
 
     [Theory]
     [Trait("Category", "InDevelopment")]
-    [InlineData("Corporate",  "CorporatePage.cshtml")]
     [InlineData("Hotel",      "HotelHome.cshtml")]
     [InlineData("Portfolio",  "PortfolioHome.cshtml")]
     public void InDevelopmentThemes_Views_HaveExpectedHomeView(string themeName, string expectedView)
