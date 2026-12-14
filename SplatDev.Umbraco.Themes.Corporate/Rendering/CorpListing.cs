@@ -16,8 +16,18 @@ public static class CorpListing
     /// stored (GraphQL matches them case-insensitively, without trimming), in the order given,
     /// blanks dropped, comma-joined.
     /// </summary>
-    public static string Industries(IEnumerable<string?> values) =>
-        string.Join(",", values.Where(v => !string.IsNullOrWhiteSpace(v)).Distinct(StringComparer.Ordinal));
+    public static string Industries(IEnumerable<string?> values) => string.Join(",", IndustryValues(values));
+
+    /// <summary>The distinct industry values behind <see cref="Industries"/>, in order.</summary>
+    public static IReadOnlyList<string> IndustryValues(IEnumerable<string?> values) =>
+        values.Where(v => !string.IsNullOrWhiteSpace(v)).Select(v => v!).Distinct(StringComparer.Ordinal).ToList();
+
+    /// <summary>
+    /// The <c>industry-labels</c> attribute of <c>corp-work</c>: one label per value, in the same
+    /// order. A comma inside a label becomes a space so the two lists stay parallel.
+    /// </summary>
+    public static string IndustryLabels(IEnumerable<string> values, Func<string, string> label) =>
+        string.Join(",", values.Select(v => label(v).Replace(',', ' ')));
 
     /// <summary>
     /// The visible date of an article row: the culture's long date without the weekday

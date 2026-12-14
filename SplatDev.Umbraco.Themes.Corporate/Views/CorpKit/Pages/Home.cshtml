@@ -45,7 +45,9 @@
     var cases = workList.ChildrenOfType(KitContentTypes.CaseStudy).Take(WorkFirst)
         .Select(c => (Url: c.Url(), Name: c.Name, Image: c.Media("image").MediaUrl(), Industry: c.Text("industry"), Summary: c.Text("summary")))
         .ToList();
-    var industries = CorpListing.Industries(cases.Select(c => c.Industry));
+    var industryValues = CorpListing.IndustryValues(cases.Select(c => c.Industry));
+    var industries = CorpListing.Industries(industryValues);
+    var industryLabels = CorpListing.IndustryLabels(industryValues, dict.Industry);
 
     var insightsList = Model.FirstChildOfType(CorpListing.CorpInsightsList);
     var articles = insightsList.ChildrenOfType(KitContentTypes.Article).NewestFirst("publishDate").Take(InsightsFirst)
@@ -92,7 +94,14 @@
         {
             <corp-card slot="items" href="@SdPage.SafeHref(service.Link?.Url)">
                 <span slot="index">@service.Index</span>
-                <h3 slot="title">@service.Title</h3>
+                @if (servicesTitle != null)
+                {
+                    <h3 slot="title">@service.Title</h3>
+                }
+                else
+                {
+                    <h2 slot="title">@service.Title</h2>
+                }
                 @if (service.Text != null)
                 {
                     <p>@service.Text</p>
@@ -133,7 +142,7 @@
 
 @if (cases.Count != 0)
 {
-    <corp-work industries="@industries" first="@WorkFirst" all-label="@dict.T("Corp.Filter.All", "All")" filter-label="@dict.T("Corp.Filter.Label", "Filter by industry")" error-label="@dict.T("Corp.Error.LoadFailed", "The latest items could not be loaded. Showing the saved ones.")" empty-label="@dict.T("Corp.Work.Empty", "No work matches this filter yet.")">
+    <corp-work industries="@industries" industry-labels="@industryLabels" first="@WorkFirst" all-label="@dict.T("Corp.Filter.All", "All")" filter-label="@dict.T("Corp.Filter.Label", "Filter by industry")" error-label="@dict.T("Corp.Error.LoadFailed", "The latest items could not be loaded. Showing the saved ones.")" empty-label="@dict.T("Corp.Work.Empty", "No work matches this filter yet.")">
         <h2 slot="title">@dict.T("Corp.Work.Title", "Selected work")</h2>
         @foreach (var item in cases)
         {
@@ -144,7 +153,7 @@
                 }
                 @if (item.Industry != null)
                 {
-                    <span data-industry>@item.Industry</span>
+                    <span data-industry>@dict.Industry(item.Industry)</span>
                 }
                 <h3>@item.Name</h3>
                 @if (item.Summary != null)

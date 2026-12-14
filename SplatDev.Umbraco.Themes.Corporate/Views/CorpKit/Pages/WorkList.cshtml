@@ -12,7 +12,9 @@
     var cases = Model.ChildrenOfType(KitContentTypes.CaseStudy).Take(ListFirst)
         .Select(c => (Url: c.Url(), Name: c.Name, Image: c.Media("image").MediaUrl(), Industry: c.Text("industry"), Summary: c.Text("summary")))
         .ToList();
-    var industries = CorpListing.Industries(cases.Select(c => c.Industry));
+    var industryValues = CorpListing.IndustryValues(cases.Select(c => c.Industry));
+    var industries = CorpListing.Industries(industryValues);
+    var industryLabels = CorpListing.IndustryLabels(industryValues, dict.Industry);
 }
 <corp-hero>
     <h1 slot="title">@heading</h1>
@@ -22,7 +24,7 @@
     }
 </corp-hero>
 
-<corp-work industries="@industries" first="@ListFirst" all-label="@dict.T("Corp.Filter.All", "All")" filter-label="@dict.T("Corp.Filter.Label", "Filter by industry")" error-label="@dict.T("Corp.Error.LoadFailed", "The latest items could not be loaded. Showing the saved ones.")" empty-label="@dict.T("Corp.Work.Empty", "No work matches this filter yet.")">
+<corp-work industries="@industries" industry-labels="@industryLabels" first="@ListFirst" all-label="@dict.T("Corp.Filter.All", "All")" filter-label="@dict.T("Corp.Filter.Label", "Filter by industry")" error-label="@dict.T("Corp.Error.LoadFailed", "The latest items could not be loaded. Showing the saved ones.")" empty-label="@dict.T("Corp.Work.Empty", "No work matches this filter yet.")">
     <h2 slot="title">@dict.T("Corp.Work.Title", "Selected work")</h2>
     @foreach (var item in cases)
     {
@@ -33,7 +35,7 @@
             }
             @if (item.Industry != null)
             {
-                <span data-industry>@item.Industry</span>
+                <span data-industry>@dict.Industry(item.Industry)</span>
             }
             <h3>@item.Name</h3>
             @if (item.Summary != null)

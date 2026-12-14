@@ -61,6 +61,33 @@ describe("corp-work", () => {
     expect(gqlMock).not.toHaveBeenCalled();
   });
 
+  it("shows industry-labels on the buttons and queries with the stored value", async () => {
+    gqlMock.mockResolvedValue({ caseStudies: [study("r1", "Shop", "Retail")] });
+    const el = await mount("corp-work", { ...WORK_ATTRS, industries: "Retail,Health", "industry-labels": "Varejo,Saúde" }, SERVER_CARDS);
+    const w = work(el);
+    expect(w.buttons().map((b) => b.textContent!.trim())).toEqual(["All work", "Varejo", "Saúde"]);
+    w.button("Varejo").click();
+    await settle(el);
+    expect(gqlMock).toHaveBeenCalledWith(CASE_STUDIES, { industry: "Retail", first: 6 }, expect.anything());
+    expect(w.button("Varejo").getAttribute("aria-pressed")).toBe("true");
+    expect(w.results()[0].querySelector("[data-industry]")!.textContent!.trim()).toBe("Varejo");
+  });
+
+  it("falls back to the value when a label is missing or blank", async () => {
+    const el = await mount("corp-work", { ...WORK_ATTRS, industries: "Retail,Health,Finance", "industry-labels": "Varejo, " }, SERVER_CARDS);
+    expect(work(el).buttons().map((b) => b.textContent!.trim())).toEqual(["All work", "Varejo", "Health", "Finance"]);
+  });
+
+  it("shows the values when industry-labels is absent", async () => {
+    gqlMock.mockResolvedValue({ caseStudies: [study("h1", "Clinic", "Health")] });
+    const el = await mount("corp-work", { ...WORK_ATTRS, industries: "Health" }, SERVER_CARDS);
+    const w = work(el);
+    expect(w.buttons().map((b) => b.textContent!.trim())).toEqual(["All work", "Health"]);
+    w.button("Health").click();
+    await settle(el);
+    expect(w.results()[0].querySelector("[data-industry]")!.textContent!.trim()).toBe("Health");
+  });
+
   it("renders no filter when industries is empty", async () => {
     const el = await mount("corp-work", { "all-label": "All" }, SERVER_CARDS);
     expect(el.shadowRoot!.querySelector(".filters")).toBeNull();

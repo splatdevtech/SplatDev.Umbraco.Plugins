@@ -38,6 +38,12 @@ export class CorpWork extends LitElement {
 
   /** Comma-separated industry names, one filter each, in order. */
   @property({ type: String }) industries = "";
+  /**
+   * Optional display labels, comma-separated and parallel to `industries` (the server writes
+   * the translated Corp.Industry.* text). A missing or blank label shows the value. Requests
+   * always use the value.
+   */
+  @property({ type: String, attribute: "industry-labels" }) industryLabels = "";
   @property({ type: Number }) first = 6;
   @property({ type: String, attribute: "all-label" }) allLabel = "";
   @property({ type: String, attribute: "filter-label" }) filterLabel = "";
@@ -51,6 +57,29 @@ export class CorpWork extends LitElement {
   @state() private failed = false;
   @state() private loading = false;
   private abort?: AbortController;
+
+  /** Value → label, from the parallel `industries` / `industry-labels` lists; first label wins. */
+  private get labels(): Map<string, string> {
+    const values = this.industries.split(",");
+    const labels = this.industryLabels.split(",");
+    const map = new Map<string, string>();
+    values.forEach((v, i) => {
+      const value = v.trim();
+      const label = (labels[i] ?? "").trim();
+      if (value && label && !map.has(value)) map.set(value, label);
+    });
+    return map;
+  }
+
+  private labelFor(value: string): string {
+    const labels = this.labels;
+    const exact = labels.get(value);
+    if (exact) return exact;
+    // GraphQL matches industries case-insensitively, so a result may differ in case.
+    const lower = value.toLowerCase();
+    for (const [k, v] of labels) if (k.toLowerCase() === lower) return v;
+    return value;
+  }
 
   private get industryList(): string[] {
     return [...new Set(this.industries.split(",").map((s) => s.trim()).filter(Boolean))];
@@ -98,7 +127,7 @@ export class CorpWork extends LitElement {
     const img = safeUrl(c.imageUrl);
     return html`<a data-case href=${ifDefined(safeUrl(c.url))}>
       ${img ? html`<img src=${img} alt="" loading="lazy" decoding="async">` : nothing}
-      ${c.industry ? html`<span class="tag" data-industry>${c.industry}</span>` : nothing}
+      ${c.industry ? html`<span class="tag" data-industry>${this.labelFor(c.industry)}</span>` : nothing}
       <h3>${c.name}</h3>
       ${c.summary ? html`<p>${c.summary}</p>` : nothing}
     </a>`;
@@ -115,7 +144,7 @@ export class CorpWork extends LitElement {
         <slot name="title" slot="title"></slot>
         ${list.length
           ? html`<div class="filters" role="group" aria-label=${ifDefined(this.filterLabel || undefined)}>
-              ${filter("", this.allLabel)}${list.map((i) => filter(i, i))}
+              ${filter("", this.allLabel)}${list.map((i) => filter(i, this.labelFor(i)))}
             </div>`
           : nothing}
         <div class="status" role="status">${this.failed ? this.errorLabel

@@ -84,3 +84,47 @@
   text-transform: uppercase;
   color: var(--sd-color-primary, #8056D1);
 }
+
+/*
+  Action links. The hero, call to action and section links are plain <a> in the light DOM so
+  they work without script; they are styled here as buttons. Default contrast: white on
+  primary 5.0:1, surface on ink 19.6:1, ink on surface 19.6:1, primary on surface 5.0:1.
+*/
+:where(corp-hero, corp-cta) > a[slot="actions"] {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--sd-space-3, 0.75rem) var(--sd-space-5, 1.5rem);
+  border: 2px solid transparent;
+  border-radius: 999px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+}
+:where(corp-hero, corp-cta) > a[slot="actions"]:focus-visible {
+  outline: 2px solid var(--sd-color-accent, #9d7be0);
+  outline-offset: 3px;
+}
+:where(corp-hero) > a[slot="actions"] {
+  background: var(--sd-color-primary, #8056D1);
+  border-color: var(--sd-color-primary, #8056D1);
+  color: #ffffff;
+}
+:where(corp-hero) > a[slot="actions"] ~ a[slot="actions"] {
+  background: transparent;
+  border-color: var(--sd-color-surface, #ffffff);
+  color: var(--sd-color-surface, #ffffff);
+}
+:where(corp-cta) > a[slot="actions"] {
+  background: var(--sd-color-surface, #ffffff);
+  border-color: var(--sd-color-surface, #ffffff);
+  color: var(--sd-color-ink, #0a0a0a);
+}
+:where(sd-section) > a[slot="actions"] {
+  color: var(--sd-color-primary, #8056D1);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+:where(sd-section) > a[slot="actions"]:focus-visible {
+  outline: 2px solid var(--sd-color-accent, #9d7be0);
+  outline-offset: 3px;
+}

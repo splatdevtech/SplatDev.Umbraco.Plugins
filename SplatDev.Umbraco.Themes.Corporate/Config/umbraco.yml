@@ -746,6 +746,11 @@ dictionaryItems:
       en-US: See all work
       es-ES: Ver todos los proyectos
       pt-BR: Ver todos os projetos
+  - key: Corp.SeeAllInsights
+    translations:
+      en-US: See all insights
+      es-ES: Ver todas las publicaciones
+      pt-BR: Ver todas as publicações
   - key: Corp.ReadMore
     translations:
       en-US: Read more

@@ -11,7 +11,7 @@
 <corp-hero>
     @if (industry != null)
     {
-        <span slot="eyebrow">@industry</span>
+        <span slot="eyebrow">@dict.Industry(industry)</span>
     }
     <h1 slot="title">@Model.Name</h1>
     @if (summary != null)

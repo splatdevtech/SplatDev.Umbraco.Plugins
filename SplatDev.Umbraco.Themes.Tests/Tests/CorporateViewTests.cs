@@ -313,7 +313,9 @@ public sealed class CorporateViewTests : IDisposable
         }
 
         src.Should().Contain("<a data-case slot=\"items\" href=\"@SdPage.SafeHref(");
-        src.Should().Contain("<span data-industry>");
+        src.Should().Contain("<span data-industry>@dict.Industry(item.Industry)</span>");
+        src.Should().Contain("industry-labels=\"@industryLabels\"");
+        src.Should().Contain("CorpListing.IndustryLabels(");
         src.Should().Contain("CorpListing.Industries(");
         src.Should().Contain(".Take(WorkFirst)");
 
@@ -356,7 +358,8 @@ public sealed class CorporateViewTests : IDisposable
     [Fact]
     public void Listing_pages_render_the_same_cards()
     {
-        Page("WorkList").Should().Contain("<corp-work").And.Contain("<a data-case slot=\"items\"");
+        Page("WorkList").Should().Contain("<corp-work").And.Contain("<a data-case slot=\"items\"")
+            .And.Contain("industry-labels=\"@industryLabels\"").And.Contain("<span data-industry>@dict.Industry(item.Industry)</span>");
         Page("InsightsList").Should().Contain("<corp-insights").And.Contain("<a data-article slot=\"items\"");
     }
 
@@ -397,6 +400,39 @@ public sealed class CorporateViewTests : IDisposable
     {
         CorpListing.DisplayDate(new DateTime(2026, 3, 7), System.Globalization.CultureInfo.InvariantCulture)
             .Should().Be("07 March 2026");
+    }
+
+    [Fact]
+    public void IndustryLabels_are_parallel_to_the_values_without_commas()
+    {
+        var values = new[] { "Retail", "Health" };
+        CorpListing.IndustryLabels(values, v => v == "Retail" ? "Comercio, minorista" : v)
+            .Should().Be("Comercio  minorista,Health");
+        CorpListing.Industries(new[] { "Retail", null, "Retail", "Health" }).Should().Be("Retail,Health");
+    }
+
+    [Fact]
+    public void Industry_label_comes_from_Corp_Industry_or_falls_back_to_the_value()
+    {
+        var dict = new Mock<ICultureDictionary>();
+        dict.Setup(d => d["Corp.Industry.Retail"]).Returns("Varejo");
+        dict.Setup(d => d["Corp.Industry.Mining"]).Returns(string.Empty);
+
+        dict.Object.Industry("Retail").Should().Be("Varejo");
+        dict.Object.Industry("Mining").Should().Be("Mining");
+    }
+
+    [Fact]
+    public void Home_service_titles_are_h2_without_a_section_title()
+    {
+        var src = Page("Home");
+        src.Should().Contain("<h3 slot=\"title\">@service.Title</h3>").And.Contain("<h2 slot=\"title\">@service.Title</h2>");
+    }
+
+    [Fact]
+    public void Article_links_back_with_SeeAllInsights()
+    {
+        Page("Article").Should().Contain("dict.T(\"Corp.SeeAllInsights\"").And.NotContain("Corp.Insights.Title");
     }
 
     [Fact]

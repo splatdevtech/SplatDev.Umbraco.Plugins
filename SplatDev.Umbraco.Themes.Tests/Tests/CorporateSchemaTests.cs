@@ -60,7 +60,7 @@ public sealed class CorporateSchemaTests : IDisposable
 
     private static readonly string[] RequiredDictionaryKeys =
     {
-        "Corp.LearnMore", "Corp.AllServices", "Corp.SeeAllWork", "Corp.ReadMore",
+        "Corp.LearnMore", "Corp.AllServices", "Corp.SeeAllWork", "Corp.SeeAllInsights", "Corp.ReadMore",
         "Corp.Filter.All", "Corp.Filter.Label", "Corp.Error.LoadFailed", "Corp.Work.Empty",
         "Corp.Insights.Title", "Corp.Work.Title", "Corp.TrustedBy",
         "Corp.Consent.Message", "Corp.Consent.Accept", "Corp.Consent.Reject", "Corp.Consent.Label",

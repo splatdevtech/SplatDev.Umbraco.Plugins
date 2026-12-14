@@ -17,4 +17,11 @@ public static class CorpText
         var value = dictionary?[key];
         return string.IsNullOrWhiteSpace(value) ? fallback : value;
     }
+
+    /// <summary>
+    /// The display label of an industry filter value: <c>Corp.Industry.&lt;value&gt;</c>, else the
+    /// value itself. The value stays the GraphQL filter key; only the text shown is translated.
+    /// </summary>
+    public static string Industry(this ICultureDictionary? dictionary, string value) =>
+        dictionary.T("Corp.Industry." + value, value);
 }

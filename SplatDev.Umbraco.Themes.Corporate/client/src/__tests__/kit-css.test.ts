@@ -45,4 +45,39 @@ describe("kit.css", () => {
       expect(f).toMatch(/src:\s*url\("\/App_Plugins\/ThemesCorporate\/dist\/fonts\/[a-z-]+\.woff2"\)\s*format\("woff2"\)/);
     }
   });
+
+  it("styles the slotted action links, light DOM, at zero specificity", () => {
+    const code = source.replace(/\/\*[\s\S]*?\*\//g, "");
+    const selectors = rules(code).map((r) => r.selector.replace(/\s+/g, " "));
+    for (const sel of [
+      ':where(corp-hero, corp-cta) > a[slot="actions"]',
+      ':where(corp-hero, corp-cta) > a[slot="actions"]:focus-visible',
+      ':where(corp-hero) > a[slot="actions"]',
+      ':where(corp-hero) > a[slot="actions"] ~ a[slot="actions"]',
+      ':where(corp-cta) > a[slot="actions"]',
+      ':where(sd-section) > a[slot="actions"]',
+    ]) {
+      expect(selectors).toContain(sel);
+    }
+    // Only token colours, each with a fallback.
+    for (const r of rules(code).filter((r) => /a\[slot="actions"\]/.test(r.selector))) {
+      for (const v of r.body.match(/var\([^)]*\)/g) ?? []) expect(v).toMatch(/^var\(--sd-[a-z0-9-]+,\s*\S/);
+    }
+  });
+
+  it("action link colours reach 4.5:1 at the default tokens", () => {
+    const lum = (hex: string) => {
+      const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+        .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    };
+    const ratio = (a: string, b: string) => {
+      const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+      return (x + 0.05) / (y + 0.05);
+    };
+    const d = DEFAULTS;
+    expect(ratio("#ffffff", d["--sd-color-primary"])).toBeGreaterThanOrEqual(4.5); // hero primary
+    expect(ratio(d["--sd-color-surface"], d["--sd-color-ink"])).toBeGreaterThanOrEqual(4.5); // hero outline on ink; CTA button
+    expect(ratio(d["--sd-color-primary"], d["--sd-color-surface"])).toBeGreaterThanOrEqual(4.5); // sd-section links
+  });
 });

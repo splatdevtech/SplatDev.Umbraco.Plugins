@@ -1,25 +1,25 @@
-import { LitElement as f, css as m, html as o, nothing as p } from "/App_Plugins/ThemesBase/dist/lit.js";
-import { state as g, property as c } from "/App_Plugins/ThemesBase/dist/lit.js";
-import { sdBaseStyles as v, gql as N, CASE_STUDIES as B, GqlController as I, ARTICLES as R, readConfig as U } from "/App_Plugins/ThemesBase/dist/core.js";
-import { repeat as E } from "/App_Plugins/ThemesBase/dist/lit.js";
+import { LitElement as f, css as m, html as l, nothing as p } from "/App_Plugins/ThemesBase/dist/lit.js";
+import { state as b, property as c } from "/App_Plugins/ThemesBase/dist/lit.js";
+import { sdBaseStyles as h, gql as N, CASE_STUDIES as B, GqlController as I, ARTICLES as R, readConfig as U } from "/App_Plugins/ThemesBase/dist/core.js";
+import { repeat as A } from "/App_Plugins/ThemesBase/dist/lit.js";
 import { ifDefined as w } from "/App_Plugins/ThemesBase/dist/lit.js";
-function h(i, e) {
+function v(i, e) {
   customElements.get(i) || customElements.define(i, e);
 }
-function b(i) {
+function g(i) {
   const e = (i ?? "").trim();
   if (e)
     return /^(javascript|data|vbscript):/i.test(e.replace(/[\u0000- ]/g, "")) ? void 0 : e;
 }
-function A(i, e) {
+function O(i, e) {
   return Number.isInteger(i) && i > 0 ? i : e;
 }
-var F = Object.defineProperty, G = (i, e, t, s) => {
-  for (var r = void 0, a = i.length - 1, l; a >= 0; a--)
-    (l = i[a]) && (r = l(e, t, r) || r);
-  return r && F(e, t, r), r;
+var G = Object.defineProperty, M = (i, e, t, s) => {
+  for (var r = void 0, a = i.length - 1, o; a >= 0; a--)
+    (o = i[a]) && (r = o(e, t, r) || r);
+  return r && G(e, t, r), r;
 };
-const D = class D extends f {
+const L = class L extends f {
   constructor() {
     super(...arguments), this.filled = /* @__PURE__ */ new Set(), this.onSlot = (e) => {
       const t = e.target, s = t.name, r = new Set(this.filled);
@@ -30,8 +30,8 @@ const D = class D extends f {
     super.connectedCallback(), this.filled = new Set([...this.children].map((e) => e.getAttribute("slot") ?? "").filter(Boolean));
   }
   render() {
-    const e = (s) => this.filled.has(s), t = o`<div class="badge" part="badge" ?hidden=${!e("badge")}><slot name="badge" @slotchange=${this.onSlot}></slot></div>`;
-    return o`
+    const e = (s) => this.filled.has(s), t = l`<div class="badge" part="badge" ?hidden=${!e("badge")}><slot name="badge" @slotchange=${this.onSlot}></slot></div>`;
+    return l`
       <section class="hero" part="hero">
         <div class="inner ${e("media") ? "with-media" : ""}">
           <div class="copy">
@@ -50,8 +50,8 @@ const D = class D extends f {
     `;
   }
 };
-D.styles = [
-  v,
+L.styles = [
+  h,
   m`
       :host { display: block; }
       .hero {
@@ -101,31 +101,31 @@ D.styles = [
       }
     `
 ];
-let y = D;
-G([
-  g()
+let y = L;
+M([
+  b()
 ], y.prototype, "filled");
-h("corp-hero", y);
+v("corp-hero", y);
 var Y = Object.defineProperty, J = (i, e, t, s) => {
-  for (var r = void 0, a = i.length - 1, l; a >= 0; a--)
-    (l = i[a]) && (r = l(e, t, r) || r);
+  for (var r = void 0, a = i.length - 1, o; a >= 0; a--)
+    (o = i[a]) && (r = o(e, t, r) || r);
   return r && Y(e, t, r), r;
 };
-const L = class L extends f {
+const D = class D extends f {
   render() {
-    const e = b(this.href), t = o`<slot name="title"></slot>`;
-    return o`
+    const e = g(this.href), t = l`<slot name="title"></slot>`;
+    return l`
       <div class="card" part="card">
         <div class="index" part="index"><slot name="index"></slot></div>
-        <div class="title">${e ? o`<a href=${e}>${t}</a>` : t}</div>
+        <div class="title">${e ? l`<a href=${e}>${t}</a>` : t}</div>
         <div class="body"><slot></slot></div>
         <div class="link"><slot name="link"></slot></div>
       </div>
     `;
   }
 };
-L.styles = [
-  v,
+D.styles = [
+  h,
   m`
       :host { display: block; height: 100%; }
       .card {
@@ -161,18 +161,18 @@ L.styles = [
       ::slotted([slot="link"]) { color: var(--sd-color-primary, #8056D1); font-weight: 600; }
     `
 ];
-let x = L;
+let x = D;
 J([
   c({ type: String })
 ], x.prototype, "href");
-h("corp-card", x);
+v("corp-card", x);
 const z = class z extends f {
   render() {
-    return o`<div class="stats" part="stats"><slot></slot></div>`;
+    return l`<div class="stats" part="stats"><slot></slot></div>`;
   }
 };
 z.styles = [
-  v,
+  h,
   m`
       :host { display: block; }
       .stats {
@@ -188,10 +188,10 @@ z.styles = [
     `
 ];
 let $ = z;
-h("corp-stats", $);
+v("corp-stats", $);
 const _ = class _ extends f {
   render() {
-    return o`
+    return l`
       <figure part="quote">
         <blockquote><slot></slot></blockquote>
         <figcaption>
@@ -206,7 +206,7 @@ const _ = class _ extends f {
   }
 };
 _.styles = [
-  v,
+  h,
   m`
       :host { display: block; }
       figure {
@@ -242,10 +242,10 @@ _.styles = [
     `
 ];
 let k = _;
-h("corp-quote", k);
+v("corp-quote", k);
 const q = class q extends f {
   render() {
-    return o`
+    return l`
       <div class="cta" part="cta">
         <slot name="title"></slot>
         <div class="body"><slot></slot></div>
@@ -255,7 +255,7 @@ const q = class q extends f {
   }
 };
 q.styles = [
-  v,
+  h,
   m`
       :host { display: block; padding: var(--sd-space-8, 4rem) var(--sd-space-5, 1.5rem); }
       .cta {
@@ -282,8 +282,8 @@ q.styles = [
     `
 ];
 let S = q;
-h("corp-cta", S);
-const O = m`
+v("corp-cta", S);
+const T = m`
   /* Always in the tree, so a screen reader is already watching it when error-label arrives. */
   .status { color: var(--sd-color-muted, #555555); font-size: 0.9375rem; }
   .status:not(:empty) { margin-bottom: var(--sd-space-4, 1rem); }
@@ -328,14 +328,29 @@ const O = m`
     color: var(--sd-color-primary, #8056D1);
   }
 `;
-var K = Object.defineProperty, n = (i, e, t, s) => {
-  for (var r = void 0, a = i.length - 1, l; a >= 0; a--)
-    (l = i[a]) && (r = l(e, t, r) || r);
+var K = Object.defineProperty, d = (i, e, t, s) => {
+  for (var r = void 0, a = i.length - 1, o; a >= 0; a--)
+    (o = i[a]) && (r = o(e, t, r) || r);
   return r && K(e, t, r), r;
 };
 const j = class j extends f {
   constructor() {
-    super(...arguments), this.industries = "", this.first = 6, this.allLabel = "", this.filterLabel = "", this.errorLabel = "", this.emptyLabel = "", this.active = "", this.failed = !1, this.loading = !1;
+    super(...arguments), this.industries = "", this.industryLabels = "", this.first = 6, this.allLabel = "", this.filterLabel = "", this.errorLabel = "", this.emptyLabel = "", this.active = "", this.failed = !1, this.loading = !1;
+  }
+  /** Value → label, from the parallel `industries` / `industry-labels` lists; first label wins. */
+  get labels() {
+    const e = this.industries.split(","), t = this.industryLabels.split(","), s = /* @__PURE__ */ new Map();
+    return e.forEach((r, a) => {
+      const o = r.trim(), E = (t[a] ?? "").trim();
+      o && E && !s.has(o) && s.set(o, E);
+    }), s;
+  }
+  labelFor(e) {
+    const t = this.labels, s = t.get(e);
+    if (s) return s;
+    const r = e.toLowerCase();
+    for (const [a, o] of t) if (a.toLowerCase() === r) return o;
+    return e;
   }
   get industryList() {
     return [...new Set(this.industries.split(",").map((e) => e.trim()).filter(Boolean))];
@@ -355,7 +370,7 @@ const j = class j extends f {
     try {
       const r = await N(
         B,
-        { industry: e || null, first: A(this.first, 6) },
+        { industry: e || null, first: O(this.first, 6) },
         { signal: t.signal }
       );
       if (t.signal.aborted) return;
@@ -367,37 +382,37 @@ const j = class j extends f {
     this.loading = !1, this.abort = void 0;
   }
   card(e) {
-    const t = b(e.imageUrl);
-    return o`<a data-case href=${w(b(e.url))}>
-      ${t ? o`<img src=${t} alt="" loading="lazy" decoding="async">` : p}
-      ${e.industry ? o`<span class="tag" data-industry>${e.industry}</span>` : p}
+    const t = g(e.imageUrl);
+    return l`<a data-case href=${w(g(e.url))}>
+      ${t ? l`<img src=${t} alt="" loading="lazy" decoding="async">` : p}
+      ${e.industry ? l`<span class="tag" data-industry>${this.labelFor(e.industry)}</span>` : p}
       <h3>${e.name}</h3>
-      ${e.summary ? o`<p>${e.summary}</p>` : p}
+      ${e.summary ? l`<p>${e.summary}</p>` : p}
     </a>`;
   }
   render() {
     var r;
-    const e = this.industryList, t = this.results !== void 0, s = (a, l) => o`<button type="button"
+    const e = this.industryList, t = this.results !== void 0, s = (a, o) => l`<button type="button"
       aria-pressed=${this.active === a ? "true" : "false"}
-      @click=${() => void this.choose(a)}>${l}</button>`;
-    return o`
+      @click=${() => void this.choose(a)}>${o}</button>`;
+    return l`
       <sd-section part="section">
         <slot name="title" slot="title"></slot>
-        ${e.length ? o`<div class="filters" role="group" aria-label=${w(this.filterLabel || void 0)}>
-              ${s("", this.allLabel)}${e.map((a) => s(a, a))}
+        ${e.length ? l`<div class="filters" role="group" aria-label=${w(this.filterLabel || void 0)}>
+              ${s("", this.allLabel)}${e.map((a) => s(a, this.labelFor(a)))}
             </div>` : p}
         <div class="status" role="status">${this.failed ? this.errorLabel : ((r = this.results) == null ? void 0 : r.length) === 0 ? this.emptyLabel : p}</div>
         <div class="grid server" part="items" ?hidden=${t} aria-busy=${this.loading ? "true" : "false"}><slot name="items"></slot></div>
         <div class="grid results" part="results" ?hidden=${!t} aria-busy=${this.loading ? "true" : "false"}>
-          ${E(this.results ?? [], (a) => a.key, (a) => this.card(a))}
+          ${A(this.results ?? [], (a) => a.key, (a) => this.card(a))}
         </div>
       </sd-section>
     `;
   }
 };
 j.styles = [
-  v,
-  O,
+  h,
+  T,
   m`
       :host { display: block; }
       .filters { display: flex; flex-wrap: wrap; gap: var(--sd-space-2, 0.5rem); margin-bottom: var(--sd-space-5, 1.5rem); }
@@ -416,47 +431,50 @@ j.styles = [
       .filters button:focus-visible { outline: 2px solid var(--sd-color-accent, #9d7be0); outline-offset: 2px; }
     `
 ];
-let d = j;
-n([
+let n = j;
+d([
   c({ type: String })
-], d.prototype, "industries");
-n([
+], n.prototype, "industries");
+d([
+  c({ type: String, attribute: "industry-labels" })
+], n.prototype, "industryLabels");
+d([
   c({ type: Number })
-], d.prototype, "first");
-n([
+], n.prototype, "first");
+d([
   c({ type: String, attribute: "all-label" })
-], d.prototype, "allLabel");
-n([
+], n.prototype, "allLabel");
+d([
   c({ type: String, attribute: "filter-label" })
-], d.prototype, "filterLabel");
-n([
+], n.prototype, "filterLabel");
+d([
   c({ type: String, attribute: "error-label" })
-], d.prototype, "errorLabel");
-n([
+], n.prototype, "errorLabel");
+d([
   c({ type: String, attribute: "empty-label" })
-], d.prototype, "emptyLabel");
-n([
-  g()
-], d.prototype, "active");
-n([
-  g()
-], d.prototype, "results");
-n([
-  g()
-], d.prototype, "failed");
-n([
-  g()
-], d.prototype, "loading");
-h("corp-work", d);
-var M = Object.defineProperty, T = (i, e, t, s) => {
-  for (var r = void 0, a = i.length - 1, l; a >= 0; a--)
-    (l = i[a]) && (r = l(e, t, r) || r);
-  return r && M(e, t, r), r;
+], n.prototype, "emptyLabel");
+d([
+  b()
+], n.prototype, "active");
+d([
+  b()
+], n.prototype, "results");
+d([
+  b()
+], n.prototype, "failed");
+d([
+  b()
+], n.prototype, "loading");
+v("corp-work", n);
+var V = Object.defineProperty, F = (i, e, t, s) => {
+  for (var r = void 0, a = i.length - 1, o; a >= 0; a--)
+    (o = i[a]) && (r = o(e, t, r) || r);
+  return r && V(e, t, r), r;
 };
 const P = class P extends f {
   constructor() {
     super(...arguments), this.first = 3, this.errorLabel = "", this.data = new I(this, async (e, t) => {
-      const s = await N(R, { first: A(this.first, 3) }, { config: e, signal: t });
+      const s = await N(R, { first: O(this.first, 3) }, { config: e, signal: t });
       return (s == null ? void 0 : s.articles) ?? [];
     });
   }
@@ -471,29 +489,29 @@ const P = class P extends f {
     }
   }
   row(e) {
-    return o`<a data-article href=${w(b(e.url))}>
-      ${e.publishDate ? o`<time datetime=${e.publishDate}>${this.date(e.publishDate)}</time>` : p}
+    return l`<a data-article href=${w(g(e.url))}>
+      ${e.publishDate ? l`<time datetime=${e.publishDate}>${this.date(e.publishDate)}</time>` : p}
       <h3>${e.name}</h3>
-      ${e.summary ? o`<p>${e.summary}</p>` : p}
+      ${e.summary ? l`<p>${e.summary}</p>` : p}
     </a>`;
   }
   render() {
     const { status: e, value: t } = this.data, s = e === "done" && !!(t != null && t.length);
-    return o`
+    return l`
       <sd-section part="section">
         <slot name="title" slot="title"></slot>
         <div class="status sr-only" role="status">${e === "error" ? this.errorLabel : p}</div>
         <div class="rows server" part="items" ?hidden=${s}><slot name="items"></slot></div>
         <div class="rows results" part="results" ?hidden=${!s}>
-          ${E(s ? t : [], (r) => r.key, (r) => this.row(r))}
+          ${A(s ? t : [], (r) => r.key, (r) => this.row(r))}
         </div>
       </sd-section>
     `;
   }
 };
 P.styles = [
-  v,
-  O,
+  h,
+  T,
   m`
       :host { display: block; }
       /* The server rows are still correct when a refresh fails, so the error is for screen
@@ -510,13 +528,13 @@ P.styles = [
     `
 ];
 let u = P;
-T([
+F([
   c({ type: Number })
 ], u.prototype, "first");
-T([
+F([
   c({ type: String, attribute: "error-label" })
 ], u.prototype, "errorLabel");
-h("corp-insights", u);
+v("corp-insights", u);
 export {
   x as CorpCard,
   S as CorpCta,
@@ -524,5 +542,5 @@ export {
   u as CorpInsights,
   k as CorpQuote,
   $ as CorpStats,
-  d as CorpWork
+  n as CorpWork
 };
