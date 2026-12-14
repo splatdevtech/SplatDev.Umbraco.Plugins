@@ -42,8 +42,12 @@ public static class CorporateKit
     /// <summary>Set to <c>true</c> to install the sample content. Off when unset.</summary>
     public const string SampleContentSetting = "SplatDev:Themes:Corporate:SampleContent";
 
+    /// <summary>
+    /// True only for a value <see cref="bool.TryParse(string?, out bool)"/> reads as true. Anything
+    /// else (unset, "yes", "1") is false rather than an exception at startup.
+    /// </summary>
     public static bool InstallSampleContent(IConfiguration configuration) =>
-        configuration.GetValue(SampleContentSetting, false);
+        bool.TryParse(configuration[SampleContentSetting], out var install) && install;
 
     public static KitInstallOptions CreateOptions(IConfiguration configuration) => new(
         KitName,
@@ -88,7 +92,17 @@ internal sealed class CorporateKitStartupHandler : INotificationAsyncHandler<Umb
             return;
         }
 
-        var result = await _installer.InstallAsync(CorporateKit.CreateOptions(_configuration), cancellationToken);
-        _logger.LogInformation("Corporate kit: install result {Result}.", result);
+        try
+        {
+            var result = await _installer.InstallAsync(CorporateKit.CreateOptions(_configuration), cancellationToken);
+            _logger.LogInformation("Corporate kit: install result {Result}.", result);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // KitInstaller never throws, but building its options reads configuration first, outside
+            // its try. An exception here would fail application startup and take the whole site
+            // down, so log it and carry on; the next start tries again.
+            _logger.LogError(ex, "Corporate kit: install failed; the site will continue without it.");
+        }
     }
 }

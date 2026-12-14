@@ -9,7 +9,8 @@
 # - Types are listed children first and corpRoot last: allowedChildTypes and compositions are
 #   resolved when a type is created, and one that does not exist yet is silently dropped.
 # - Only corpRoot is allowed at root (allowAsRoot defaults to true, so every other type says false).
-# - corpRoot composes Base's siteRoot and sdBrandSettings and redefines none of their aliases.
+# - corpRoot is the home page (template corpHome). It composes Base's siteRoot and sdBrandSettings plus
+#   corpHomeContent and corpSeo, and redefines none of their aliases.
 # - Content types vary by culture. Text, rich text, links and block lists vary; images, dates,
 #   toggles, logos and the GraphQL filter keys (industry, kind) stay invariant. Element types are
 #   invariant: they are translated through the varying block list that holds them.
@@ -348,83 +349,6 @@ documentTypes:
 
   # ── Pages ─────────────────────────────────
 
-  - alias: corpHome
-    name: Corp Home
-    icon: icon-home
-    allowAsRoot: false
-    variesByCulture: true
-    allowedChildTypes:
-      - kitTestimonial
-    allowedTemplates:
-      - corpHome
-    defaultTemplate: corpHome
-    compositions:
-      - corpSeo
-    tabs:
-      - name: Hero
-        sortOrder: 1
-        properties:
-          - alias: heroEyebrow
-            name: Eyebrow
-            dataType: textStringShort
-            variesByCulture: true
-          - alias: heroTitle
-            name: Title
-            dataType: textString
-            variesByCulture: true
-          - alias: heroLead
-            name: Lead
-            dataType: textArea
-            variesByCulture: true
-          - alias: heroPrimaryLink
-            name: Primary Button
-            dataType: urlPicker
-            variesByCulture: true
-          - alias: heroSecondaryLink
-            name: Secondary Button
-            dataType: urlPicker
-            variesByCulture: true
-          - alias: heroImage
-            name: Image
-            dataType: imagePicker
-          - alias: heroBadge
-            name: Badge
-            dataType: textStringShort
-            variesByCulture: true
-      - name: Sections
-        sortOrder: 2
-        properties:
-          - alias: servicesTitle
-            name: Services Title
-            dataType: textString
-            variesByCulture: true
-          - alias: services
-            name: Services
-            dataType: corpServices
-            variesByCulture: true
-          - alias: stats
-            name: Stats
-            dataType: corpStats
-            variesByCulture: true
-          - alias: logos
-            name: Client Logos
-            dataType: corpLogos
-      - name: Call to Action
-        sortOrder: 3
-        properties:
-          - alias: ctaTitle
-            name: CTA Title
-            dataType: textString
-            variesByCulture: true
-          - alias: ctaText
-            name: CTA Text
-            dataType: textArea
-            variesByCulture: true
-          - alias: ctaLink
-            name: CTA Button
-            dataType: urlPicker
-            variesByCulture: true
-
   - alias: corpAbout
     name: Corp About
     icon: icon-info
@@ -622,19 +546,98 @@ documentTypes:
             dataType: richTextEditor
             variesByCulture: true
 
-  # ── Root (last: it allows every page above) ─
-  # Site name, tagline, logo, email, copyright, social links and the header CTA come from
-  # siteRoot; colours, fonts and radius from sdBrandSettings. Neither is redefined here.
+  # ── Composition: the home page's content ─
+  # corpRoot is the home page (it renders with the corpHome template, as Base's siteRoot does
+  # with home), so the hero, sections and call to action are composed into it from here.
+  - alias: corpHomeContent
+    name: Corp Home Content
+    icon: icon-home
+    allowAsRoot: false
+    variesByCulture: true
+    tabs:
+      - name: Hero
+        sortOrder: 1
+        properties:
+          - alias: heroEyebrow
+            name: Eyebrow
+            dataType: textStringShort
+            variesByCulture: true
+          - alias: heroTitle
+            name: Title
+            dataType: textString
+            variesByCulture: true
+          - alias: heroLead
+            name: Lead
+            dataType: textArea
+            variesByCulture: true
+          - alias: heroPrimaryLink
+            name: Primary Button
+            dataType: urlPicker
+            variesByCulture: true
+          - alias: heroSecondaryLink
+            name: Secondary Button
+            dataType: urlPicker
+            variesByCulture: true
+          - alias: heroImage
+            name: Image
+            dataType: imagePicker
+          - alias: heroBadge
+            name: Badge
+            dataType: textStringShort
+            variesByCulture: true
+      - name: Sections
+        sortOrder: 2
+        properties:
+          - alias: servicesTitle
+            name: Services Title
+            dataType: textString
+            variesByCulture: true
+          - alias: services
+            name: Services
+            dataType: corpServices
+            variesByCulture: true
+          - alias: stats
+            name: Stats
+            dataType: corpStats
+            variesByCulture: true
+          - alias: logos
+            name: Client Logos
+            dataType: corpLogos
+      - name: Call to Action
+        sortOrder: 3
+        properties:
+          - alias: ctaTitle
+            name: CTA Title
+            dataType: textString
+            variesByCulture: true
+          - alias: ctaText
+            name: CTA Text
+            dataType: textArea
+            variesByCulture: true
+          - alias: ctaLink
+            name: CTA Button
+            dataType: urlPicker
+            variesByCulture: true
+
+  # ── Root and home page (last: it composes and allows the types above) ─
+  # The root is the home page, rendered by the corpHome template. Site name, tagline, logo,
+  # email, copyright, social links and the header CTA come from siteRoot; colours, fonts and
+  # radius from sdBrandSettings; the home content from corpHomeContent; SEO from corpSeo.
+  # None of their aliases is redefined here. Testimonials live directly under the root.
   - alias: corpRoot
     name: Corp Site
     icon: icon-globe
     allowAsRoot: true
     variesByCulture: true
+    allowedTemplates:
+      - corpHome
+    defaultTemplate: corpHome
     compositions:
       - siteRoot
       - sdBrandSettings
+      - corpHomeContent
+      - corpSeo
     allowedChildTypes:
-      - corpHome
       - corpAbout
       - corpServices
       - corpTeam
@@ -642,6 +645,7 @@ documentTypes:
       - corpPage
       - corpWorkList
       - corpInsightsList
+      - kitTestimonial
 
 # ─────────────────────────────────────────────
 # TEMPLATES

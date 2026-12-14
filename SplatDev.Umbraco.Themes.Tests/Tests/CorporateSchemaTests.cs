@@ -28,9 +28,10 @@ public sealed class CorporateSchemaTests : IDisposable
     private static readonly Assembly BaseAssembly = typeof(KitInstaller).Assembly;
     private const string SchemaResource = "SplatDev.Umbraco.Themes.Corporate.Config.umbraco.yml";
 
+    /// <summary>The pages under the root. The root itself is the home page.</summary>
     private static readonly string[] PageTypes =
     {
-        "corpHome", "corpAbout", "corpServices", "corpTeam", "corpContact", "corpPage",
+        "corpAbout", "corpServices", "corpTeam", "corpContact", "corpPage",
         "corpWorkList", "corpInsightsList",
     };
 
@@ -154,9 +155,10 @@ public sealed class CorporateSchemaTests : IDisposable
         schema.DictionaryItems.Select(d => d.Key).Should().Contain(RequiredDictionaryKeys);
 
         var root = schema.DocumentTypes.Single(d => d.Alias == "corpRoot");
-        root.Compositions.Should().BeEquivalentTo("siteRoot", "sdBrandSettings");
+        root.Compositions.Should().BeEquivalentTo("siteRoot", "sdBrandSettings", "corpHomeContent", "corpSeo");
         root.VariesByCulture.Should().BeTrue();
-        root.AllowedChildTypes.Should().BeEquivalentTo(PageTypes);
+        root.AllowedChildTypes.Should().BeEquivalentTo(PageTypes.Append("kitTestimonial"));
+        schema.DocumentTypes.Select(d => d.Alias).Should().Contain(new[] { "corpHomeContent", "corpSeo" });
     }
 
     [Fact]
@@ -239,7 +241,7 @@ public sealed class CorporateSchemaTests : IDisposable
         var schema = ParseCorporate();
         var expected = new Dictionary<string, string>
         {
-            ["corpHome"] = "corpHome",
+            ["corpRoot"] = "corpHome",
             ["corpAbout"] = "corpAbout",
             ["corpServices"] = "corpServices",
             ["corpTeam"] = "corpTeam",
@@ -258,6 +260,34 @@ public sealed class CorporateSchemaTests : IDisposable
         schema.DocumentTypes.Single(d => d.Alias == "corpInsightsList").AllowedChildTypes.Should().Equal("kitArticle");
         schema.DocumentTypes.Should().Contain(d => d.AllowedChildTypes.Contains("kitTestimonial"),
             because: "the sample testimonials need a parent to live under");
+    }
+
+    [Fact]
+    public void Root_is_the_home_page()
+    {
+        var schema = ParseCorporate();
+        var root = schema.DocumentTypes.Single(d => d.Alias == "corpRoot");
+
+        // Like Base's siteRoot with home: the root renders /, so it needs a template.
+        root.DefaultTemplate.Should().Be("corpHome");
+        root.AllowedTemplates.Should().Equal("corpHome");
+        schema.Templates.Should().Contain(t => t.Alias == "corpHome");
+        schema.DocumentTypes.Should().NotContain(d => d.Alias == "corpHome",
+            because: "the home page is the root; a separate corpHome page would live at /home/");
+
+        // The home content is composed into the root, never created as a page of its own.
+        foreach (var composition in new[] { "corpHomeContent", "corpSeo" })
+        {
+            var type = schema.DocumentTypes.Single(d => d.Alias == composition);
+            type.AllowAsRoot.Should().BeFalse();
+            type.AllowedTemplates.Should().BeEmpty();
+            schema.DocumentTypes.Should().NotContain(d => d.AllowedChildTypes.Contains(composition),
+                because: $"'{composition}' is a composition, not a page");
+        }
+
+        var homeContent = schema.DocumentTypes.Single(d => d.Alias == "corpHomeContent");
+        PropertyAliases(homeContent).Should().Contain(new[] { "heroTitle", "services", "stats", "logos", "ctaLink" });
+        homeContent.VariesByCulture.Should().BeTrue();
     }
 
     // ── No collisions with Base ────────────────────────────────────────────────
@@ -311,7 +341,7 @@ public sealed class CorporateSchemaTests : IDisposable
         var root = all["corpRoot"];
         PropertyAliases(root).Should().NotIntersectWith(Inherited(root),
             because: "Umbraco rejects a type whose property alias is also on a composition (InvalidCompositionException)");
-        Inherited(root).Should().Contain(new[] { "siteName", "headerCta", "brandPrimary" });
+        Inherited(root).Should().Contain(new[] { "siteName", "headerCta", "brandPrimary", "heroTitle", "metaTitle" });
 
         // The same rule for every other Corporate type.
         foreach (var type in schema.DocumentTypes)
@@ -330,7 +360,7 @@ public sealed class CorporateSchemaTests : IDisposable
         IEnumerable<string> Everything(YamlDocumentType t) =>
             PropertyAliases(t).Concat(t.Compositions.Where(all.ContainsKey).SelectMany(c => Everything(all[c])));
 
-        foreach (var alias in PageTypes.Concat(new[] { "kitCaseStudy", "kitArticle" }))
+        foreach (var alias in PageTypes.Concat(new[] { "corpRoot", "kitCaseStudy", "kitArticle" }))
             Everything(all[alias]).Should().Contain(new[] { "metaTitle", "metaDescription", "noIndex", "canonical", "hideFromMenu", "menuTitle" });
     }
 
@@ -504,6 +534,10 @@ public sealed class CorporateSchemaTests : IDisposable
     [Theory]
     [InlineData("true", true)]
     [InlineData("false", false)]
+    [InlineData("True", true)]
+    [InlineData("yes", false)]
+    [InlineData("1", false)]
+    [InlineData("", false)]
     public void Sample_content_setting_is_read_from_configuration(string value, bool expected)
     {
         var config = new ConfigurationBuilder()
