@@ -1,0 +1,712 @@
+# SplatDev.Umbraco.Themes.Corporate – optional sample content
+# Version: 2.0.0
+# Installed at most once, after the schema (Config/umbraco.yml), by Base's KitInstaller, and only
+# when SplatDev:Themes:Corporate:SampleContent is true. Off by default.
+#
+# Rules this file keeps (CorporateSampleContentTests checks each one):
+# - The tree is one corpRoot (the home page) with About, Services, Team, Contact, a Privacy page,
+#   Work (three case studies), Insights (three articles) and two testimonials.
+# - Every node is written and published in en-US, es-ES and pt-BR. en-US comes first.
+# - Culture-varying values sit under cultures:, invariant ones (siteRoot's settings, logos,
+#   industry, kind, publishDate) at the top level. ContentCreator skips a value in the wrong place.
+# - Facts are placeholders: [Company], [Client A], [00]+, [Project title]. No digit appears outside
+#   [...] except in dates. Values starting with [ are quoted, or YAML reads them as lists.
+# - Images are left empty: there are no media items. Logos without an image do not render; add
+#   one to each in the backoffice. Brand settings are left empty, so the kit's defaults apply.
+# - Links are fixed paths per culture; edit them once the site has its domains and URLs.
+
+content:
+  - alias: corpSampleRoot
+    documentType: corpRoot
+    isPublished: true
+    properties:
+      siteName: "[Company]"
+      siteTagline: "[Tagline]"
+      copyright: "© [Company]"
+      logos:
+        - $type: corpLogoItem
+          title: "[Client A]"
+        - $type: corpLogoItem
+          title: "[Client B]"
+        - $type: corpLogoItem
+          title: "[Client C]"
+        - $type: corpLogoItem
+          title: "[Client D]"
+    cultures:
+      en-US:
+        name: Home
+        properties:
+          metaTitle: "[Company] | Software, websites and apps"
+          metaDescription: "[Company] designs, builds and looks after custom software, websites and mobile apps."
+          heroEyebrow: Digital product studio
+          heroTitle: We build software that moves your business forward
+          heroLead: "[Company] designs, builds and looks after custom software, websites and mobile apps for teams that need them to work."
+          heroPrimaryLink:
+            url: /contact/
+            title: Start a project
+          heroSecondaryLink:
+            url: /work/
+            title: See our work
+          heroBadge: "[00]+ projects delivered"
+          servicesTitle: What we do
+          services:
+            - $type: corpServiceItem
+              title: Custom software
+              text: Web applications and internal tools built around the way your team works.
+            - $type: corpServiceItem
+              title: CMS & websites
+              text: Fast, accessible websites your editors can update without a developer.
+            - $type: corpServiceItem
+              title: Mobile apps
+              text: Native and cross-platform apps for iOS and Android, from first sketch to store.
+            - $type: corpServiceItem
+              title: Cloud & DevOps
+              text: Hosting, automated deployments and monitoring that keep things running.
+            - $type: corpServiceItem
+              title: Integrations
+              text: Connect your systems, payment providers and third-party services.
+            - $type: corpServiceItem
+              title: Support & care
+              text: Updates, security patches and improvements long after launch.
+          stats:
+            - $type: corpStatItem
+              value: "[00]+"
+              label: Projects delivered
+            - $type: corpStatItem
+              value: "[00]"
+              label: Years in business
+            - $type: corpStatItem
+              value: "[00]%"
+              label: Clients who come back
+            - $type: corpStatItem
+              value: "[00]"
+              label: Countries served
+          ctaTitle: Have a project in mind?
+          ctaText: Tell us what you are building. We will reply within a working day with next steps.
+          ctaLink:
+            url: /contact/
+            title: Get in touch
+      es-ES:
+        name: Inicio
+        properties:
+          metaTitle: "[Company] | Software, webs y aplicaciones"
+          metaDescription: "[Company] diseña, desarrolla y mantiene software a medida, sitios web y aplicaciones móviles."
+          heroEyebrow: Estudio de producto digital
+          heroTitle: Creamos software que impulsa tu negocio
+          heroLead: "[Company] diseña, desarrolla y mantiene software a medida, sitios web y aplicaciones móviles para equipos que necesitan que funcionen."
+          heroPrimaryLink:
+            url: /contacto/
+            title: Empezar un proyecto
+          heroSecondaryLink:
+            url: /trabajos/
+            title: Ver nuestros trabajos
+          heroBadge: "[00]+ proyectos entregados"
+          servicesTitle: Qué hacemos
+          services:
+            - $type: corpServiceItem
+              title: Software a medida
+              text: Aplicaciones web y herramientas internas pensadas para la forma de trabajar de tu equipo.
+            - $type: corpServiceItem
+              title: CMS y sitios web
+              text: Sitios rápidos y accesibles que tus editores actualizan sin depender de un desarrollador.
+            - $type: corpServiceItem
+              title: Aplicaciones móviles
+              text: Apps nativas y multiplataforma para iOS y Android, del primer boceto a la tienda.
+            - $type: corpServiceItem
+              title: Cloud y DevOps
+              text: Alojamiento, despliegues automatizados y monitorización para que todo siga funcionando.
+            - $type: corpServiceItem
+              title: Integraciones
+              text: Conectamos tus sistemas, pasarelas de pago y servicios de terceros.
+            - $type: corpServiceItem
+              title: Soporte y mantenimiento
+              text: Actualizaciones, parches de seguridad y mejoras mucho después del lanzamiento.
+          stats:
+            - $type: corpStatItem
+              value: "[00]+"
+              label: Proyectos entregados
+            - $type: corpStatItem
+              value: "[00]"
+              label: Años de experiencia
+            - $type: corpStatItem
+              value: "[00]%"
+              label: Clientes que repiten
+            - $type: corpStatItem
+              value: "[00]"
+              label: Países atendidos
+          ctaTitle: ¿Tienes un proyecto en mente?
+          ctaText: Cuéntanos qué estás construyendo. Te responderemos en un día laborable con los siguientes pasos.
+          ctaLink:
+            url: /contacto/
+            title: Contáctanos
+      pt-BR:
+        name: Início
+        properties:
+          metaTitle: "[Company] | Software, sites e aplicativos"
+          metaDescription: "[Company] projeta, desenvolve e mantém software sob medida, sites e aplicativos móveis."
+          heroEyebrow: Estúdio de produtos digitais
+          heroTitle: Criamos software que faz seu negócio avançar
+          heroLead: "[Company] projeta, desenvolve e mantém software sob medida, sites e aplicativos móveis para equipes que precisam que eles funcionem."
+          heroPrimaryLink:
+            url: /contato/
+            title: Começar um projeto
+          heroSecondaryLink:
+            url: /trabalhos/
+            title: Ver nossos trabalhos
+          heroBadge: "[00]+ projetos entregues"
+          servicesTitle: O que fazemos
+          services:
+            - $type: corpServiceItem
+              title: Software sob medida
+              text: Aplicações web e ferramentas internas feitas para o jeito que sua equipe trabalha.
+            - $type: corpServiceItem
+              title: CMS e sites
+              text: Sites rápidos e acessíveis que seus editores atualizam sem precisar de um desenvolvedor.
+            - $type: corpServiceItem
+              title: Aplicativos móveis
+              text: Apps nativos e multiplataforma para iOS e Android, do primeiro rascunho à loja.
+            - $type: corpServiceItem
+              title: Cloud e DevOps
+              text: Hospedagem, deploys automatizados e monitoramento para manter tudo funcionando.
+            - $type: corpServiceItem
+              title: Integrações
+              text: Conectamos seus sistemas, meios de pagamento e serviços de terceiros.
+            - $type: corpServiceItem
+              title: Suporte e manutenção
+              text: Atualizações, correções de segurança e melhorias muito depois do lançamento.
+          stats:
+            - $type: corpStatItem
+              value: "[00]+"
+              label: Projetos entregues
+            - $type: corpStatItem
+              value: "[00]"
+              label: Anos de experiência
+            - $type: corpStatItem
+              value: "[00]%"
+              label: Clientes que voltam
+            - $type: corpStatItem
+              value: "[00]"
+              label: Países atendidos
+          ctaTitle: Tem um projeto em mente?
+          ctaText: Conte o que você está construindo. Responderemos em até um dia útil com os próximos passos.
+          ctaLink:
+            url: /contato/
+            title: Fale conosco
+    children:
+
+      # ── About ─────────────────────────────
+      - alias: corpSampleAbout
+        documentType: corpAbout
+        isPublished: true
+        sortOrder: 1
+        cultures:
+          en-US:
+            name: About
+            properties:
+              heading: "About [Company]"
+              lead: We are a small team of designers and engineers who build software for the long run.
+              body: "<p>[Company] started with a simple idea: software should be built around the people who use it. We work closely with each client, ship in small steps and stay on after launch.</p><p>Replace this text with your own story.</p>"
+              stats:
+                - $type: corpStatItem
+                  value: "[00]+"
+                  label: Projects delivered
+                - $type: corpStatItem
+                  value: "[00]"
+                  label: People on the team
+              ctaTitle: Want to work with us?
+              ctaText: We are always happy to talk about a new project.
+              ctaLink:
+                url: /contact/
+                title: Get in touch
+          es-ES:
+            name: Nosotros
+            properties:
+              heading: "Sobre [Company]"
+              lead: Somos un pequeño equipo de diseñadores e ingenieros que crea software pensado para durar.
+              body: "<p>[Company] nació de una idea sencilla: el software debe construirse en torno a las personas que lo usan. Trabajamos codo con codo con cada cliente, entregamos en pasos pequeños y seguimos a su lado después del lanzamiento.</p><p>Sustituye este texto por tu propia historia.</p>"
+              stats:
+                - $type: corpStatItem
+                  value: "[00]+"
+                  label: Proyectos entregados
+                - $type: corpStatItem
+                  value: "[00]"
+                  label: Personas en el equipo
+              ctaTitle: ¿Quieres trabajar con nosotros?
+              ctaText: Siempre nos alegra hablar de un nuevo proyecto.
+              ctaLink:
+                url: /contacto/
+                title: Contáctanos
+          pt-BR:
+            name: Sobre
+            properties:
+              heading: "Sobre a [Company]"
+              lead: Somos uma pequena equipe de designers e engenheiros que cria software para durar.
+              body: "<p>A [Company] nasceu de uma ideia simples: software deve ser construído em torno das pessoas que o usam. Trabalhamos lado a lado com cada cliente, entregamos em pequenos passos e continuamos presentes depois do lançamento.</p><p>Substitua este texto pela sua própria história.</p>"
+              stats:
+                - $type: corpStatItem
+                  value: "[00]+"
+                  label: Projetos entregues
+                - $type: corpStatItem
+                  value: "[00]"
+                  label: Pessoas na equipe
+              ctaTitle: Quer trabalhar com a gente?
+              ctaText: Sempre gostamos de conversar sobre um novo projeto.
+              ctaLink:
+                url: /contato/
+                title: Fale conosco
+
+      # ── Services ──────────────────────────
+      - alias: corpSampleServices
+        documentType: corpServices
+        isPublished: true
+        sortOrder: 2
+        cultures:
+          en-US:
+            name: Services
+            properties:
+              heading: Services
+              lead: From the first idea to years of support, we cover the whole life of your product.
+              services:
+                - $type: corpServiceItem
+                  title: Custom software
+                  text: Web applications and internal tools built around the way your team works.
+                - $type: corpServiceItem
+                  title: CMS & websites
+                  text: Fast, accessible websites your editors can update without a developer.
+                - $type: corpServiceItem
+                  title: Mobile apps
+                  text: Native and cross-platform apps for iOS and Android, from first sketch to store.
+                - $type: corpServiceItem
+                  title: Cloud & DevOps
+                  text: Hosting, automated deployments and monitoring that keep things running.
+                - $type: corpServiceItem
+                  title: Integrations
+                  text: Connect your systems, payment providers and third-party services.
+                - $type: corpServiceItem
+                  title: Support & care
+                  text: Updates, security patches and improvements long after launch.
+              ctaTitle: Not sure what you need?
+              ctaText: Tell us about the problem and we will suggest where to start.
+              ctaLink:
+                url: /contact/
+                title: Talk to us
+          es-ES:
+            name: Servicios
+            properties:
+              heading: Servicios
+              lead: De la primera idea a años de soporte, cubrimos toda la vida de tu producto.
+              services:
+                - $type: corpServiceItem
+                  title: Software a medida
+                  text: Aplicaciones web y herramientas internas pensadas para la forma de trabajar de tu equipo.
+                - $type: corpServiceItem
+                  title: CMS y sitios web
+                  text: Sitios rápidos y accesibles que tus editores actualizan sin depender de un desarrollador.
+                - $type: corpServiceItem
+                  title: Aplicaciones móviles
+                  text: Apps nativas y multiplataforma para iOS y Android, del primer boceto a la tienda.
+                - $type: corpServiceItem
+                  title: Cloud y DevOps
+                  text: Alojamiento, despliegues automatizados y monitorización para que todo siga funcionando.
+                - $type: corpServiceItem
+                  title: Integraciones
+                  text: Conectamos tus sistemas, pasarelas de pago y servicios de terceros.
+                - $type: corpServiceItem
+                  title: Soporte y mantenimiento
+                  text: Actualizaciones, parches de seguridad y mejoras mucho después del lanzamiento.
+              ctaTitle: ¿No sabes qué necesitas?
+              ctaText: Cuéntanos el problema y te diremos por dónde empezar.
+              ctaLink:
+                url: /contacto/
+                title: Hablemos
+          pt-BR:
+            name: Serviços
+            properties:
+              heading: Serviços
+              lead: Da primeira ideia a anos de suporte, cuidamos de toda a vida do seu produto.
+              services:
+                - $type: corpServiceItem
+                  title: Software sob medida
+                  text: Aplicações web e ferramentas internas feitas para o jeito que sua equipe trabalha.
+                - $type: corpServiceItem
+                  title: CMS e sites
+                  text: Sites rápidos e acessíveis que seus editores atualizam sem precisar de um desenvolvedor.
+                - $type: corpServiceItem
+                  title: Aplicativos móveis
+                  text: Apps nativos e multiplataforma para iOS e Android, do primeiro rascunho à loja.
+                - $type: corpServiceItem
+                  title: Cloud e DevOps
+                  text: Hospedagem, deploys automatizados e monitoramento para manter tudo funcionando.
+                - $type: corpServiceItem
+                  title: Integrações
+                  text: Conectamos seus sistemas, meios de pagamento e serviços de terceiros.
+                - $type: corpServiceItem
+                  title: Suporte e manutenção
+                  text: Atualizações, correções de segurança e melhorias muito depois do lançamento.
+              ctaTitle: Não sabe do que precisa?
+              ctaText: Conte qual é o problema e sugerimos por onde começar.
+              ctaLink:
+                url: /contato/
+                title: Converse com a gente
+
+      # ── Team ──────────────────────────────
+      - alias: corpSampleTeam
+        documentType: corpTeam
+        isPublished: true
+        sortOrder: 3
+        cultures:
+          en-US:
+            name: Team
+            properties:
+              heading: Our team
+              lead: The people who will design, build and support your product.
+              members:
+                - $type: corpTeamMember
+                  fullName: "[Team member name]"
+                  role: Founder & lead engineer
+                  bio: "[Short bio]"
+                - $type: corpTeamMember
+                  fullName: "[Team member name]"
+                  role: Product designer
+                  bio: "[Short bio]"
+                - $type: corpTeamMember
+                  fullName: "[Team member name]"
+                  role: Project manager
+                  bio: "[Short bio]"
+              ctaTitle: Join the team
+              ctaText: We are always glad to hear from good people.
+              ctaLink:
+                url: /contact/
+                title: Get in touch
+          es-ES:
+            name: Equipo
+            properties:
+              heading: Nuestro equipo
+              lead: Las personas que diseñarán, construirán y darán soporte a tu producto.
+              members:
+                - $type: corpTeamMember
+                  fullName: "[Nombre del integrante]"
+                  role: Fundador e ingeniero principal
+                  bio: "[Biografía breve]"
+                - $type: corpTeamMember
+                  fullName: "[Nombre del integrante]"
+                  role: Diseñadora de producto
+                  bio: "[Biografía breve]"
+                - $type: corpTeamMember
+                  fullName: "[Nombre del integrante]"
+                  role: Jefe de proyecto
+                  bio: "[Biografía breve]"
+              ctaTitle: Únete al equipo
+              ctaText: Siempre nos alegra conocer a buenos profesionales.
+              ctaLink:
+                url: /contacto/
+                title: Contáctanos
+          pt-BR:
+            name: Equipe
+            properties:
+              heading: Nossa equipe
+              lead: As pessoas que vão projetar, construir e dar suporte ao seu produto.
+              members:
+                - $type: corpTeamMember
+                  fullName: "[Nome do integrante]"
+                  role: Fundador e engenheiro líder
+                  bio: "[Biografia curta]"
+                - $type: corpTeamMember
+                  fullName: "[Nome do integrante]"
+                  role: Designer de produto
+                  bio: "[Biografia curta]"
+                - $type: corpTeamMember
+                  fullName: "[Nome do integrante]"
+                  role: Gerente de projetos
+                  bio: "[Biografia curta]"
+              ctaTitle: Faça parte da equipe
+              ctaText: Sempre gostamos de conhecer gente boa.
+              ctaLink:
+                url: /contato/
+                title: Fale conosco
+
+      # ── Contact ───────────────────────────
+      # Email and phone are left empty: the page turns them into mailto: and tel: links, which a
+      # placeholder would break. Fill them in the backoffice.
+      - alias: corpSampleContact
+        documentType: corpContact
+        isPublished: true
+        sortOrder: 4
+        cultures:
+          en-US:
+            name: Contact
+            properties:
+              heading: Get in touch
+              lead: Tell us about your project. We reply within a working day.
+              body: "<p>Use the details below to reach us, or send a short description of what you need and we will get back to you.</p>"
+              address: "[Street address], [City], [Country]"
+          es-ES:
+            name: Contacto
+            properties:
+              heading: Contáctanos
+              lead: Cuéntanos tu proyecto. Respondemos en un día laborable.
+              body: "<p>Escríbenos con los datos de abajo o envíanos una breve descripción de lo que necesitas y te responderemos.</p>"
+              address: "[Dirección], [Ciudad], [País]"
+          pt-BR:
+            name: Contato
+            properties:
+              heading: Fale conosco
+              lead: Conte sobre o seu projeto. Respondemos em até um dia útil.
+              body: "<p>Use os dados abaixo para falar com a gente, ou envie uma breve descrição do que você precisa e retornaremos.</p>"
+              address: "[Endereço], [Cidade], [País]"
+
+      # ── Privacy ───────────────────────────
+      - alias: corpSamplePrivacy
+        documentType: corpPage
+        isPublished: true
+        sortOrder: 5
+        cultures:
+          en-US:
+            name: Privacy
+            properties:
+              heading: Privacy policy
+              lead: How [Company] collects, uses and protects your personal data.
+              body: "<p>This is placeholder text. Replace it with a privacy policy written for your company and the laws that apply to it.</p><h2>What we collect</h2><p>[Describe the data you collect and why.]</p><h2>How to contact us</h2><p>[Describe how people can ask about or delete their data.]</p>"
+          es-ES:
+            name: Privacidad
+            properties:
+              heading: Política de privacidad
+              lead: Cómo [Company] recopila, usa y protege tus datos personales.
+              body: "<p>Este es un texto de ejemplo. Sustitúyelo por una política de privacidad redactada para tu empresa y las leyes que le aplican.</p><h2>Qué datos recopilamos</h2><p>[Describe los datos que recopilas y por qué.]</p><h2>Cómo contactarnos</h2><p>[Explica cómo pueden consultar o eliminar sus datos.]</p>"
+          pt-BR:
+            name: Privacidade
+            properties:
+              heading: Política de privacidade
+              lead: Como a [Company] coleta, usa e protege seus dados pessoais.
+              body: "<p>Este é um texto de exemplo. Substitua-o por uma política de privacidade escrita para sua empresa e as leis que se aplicam a ela.</p><h2>Quais dados coletamos</h2><p>[Descreva os dados que você coleta e por quê.]</p><h2>Como falar com a gente</h2><p>[Explique como as pessoas podem consultar ou excluir seus dados.]</p>"
+
+      # ── Work ──────────────────────────────
+      # industry is an invariant English filter key; its label comes from Corp.Industry.<Value>.
+      - alias: corpSampleWork
+        documentType: corpWorkList
+        isPublished: true
+        sortOrder: 6
+        cultures:
+          en-US:
+            name: Work
+            properties:
+              heading: Selected work
+              lead: A few of the projects we have delivered for our clients.
+          es-ES:
+            name: Trabajos
+            properties:
+              heading: Trabajos destacados
+              lead: Algunos de los proyectos que hemos entregado a nuestros clientes.
+          pt-BR:
+            name: Trabalhos
+            properties:
+              heading: Trabalhos selecionados
+              lead: Alguns dos projetos que entregamos para nossos clientes.
+        children:
+          - alias: corpSampleCaseRetail
+            documentType: kitCaseStudy
+            isPublished: true
+            sortOrder: 1
+            properties:
+              industry: Retail
+            cultures:
+              en-US:
+                name: "[Project title A]"
+                properties:
+                  summary: "An online store and stock system for [Client A]."
+                  body: "<p>[Describe the challenge, what you built and the result for the client.]</p>"
+              es-ES:
+                name: "[Título del proyecto A]"
+                properties:
+                  summary: "Una tienda online y un sistema de inventario para [Client A]."
+                  body: "<p>[Describe el reto, lo que construiste y el resultado para el cliente.]</p>"
+              pt-BR:
+                name: "[Título do projeto A]"
+                properties:
+                  summary: "Uma loja online e um sistema de estoque para [Client A]."
+                  body: "<p>[Descreva o desafio, o que você construiu e o resultado para o cliente.]</p>"
+          - alias: corpSampleCaseHealth
+            documentType: kitCaseStudy
+            isPublished: true
+            sortOrder: 2
+            properties:
+              industry: Health
+            cultures:
+              en-US:
+                name: "[Project title B]"
+                properties:
+                  summary: "A patient booking app for [Client B]."
+                  body: "<p>[Describe the challenge, what you built and the result for the client.]</p>"
+              es-ES:
+                name: "[Título del proyecto B]"
+                properties:
+                  summary: "Una app de citas para los pacientes de [Client B]."
+                  body: "<p>[Describe el reto, lo que construiste y el resultado para el cliente.]</p>"
+              pt-BR:
+                name: "[Título do projeto B]"
+                properties:
+                  summary: "Um app de agendamento para os pacientes da [Client B]."
+                  body: "<p>[Descreva o desafio, o que você construiu e o resultado para o cliente.]</p>"
+          - alias: corpSampleCaseFinance
+            documentType: kitCaseStudy
+            isPublished: true
+            sortOrder: 3
+            properties:
+              industry: Finance
+            cultures:
+              en-US:
+                name: "[Project title C]"
+                properties:
+                  summary: "A customer portal and reporting dashboard for [Client C]."
+                  body: "<p>[Describe the challenge, what you built and the result for the client.]</p>"
+              es-ES:
+                name: "[Título del proyecto C]"
+                properties:
+                  summary: "Un portal de clientes y un panel de informes para [Client C]."
+                  body: "<p>[Describe el reto, lo que construiste y el resultado para el cliente.]</p>"
+              pt-BR:
+                name: "[Título do projeto C]"
+                properties:
+                  summary: "Um portal do cliente e um painel de relatórios para a [Client C]."
+                  body: "<p>[Descreva o desafio, o que você construiu e o resultado para o cliente.]</p>"
+
+      # ── Insights ──────────────────────────
+      - alias: corpSampleInsights
+        documentType: corpInsightsList
+        isPublished: true
+        sortOrder: 7
+        cultures:
+          en-US:
+            name: Insights
+            properties:
+              heading: Latest insights
+              lead: Notes on building, launching and running digital products.
+          es-ES:
+            name: Publicaciones
+            properties:
+              heading: Últimas publicaciones
+              lead: Notas sobre cómo crear, lanzar y mantener productos digitales.
+          pt-BR:
+            name: Publicações
+            properties:
+              heading: Últimas publicações
+              lead: Notas sobre como criar, lançar e manter produtos digitais.
+        children:
+          - alias: corpSampleArticleCms
+            documentType: kitArticle
+            isPublished: true
+            sortOrder: 1
+            properties:
+              publishDate: "2026-11-20"
+            cultures:
+              en-US:
+                name: Choosing a CMS your editors will actually use
+                properties:
+                  summary: What to look for beyond the feature list.
+                  body: "<p>[Write the article here.]</p>"
+              es-ES:
+                name: Cómo elegir un CMS que tus editores usen de verdad
+                properties:
+                  summary: Qué mirar más allá de la lista de funciones.
+                  body: "<p>[Escribe el artículo aquí.]</p>"
+              pt-BR:
+                name: Como escolher um CMS que seus editores vão usar de verdade
+                properties:
+                  summary: O que observar além da lista de recursos.
+                  body: "<p>[Escreva o artigo aqui.]</p>"
+          - alias: corpSampleArticleLaunch
+            documentType: kitArticle
+            isPublished: true
+            sortOrder: 2
+            properties:
+              publishDate: "2026-10-15"
+            cultures:
+              en-US:
+                name: A launch checklist for small teams
+                properties:
+                  summary: The steps we run through before every release.
+                  body: "<p>[Write the article here.]</p>"
+              es-ES:
+                name: Lista de comprobación de lanzamiento para equipos pequeños
+                properties:
+                  summary: Los pasos que repasamos antes de cada versión.
+                  body: "<p>[Escribe el artículo aquí.]</p>"
+              pt-BR:
+                name: Checklist de lançamento para equipes pequenas
+                properties:
+                  summary: Os passos que seguimos antes de cada versão.
+                  body: "<p>[Escreva o artigo aqui.]</p>"
+          - alias: corpSampleArticleSupport
+            documentType: kitArticle
+            isPublished: true
+            sortOrder: 3
+            properties:
+              publishDate: "2026-09-10"
+            cultures:
+              en-US:
+                name: Why support matters after launch
+                properties:
+                  summary: Software keeps changing after go-live. Plan for it.
+                  body: "<p>[Write the article here.]</p>"
+              es-ES:
+                name: Por qué importa el soporte después del lanzamiento
+                properties:
+                  summary: El software sigue cambiando tras la puesta en marcha. Planifícalo.
+                  body: "<p>[Escribe el artículo aquí.]</p>"
+              pt-BR:
+                name: Por que o suporte importa depois do lançamento
+                properties:
+                  summary: O software continua mudando depois da entrada no ar. Planeje-se.
+                  body: "<p>[Escreva o artigo aqui.]</p>"
+
+      # ── Testimonials ──────────────────────
+      - alias: corpSampleTestimonialA
+        documentType: kitTestimonial
+        isPublished: true
+        sortOrder: 8
+        properties:
+          kind: client
+        cultures:
+          en-US:
+            name: "Testimonial – [Client A]"
+            properties:
+              quote: "[Company] understood what we needed from the first meeting and delivered exactly that."
+              authorName: "[Client name]"
+              authorRole: "[Role], [Client A]"
+          es-ES:
+            name: "Testimonio – [Client A]"
+            properties:
+              quote: "[Company] entendió lo que necesitábamos desde la primera reunión y nos entregó justo eso."
+              authorName: "[Nombre del cliente]"
+              authorRole: "[Cargo], [Client A]"
+          pt-BR:
+            name: "Depoimento – [Client A]"
+            properties:
+              quote: "A [Company] entendeu o que precisávamos desde a primeira reunião e entregou exatamente isso."
+              authorName: "[Nome do cliente]"
+              authorRole: "[Cargo], [Client A]"
+      - alias: corpSampleTestimonialB
+        documentType: kitTestimonial
+        isPublished: true
+        sortOrder: 9
+        properties:
+          kind: client
+        cultures:
+          en-US:
+            name: "Testimonial – [Client B]"
+            properties:
+              quote: "Clear communication, steady progress and a launch without surprises."
+              authorName: "[Client name]"
+              authorRole: "[Role], [Client B]"
+          es-ES:
+            name: "Testimonio – [Client B]"
+            properties:
+              quote: "Comunicación clara, avances constantes y un lanzamiento sin sorpresas."
+              authorName: "[Nombre del cliente]"
+              authorRole: "[Cargo], [Client B]"
+          pt-BR:
+            name: "Depoimento – [Client B]"
+            properties:
+              quote: "Comunicação clara, progresso constante e um lançamento sem surpresas."
+              authorName: "[Nome do cliente]"
+              authorRole: "[Cargo], [Client B]"

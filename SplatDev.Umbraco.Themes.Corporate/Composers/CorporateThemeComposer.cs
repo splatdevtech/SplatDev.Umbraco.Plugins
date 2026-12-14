@@ -36,8 +36,12 @@ public static class CorporateKit
 
     public const string SchemaResource = "SplatDev.Umbraco.Themes.Corporate.Config.umbraco.yml";
 
-    /// <summary>Embedded sample content. None yet: it ships as <c>Config/sample-content.yml</c>.</summary>
-    public const string? SampleContentResource = null;
+    /// <summary>
+    /// Embedded sample content (<c>Config/sample-content.yml</c>): a corpRoot home page with its
+    /// pages, case studies, articles and testimonials in en-US, es-ES and pt-BR. Installed at most
+    /// once, and only when <see cref="SampleContentSetting"/> is true.
+    /// </summary>
+    public const string SampleContentResource = "SplatDev.Umbraco.Themes.Corporate.Config.sample-content.yml";
 
     /// <summary>Set to <c>true</c> to install the sample content. Off when unset.</summary>
     public const string SampleContentSetting = "SplatDev:Themes:Corporate:SampleContent";

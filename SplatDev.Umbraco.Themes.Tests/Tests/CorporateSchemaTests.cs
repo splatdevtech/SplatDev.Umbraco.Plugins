@@ -526,7 +526,8 @@ public sealed class CorporateSchemaTests : IDisposable
         options.ResourceAssembly.Should().BeSameAs(CorporateAssembly);
         options.SchemaResource.Should().Be(SchemaResource);
         CorporateAssembly.GetManifestResourceNames().Should().Contain(options.SchemaResource);
-        options.SampleContentResource.Should().BeNull(because: "the sample content arrives in Task 6");
+        options.SampleContentResource.Should().Be("SplatDev.Umbraco.Themes.Corporate.Config.sample-content.yml");
+        CorporateAssembly.GetManifestResourceNames().Should().Contain(options.SampleContentResource);
         options.InstallSampleContent.Should().BeFalse(because: "sample content is off unless configured");
     }
 
