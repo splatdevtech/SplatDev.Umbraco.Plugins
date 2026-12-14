@@ -31,7 +31,7 @@ Foundation theme package for Umbraco 17. Provides reusable document types, data 
 
 | Umbraco Version | .NET Target | Package Version |
 |-----------------|-------------|-----------------|
-| 17.x            | net10.0     | 2.0.0           |
+| 17.x            | net10.0     | 2.1.0           |
 
 **NuGet dependency:** `SplatDev.Umbraco.Plugins.Yaml2Schema` 1.2.2+
 
@@ -371,6 +371,8 @@ Sites upgraded from 1.x now get the brand settings automatically. `sdBrandColor`
 Adds `KitInstaller`, the shared installer the SplatDev startup kits use. It installs a kit's languages, types, templates, dictionary and optional sample content in a fixed order, adds missing languages without changing your default language, and allows only one kit per site: a second kit is refused with an error in the log and installs nothing, even when the first kit's install failed. Sample content is created at most once, so a failed attempt never leaves duplicate pages behind. A failed install is logged and retried on the next start instead of stopping the site. See "Kit installer" above.
 
 The kit layout's navigation and footer now leave out pages that have no template. A kit can keep data items such as testimonials directly under the site root, and they no longer appear as menu links that lead nowhere.
+
+The header call to action and the social links now render on Umbraco 17. The `urlPicker` and `multiUrlPicker` data types were created with the setting `maxNumberOfItems`, which Umbraco 17 does not read, so they had no item limit; a picker without a limit returns a list, and the layout, which expected a single link, showed nothing. New installs now use `maxNumber`, and the layout reads either shape. An existing site keeps its data types as they are: to restore the one-link limit there, set Maximum number of items to 1 on the URL Picker data type in the backoffice.
 
 ### 2.0.0 — 2026-12-11
 
