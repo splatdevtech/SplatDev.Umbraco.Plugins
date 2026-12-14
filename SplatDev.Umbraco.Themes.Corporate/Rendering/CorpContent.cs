@@ -22,8 +22,22 @@ public static class CorpContent
         Has(element, alias) ? element!.Value<IPublishedContent>(alias) : null;
 
     /// <summary>A single link (Umbraco.MultiUrlPicker with one item).</summary>
+    /// <remarks>
+    /// Read untyped: a picker whose data type has no item limit returns a list of links even when
+    /// it holds one, and <c>Value&lt;Link&gt;</c> is then null. That happens on any site whose
+    /// "URL Picker" data type was created with the pre-v14 config key <c>maxNumberOfItems</c>,
+    /// which Umbraco 17 ignores (Themes.Base 2.0.0 and the 1.x themes).
+    /// </remarks>
     public static Link? LinkValue(this IPublishedElement? element, string alias) =>
-        Has(element, alias) ? element!.Value<Link>(alias) : null;
+        Has(element, alias) ? SingleLink(element!.Value(alias)) : null;
+
+    /// <summary>The link a MultiUrlPicker value holds: the value itself, or the first of a list.</summary>
+    public static Link? SingleLink(object? value) => value switch
+    {
+        Link link => link,
+        IEnumerable<Link> links => links.FirstOrDefault(),
+        _ => null,
+    };
 
     /// <summary>A rich text value, written as HTML by <c>UmbracoViewPage</c>.</summary>
     public static IHtmlEncodedString? Html(this IPublishedElement? element, string alias) =>

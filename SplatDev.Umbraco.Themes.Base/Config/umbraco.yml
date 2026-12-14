@@ -70,17 +70,19 @@ dataTypes:
     editorUiAlias: Umbraco.TrueFalse
 
   # ── URL / Links ───────────────────────────
+  # Umbraco 17 reads the limit from maxNumber. The pre-v14 key maxNumberOfItems is ignored, which
+  # leaves the picker unlimited, so a single-link value is read as a list and Value<Link> is null.
   - alias: urlPicker
     name: URL Picker
     editorUiAlias: Umbraco.MultiUrlPicker
     config:
-      maxNumberOfItems: 1
+      maxNumber: 1
 
   - alias: multiUrlPicker
     name: Multi URL Picker
     editorUiAlias: Umbraco.MultiUrlPicker
     config:
-      maxNumberOfItems: 10
+      maxNumber: 10
 
   # ── Color ─────────────────────────────────
   - alias: colorPicker

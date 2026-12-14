@@ -21,8 +21,11 @@
 
     string? RootString(string alias) =>
         root != null && root.HasProperty(alias) && root.HasValue(alias) ? root.Value<string>(alias) : null;
+    // Read untyped: an unlimited picker returns a list even for one link (see urlPicker in umbraco.yml).
     Link? RootLink(string alias) =>
-        root != null && root.HasProperty(alias) && root.HasValue(alias) ? root.Value<Link>(alias) : null;
+        root != null && root.HasProperty(alias) && root.HasValue(alias)
+            ? root.Value(alias) switch { Link l => l, IEnumerable<Link> ls => ls.FirstOrDefault(), _ => null }
+            : null;
     string? PageString(string alias) =>
         page != null && page.HasProperty(alias) && page.HasValue(alias) ? page.Value<string>(alias) : null;
     // A child with no template has a URL but nothing renders there (Corporate's testimonials

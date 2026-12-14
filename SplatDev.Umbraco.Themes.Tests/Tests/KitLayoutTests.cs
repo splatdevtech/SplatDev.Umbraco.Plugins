@@ -196,4 +196,14 @@ public class KitLayoutTests
         props["fontBody"].Should().Be("textStringShort");
         props["radius"].Should().Be("textStringShort");
     }
+
+    // A picker with no item limit returns IEnumerable<Link> for one link; Value<Link> would be
+    // null and the header call to action and social links would silently disappear.
+    [Fact]
+    public void Layout_ReadsLinksUntyped()
+    {
+        var source = LayoutSource();
+        source.Should().NotContain("Value<Link>");
+        source.Should().Contain("IEnumerable<Link> ls => ls.FirstOrDefault()");
+    }
 }
