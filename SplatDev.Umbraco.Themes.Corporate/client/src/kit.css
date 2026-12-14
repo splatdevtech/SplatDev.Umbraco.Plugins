@@ -1,0 +1,66 @@
+@import url("https://fonts.googleapis.com/css2?family=Zalando+Sans:wght@400..800&display=swap");
+
+/*
+  Corporate token defaults. :where(:root) has zero specificity, so the brand <style> that
+  Base's layout writes from sdBrandSettings (on plain :root) always wins, and these apply
+  only where the editor left a field empty. Never declare --sd-* anywhere else.
+*/
+:where(:root) {
+  --sd-color-primary: #8056D1;
+  --sd-color-accent: #9d7be0;
+  --sd-color-ink: #0a0a0a;
+  --sd-color-surface: #ffffff;
+  --sd-color-muted: #555555;
+  --sd-font-display: "Zalando Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sd-font-body: "Zalando Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sd-radius: 20px;
+}
+
+:where(body) {
+  margin: 0;
+  font-family: var(--sd-font-body, system-ui, sans-serif);
+  color: var(--sd-color-ink, #0a0a0a);
+  background: var(--sd-color-surface, #ffffff);
+}
+
+/*
+  Slotted server markup. ::slotted() reaches only the slotted element itself, so the parts
+  inside it are styled here, in the light DOM, at the lowest specificity that works.
+*/
+:where(corp-stats [data-stat]) > strong {
+  display: block;
+  font-family: var(--sd-font-display, system-ui, sans-serif);
+  font-size: clamp(2.25rem, 4vw, 3.25rem);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--sd-color-primary, #8056D1);
+}
+:where(corp-stats [data-stat]) > span {
+  display: block;
+  margin-top: var(--sd-space-2, 0.5rem);
+  color: var(--sd-color-muted, #555555);
+}
+:where(corp-work [data-case], corp-insights [data-article]) h3 {
+  margin: 0;
+  font-family: var(--sd-font-display, system-ui, sans-serif);
+  font-size: 1.25rem;
+  line-height: 1.25;
+}
+:where(corp-work [data-case], corp-insights [data-article]) p {
+  margin: 0;
+  color: var(--sd-color-muted, #555555);
+}
+:where(corp-work [data-case]) img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: calc(var(--sd-radius, 20px) * 0.6);
+}
+:where(corp-work [data-case] [data-industry], corp-insights [data-article] time) {
+  font-size: 0.8125rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sd-color-primary, #8056D1);
+}
