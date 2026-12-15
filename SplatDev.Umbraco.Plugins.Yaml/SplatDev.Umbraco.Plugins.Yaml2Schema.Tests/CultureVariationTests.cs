@@ -235,6 +235,7 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Tests
                     return lang.Object;
                 }).ToList();
                 LanguageService.Setup(x => x.GetAllAsync()).ReturnsAsync(languages);
+                LanguageService.Setup(x => x.GetDefaultIsoCodeAsync()).ReturnsAsync(siteLanguages.FirstOrDefault() ?? "en-US");
 
                 Creator = new ContentCreator(
                     ContentService.Object, ContentTypeService.Object, new Mock<IMediaService>().Object,
@@ -352,6 +353,44 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Tests
             f.Content.Verify(x => x.SetCultureName(It.IsAny<string?>(), It.IsAny<string?>()), Times.Never);
             VerifyWarning(f.Logger, Times.AtLeastOnce);
             Assert.Equal(new[] { "save", "publish:" }, f.Calls);
+        }
+
+        [Fact]
+        public void Varying_property_at_top_level_without_cultures_is_skipped_with_warning()
+        {
+            // A culture-varying property set without a culture throws in Umbraco, and the throw
+            // aborted the whole content list. It is skipped and warned about instead.
+            var f = new ContentFixture(ContentVariation.Culture, "en-US", "pt-BR");
+            var yaml = new YamlContent
+            {
+                Alias = "home", Name = "Home", Type = "page", Published = true,
+                Values = new() { { "title", "Hello" }, { "code", "H1" } },
+            };
+
+            var ex = Record.Exception(() => f.Creator.CreateContent(new List<YamlContent> { yaml }));
+
+            Assert.Null(ex);
+            f.Content.Verify(x => x.SetValue("title", It.IsAny<object?>(), It.IsAny<string?>(), It.IsAny<string?>()), Times.Never);
+            f.Content.Verify(x => x.SetValue("code", "H1", null, null), Times.Once);
+            VerifyWarning(f.Logger, Times.AtLeastOnce);
+        }
+
+        [Fact]
+        public void Varying_type_without_cultures_gets_the_default_language_name_and_publishes_it()
+        {
+            // Umbraco will not save culture-variant content that has no culture name at all.
+            var f = new ContentFixture(ContentVariation.Culture, "en-US", "pt-BR");
+            var yaml = new YamlContent
+            {
+                Alias = "home", Name = "Home", Type = "page", Published = true,
+                Values = new() { { "code", "H1" } },
+            };
+
+            f.Creator.CreateContent(new List<YamlContent> { yaml });
+
+            f.Content.Verify(x => x.SetCultureName("Home", "en-US"), Times.Once);
+            f.Content.Verify(x => x.SetCultureName(It.IsAny<string?>(), "pt-BR"), Times.Never);
+            Assert.Equal(new[] { "save", "publish:en-US" }, f.Calls);
         }
 
         [Fact]

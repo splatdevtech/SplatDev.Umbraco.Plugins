@@ -174,6 +174,39 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Tests
         }
 
         [Fact]
+        public void Duplicate_key_under_config_still_parses_the_file()
+        {
+            // YamlStream rejects duplicate keys, the deserializer keeps the last one. Typing the
+            // configs must not turn a file the deserializer accepted into a parse failure.
+            var config = ParseConfig("maxNumber: 1\nmaxNumber: 2");
+
+            Assert.Equal("2", config["maxNumber"]?.ToString());
+        }
+
+        [Fact]
+        public void Duplicate_key_logs_a_warning_and_keeps_configs_untyped()
+        {
+            File.WriteAllText(_path,
+                "dataTypes:\n"
+                + "  - alias: picker\n"
+                + "    name: Picker\n"
+                + "    config:\n"
+                + "      multiple: false\n"
+                + "      multiple: true\n");
+            var logger = new Moq.Mock<Microsoft.Extensions.Logging.ILogger<YamlParser>>();
+
+            var config = new YamlParser(logger.Object).ParseYaml(_path).Umbraco.DataTypes[0].Config;
+
+            Assert.Equal("true", config["multiple"]?.ToString());
+            logger.Verify(x => x.Log(
+                Microsoft.Extensions.Logging.LogLevel.Warning,
+                Moq.It.IsAny<Microsoft.Extensions.Logging.EventId>(),
+                Moq.It.Is<Moq.It.IsAnyType>((_, _) => true),
+                Moq.It.IsAny<Exception?>(),
+                Moq.It.IsAny<Func<Moq.It.IsAnyType, Exception?, string>>()), Moq.Times.Once);
+        }
+
+        [Fact]
         public void CoerceConfigScalar_returns_clr_values_unchanged()
         {
             // A CLR string carries no quoting information, so it is never reinterpreted.

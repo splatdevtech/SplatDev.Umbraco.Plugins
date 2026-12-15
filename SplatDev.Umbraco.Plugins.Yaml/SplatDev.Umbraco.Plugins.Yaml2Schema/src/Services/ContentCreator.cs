@@ -7,6 +7,11 @@ using Microsoft.Extensions.Logging;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
+#if NET10_0_OR_GREATER
+using Umbraco.Cms.Core.PropertyEditors;
+using Umbraco.Cms.Core.Serialization;
+using Umbraco.Cms.Infrastructure.Serialization;
+#endif
 using Umbraco.Extensions;
 using SplatDev.Umbraco.Plugins.Yaml2Schema.Models;
 
@@ -24,8 +29,36 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
         private readonly ILocalizationService? _languageService;
 #endif
 
+#if NET10_0_OR_GREATER
+        private readonly IJsonSerializer _jsonSerializer;
+
+        /// <summary>Umbraco 17 reads only the current block format; it hides blocks that are not exposed.</summary>
+        private const BlockValueFormat BlockFormat = BlockValueFormat.Current;
+#else
+        /// <summary>Umbraco 13 reads only the legacy block format.</summary>
+        private const BlockValueFormat BlockFormat = BlockValueFormat.Legacy;
+#endif
+
+        /// <summary>Returned by <see cref="CoerceValue"/> when nothing is to be written now.</summary>
+        private static readonly object NoValue = new();
+
         /// <summary>Site language ISO codes keyed case-insensitively; loaded on first use per run.</summary>
         private Dictionary<string, string>? _siteCultures;
+
+        /// <summary>The site's default language, loaded on first use per run; empty when unknown.</summary>
+        private string? _defaultCulture;
+
+        /// <summary>YAML <c>alias:</c> → key of the node created or updated for it, this run.</summary>
+        private readonly Dictionary<string, Guid> _aliasKeys = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Links to other nodes, written once every node of the run exists.</summary>
+        private readonly List<PendingLink> _pendingLinks = new();
+
+        private sealed record PendingLink(
+            IContent Owner, string PropertyAlias, string? Culture, string TargetAlias, string? Title, string? Target);
+
+        /// <summary>The node and culture a top-level value is being written for.</summary>
+        private sealed record ValueOwner(IContent Content, string? Culture);
 
         public ContentCreator(
             IContentService contentService,
@@ -33,7 +66,8 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
             IMediaService mediaService,
             ILogger<ContentCreator>? logger = null,
 #if NET10_0_OR_GREATER
-            ILanguageService? languageService = null)
+            ILanguageService? languageService = null,
+            IJsonSerializer? jsonSerializer = null)
 #else
             ILocalizationService? languageService = null)
 #endif
@@ -43,13 +77,23 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
             _mediaService = mediaService ?? throw new ArgumentNullException(nameof(mediaService));
             _logger = logger;
             _languageService = languageService;
+#if NET10_0_OR_GREATER
+            _jsonSerializer = jsonSerializer ?? new SystemTextJsonSerializer(new DefaultJsonSerializerEncoderFactory());
+#endif
         }
 
         public void CreateContent(List<YamlContent> contentList, int? parentId = null)
         {
             // Languages may have been created earlier in this run; re-read them per top-level call.
+            // Links and aliases start empty too: a previous call that failed part-way (and was
+            // rolled back by its caller) must not leave links pointing at nodes that no longer exist.
             if (!parentId.HasValue)
+            {
                 _siteCultures = null;
+                _defaultCulture = null;
+                _aliasKeys.Clear();
+                _pendingLinks.Clear();
+            }
 
             foreach (var yamlContent in contentList)
             {
@@ -79,6 +123,7 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
 
                             toUpdate.SortOrder = yamlContent.SortOrder;
                             _contentService.Save(toUpdate, null, null);
+                            RememberAlias(yamlContent, toUpdate);
 
                             if (yamlContent.Published)
                                 Publish(toUpdate, yamlContent, updateCultures);
@@ -140,6 +185,7 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
                     content.SortOrder = yamlContent.SortOrder;
 
                     _contentService.Save(content, null, null);
+                    RememberAlias(yamlContent, content);
 
                     if (yamlContent.Published)
                         Publish(content, yamlContent, cultures);
@@ -158,6 +204,112 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
                     throw;
                 }
             }
+
+            // Every node of the run now exists, so links to them can be written.
+            if (!parentId.HasValue)
+                WritePendingLinks();
+        }
+
+        private void RememberAlias(YamlContent yaml, IContent content)
+        {
+            if (!string.IsNullOrWhiteSpace(yaml.Alias))
+                _aliasKeys[yaml.Alias] = content.Key;
+        }
+
+        // ── Links to other nodes ──────────────────────────────────────────────────────
+
+        /// <summary>
+        /// Writes each <c>{ content: alias }</c> link queued during the run, then saves each node
+        /// that got one and re-publishes exactly the cultures it had published (on Umbraco 17
+        /// <c>Publish</c> does not save). An alias no node of the run had is warned about and the
+        /// property is left empty.
+        /// </summary>
+        private void WritePendingLinks()
+        {
+            if (_pendingLinks.Count == 0)
+                return;
+
+            foreach (var group in _pendingLinks.GroupBy(p => p.Owner))
+            {
+                var content = group.Key;
+                var written = 0;
+                foreach (var link in group)
+                {
+                    if (!_aliasKeys.TryGetValue(link.TargetAlias, out var key))
+                    {
+                        _logger?.LogWarning(
+                            "Content '{Name}': property '{Alias}' links to content alias '{Target}', which this file did not create or update. The link is left empty.",
+                            content.Name, link.PropertyAlias, link.TargetAlias);
+                        continue;
+                    }
+
+                    content.SetValue(link.PropertyAlias, BuildDocumentLink(key, link.Title, link.Target), link.Culture);
+                    written++;
+                }
+
+                if (written == 0)
+                    continue;
+
+                var publishedCultures = content.PublishedCultures?.ToArray() ?? Array.Empty<string>();
+                var varies = content.ContentType?.Variations.VariesByCulture() ?? publishedCultures.Length > 0;
+
+                _contentService.Save(content, null, null);
+
+                if (varies && publishedCultures.Length > 0)
+                {
+#if NET10_0_OR_GREATER
+                    LogPublishFailure(_contentService.Publish(content, publishedCultures, Constants.Security.SuperUserId),
+                        content.Name, string.Join(",", publishedCultures));
+#else
+                    LogPublishFailure(_contentService.SaveAndPublish(content, publishedCultures, Constants.Security.SuperUserId),
+                        content.Name, string.Join(",", publishedCultures));
+#endif
+                }
+                else if (!varies && content.Published)
+                {
+#if NET10_0_OR_GREATER
+                    LogPublishFailure(_contentService.Publish(content, Array.Empty<string>(), Constants.Security.SuperUserId),
+                        content.Name, null);
+#else
+                    LogPublishFailure(_contentService.SaveAndPublish(content, userId: Constants.Security.SuperUserId),
+                        content.Name, null);
+#endif
+                }
+            }
+
+            _pendingLinks.Clear();
+        }
+
+        /// <summary>
+        /// The stored Multi URL Picker value for a link to a document: a <c>udi</c>, no <c>url</c>,
+        /// which is what Umbraco's own editor saves and what its value converter resolves to the
+        /// target's URL in the page's culture.
+        /// </summary>
+        private string BuildDocumentLink(Guid key, string? title, string? target)
+        {
+#if NET10_0_OR_GREATER
+            return _jsonSerializer.Serialize(new[]
+            {
+                new MultiUrlPickerValueEditor.LinkDto
+                {
+                    Name = title ?? "",
+                    Target = target ?? "",
+                    Udi = new GuidUdi(Constants.UdiEntityType.Document, key),
+                    Url = null,
+                    QueryString = "",
+                },
+            });
+#else
+            var link = new Dictionary<string, object?>
+            {
+                ["name"]        = title ?? "",
+                ["target"]      = target ?? "",
+                ["udi"]         = Udi.Create(Constants.UdiEntityType.Document, key).ToString(),
+                ["url"]         = null,
+                ["queryString"] = ""
+            };
+            return JsonSerializer.Serialize(new[] { link });
+#endif
         }
         // ── Culture variation ─────────────────────────────────────────────────────────
 
@@ -170,7 +322,19 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
         private List<(string Iso, YamlContentCulture Culture)>? ResolveCultures(YamlContent yaml, bool typeVaries)
         {
             if (yaml.Cultures == null || yaml.Cultures.Count == 0)
-                return null;
+            {
+                // A culture-variant node needs a name in at least one culture, or Umbraco will not
+                // save it. With no cultures: block, name it (and publish it) in the default language.
+                if (!typeVaries)
+                    return null;
+                var defaultIso = GetDefaultCulture();
+                if (string.IsNullOrEmpty(defaultIso))
+                    return null;
+                return new List<(string, YamlContentCulture)>
+                {
+                    (defaultIso, new YamlContentCulture { Name = yaml.Name, IsPublished = true }),
+                };
+            }
 
             if (!typeVaries)
             {
@@ -204,6 +368,23 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
             return resolved;
         }
 
+        private string? GetDefaultCulture()
+        {
+            if (_defaultCulture != null || _languageService == null)
+                return _defaultCulture;
+
+#if NET10_0_OR_GREATER
+            var iso = _languageService.GetDefaultIsoCodeAsync().GetAwaiter().GetResult();
+#else
+            var iso = _languageService.GetDefaultLanguageIsoCode();
+#endif
+            var siteCultures = GetSiteCultures();
+            if (!string.IsNullOrEmpty(iso) && siteCultures != null && siteCultures.TryGetValue(iso, out var siteIso))
+                iso = siteIso;
+            _defaultCulture = iso ?? string.Empty;
+            return _defaultCulture;
+        }
+
         private Dictionary<string, string>? GetSiteCultures()
         {
             if (_siteCultures != null || _languageService == null)
@@ -235,7 +416,9 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
                 if (prop == null)
                     continue;
 
-                if (cultures != null && prop.PropertyType.VariesByCulture())
+                // Setting a culture-varying property without a culture throws in Umbraco, and the
+                // throw would abort the whole list. Whether or not there is a cultures: block.
+                if (prop.PropertyType.VariesByCulture())
                 {
                     _logger?.LogWarning(
                         "Content '{Name}': property '{Alias}' varies by culture, so its value belongs under cultures:, not the top-level properties. Skipped.",
@@ -243,7 +426,9 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
                     continue;
                 }
 
-                content.SetValue(kvp.Key, CoerceValue(kvp.Value, prop));
+                var value = CoerceValue(kvp.Value, prop.PropertyType, new ValueOwner(content, null));
+                if (!ReferenceEquals(value, NoValue))
+                    content.SetValue(kvp.Key, value);
             }
 
             if (cultures == null)
@@ -267,7 +452,9 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
                         continue;
                     }
 
-                    content.SetValue(kvp.Key, CoerceValue(kvp.Value, prop), iso);
+                    var value = CoerceValue(kvp.Value, prop.PropertyType, new ValueOwner(content, iso));
+                    if (!ReferenceEquals(value, NoValue))
+                        content.SetValue(kvp.Key, value, iso);
                 }
             }
         }
@@ -328,8 +515,44 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
         ///   <item>Any other complex value (list or mapping) stored as Ntext → serialized to JSON string.</item>
         /// </list>
         /// </summary>
-        private object CoerceValue(object value, IProperty property)
+        /// <param name="owner">
+        /// The node and culture the value is written to; null for a value inside a block, where
+        /// links to other nodes are not resolved.
+        /// </param>
+        /// <returns>The value to store, or <see cref="NoValue"/> to write nothing now.</returns>
+        private object CoerceValue(object value, IPropertyType propertyType, ValueOwner? owner)
         {
+            // ── MultiUrlPicker: link to another node of this file by its YAML alias ──
+            // YAML:
+            //   myUrlProp:
+            //     content: contactPage      # the target's alias: in this file
+            //     title: "Get in touch"
+            //     target: "_blank"          # optional
+            if (value is IDictionary contentLinkDict
+                && propertyType.PropertyEditorAlias == "Umbraco.MultiUrlPicker")
+            {
+                var d = NormaliseDictKeys(contentLinkDict);
+                if (d != null && d.TryGetValue("content", out var rawTarget) && rawTarget != null
+                    && !string.IsNullOrWhiteSpace(rawTarget.ToString()))
+                {
+                    d.TryGetValue("title", out var rawLinkTitle);
+                    d.TryGetValue("name", out var rawLinkName);
+                    d.TryGetValue("target", out var rawLinkTarget);
+                    if (owner == null)
+                    {
+                        _logger?.LogWarning(
+                            "Property '{Alias}' inside a block links to content alias '{Target}'. Links to other nodes are resolved only on page properties, not inside blocks; the value is left out.",
+                            propertyType.Alias, rawTarget);
+                        return NoValue;
+                    }
+
+                    _pendingLinks.Add(new PendingLink(
+                        owner.Content, propertyType.Alias, owner.Culture, rawTarget.ToString()!,
+                        (rawLinkTitle ?? rawLinkName)?.ToString(), rawLinkTarget?.ToString()));
+                    return NoValue;
+                }
+            }
+
             // ── MultiUrlPicker: mapping with url + optional title/name ───────────────
             // YAML:
             //   myUrlProp:
@@ -337,7 +560,7 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
             //     title: "Visit Partners"   # saved as the link name
             //     target: "_blank"          # optional
             if (value is IDictionary urlDict
-                && property.PropertyType.PropertyEditorAlias == "Umbraco.MultiUrlPicker")
+                && propertyType.PropertyEditorAlias == "Umbraco.MultiUrlPicker")
             {
                 var d = NormaliseDictKeys(urlDict);
                 if (d != null && d.TryGetValue("url", out var rawUrl) && rawUrl != null)
@@ -362,7 +585,7 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
             // Seeding a plain string like "Commerce" must be wrapped to avoid a JsonException
             // on read ("'C' is an invalid start of a value").
             if (value is string dropVal
-                && property.PropertyType.PropertyEditorAlias == "Umbraco.DropDown.Flexible"
+                && propertyType.PropertyEditorAlias == "Umbraco.DropDown.Flexible"
                 && !dropVal.TrimStart().StartsWith('['))
             {
                 return JsonSerializer.Serialize(new[] { dropVal });
@@ -372,7 +595,7 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
             // YAML:
             //   heroImage: "RISIN – Home Hero"   # looks up media by name, creates picker JSON
             if (value is string mediaName
-                && property.PropertyType.PropertyEditorAlias == "Umbraco.MediaPicker3")
+                && propertyType.PropertyEditorAlias == "Umbraco.MediaPicker3")
             {
                 var media = _mediaService.GetPagedDescendants(-1, 0, int.MaxValue, out _)
                     .FirstOrDefault(m => string.Equals(m.Name, mediaName, StringComparison.OrdinalIgnoreCase));
@@ -387,7 +610,7 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
                     };
                     return JsonSerializer.Serialize(new[] { pickerEntry });
                 }
-                _logger?.LogWarning("Media item '{Name}' not found for MediaPicker3 property '{Alias}'. Leaving value as-is.", mediaName, property.Alias);
+                _logger?.LogWarning("Media item '{Name}' not found for MediaPicker3 property '{Alias}'. Leaving value as-is.", mediaName, propertyType.Alias);
                 return value;
             }
 
@@ -398,7 +621,7 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
                 // Seed values like "/my-page" are stored as [{"url":"/my-page",...}] by the editor.
                 // Skip if the value already looks like JSON (starts with '[') to avoid double-encoding.
                 if (!string.IsNullOrWhiteSpace(strVal)
-                    && property.PropertyType.PropertyEditorAlias == "Umbraco.MultiUrlPicker"
+                    && propertyType.PropertyEditorAlias == "Umbraco.MultiUrlPicker"
                     && !strVal.TrimStart().StartsWith('['))
                 {
                     var link = new Dictionary<string, object?>
@@ -412,7 +635,7 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
                     return JsonSerializer.Serialize(new[] { link });
                 }
 
-                return property.PropertyType.ValueStorageType switch
+                return propertyType.ValueStorageType switch
                 {
                     ValueStorageType.Integer => strVal.ToLowerInvariant() switch
                     {
@@ -436,7 +659,7 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
             //     title: "Block title"
             //     text:  "Block text"
             if (value is IDictionary singleBlockDict
-                && property.PropertyType.ValueStorageType == ValueStorageType.Ntext)
+                && propertyType.ValueStorageType == ValueStorageType.Ntext)
             {
                 var normSingle = NormaliseDictKeys(singleBlockDict);
                 if (normSingle != null && normSingle.ContainsKey("$type"))
@@ -450,7 +673,7 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
             //     - "First item"
             //     - "Second item"
             if (value is List<object> textItems
-                && property.PropertyType.PropertyEditorAlias == "Umbraco.MultipleTextstring")
+                && propertyType.PropertyEditorAlias == "Umbraco.MultipleTextstring")
             {
                 return string.Join("\n", textItems.Select(i => i?.ToString() ?? ""));
             }
@@ -464,13 +687,13 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
             if (value is List<object> blockItems
                 && blockItems.Count > 0
                 && IsBlockListItems(blockItems)
-                && property.PropertyType.ValueStorageType == ValueStorageType.Ntext)
+                && propertyType.ValueStorageType == ValueStorageType.Ntext)
             {
                 return BuildBlockListJson(blockItems);
             }
 
             // ── Generic complex value (list or mapping) stored as Ntext → JSON string ─
-            if (property.PropertyType.ValueStorageType == ValueStorageType.Ntext
+            if (propertyType.ValueStorageType == ValueStorageType.Ntext
                 && value is not string
                 && (value is IList || value is IDictionary))
             {
@@ -496,100 +719,76 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
         /// <summary>
         /// Builds the Umbraco Block List JSON value from a list of YAML block items.
         /// Each item must be a mapping with a <c>$type</c> key whose value is the element
-        /// document-type alias. All other keys become property values on the block.
+        /// document-type alias. All other keys become property values on the block, coerced
+        /// against the element type's property types like any page value.
         /// </summary>
         private string BuildBlockListJson(List<object> items)
         {
-            var layoutItems    = new List<Dictionary<string, object?>>();
-            var contentData    = new List<Dictionary<string, object?>>();
-
+            var blocks = new List<BlockItemInput>();
             foreach (var raw in items)
             {
                 var dict = NormaliseDictKeys(raw as IDictionary);
                 if (dict == null) continue;
-
-                if (!dict.TryGetValue("$type", out var rawAlias) || rawAlias == null)
-                    continue;
-
-                var alias = rawAlias.ToString()!;
-                var contentType = _contentTypeService.Get(alias);
-                if (contentType == null)
-                {
-                    _logger?.LogWarning("Block list element type '{Alias}' not found. Block skipped.", alias);
-                    continue;
-                }
-
-                var udi = $"umb://element/{Guid.NewGuid():N}";
-
-                layoutItems.Add(new Dictionary<string, object?> { ["contentUdi"] = udi });
-
-                var blockEntry = new Dictionary<string, object?>
-                {
-                    ["contentTypeKey"] = contentType.Key.ToString(),
-                    ["udi"]            = udi,
-                };
-
-                foreach (var kvp in dict)
-                {
-                    if (kvp.Key == "$type") continue;
-                    blockEntry[kvp.Key] = kvp.Value;
-                }
-
-                contentData.Add(blockEntry);
+                var block = ToBlockItem(dict, "Block list");
+                if (block != null)
+                    blocks.Add(block);
             }
 
-            var blockListValue = new Dictionary<string, object>
-            {
-                ["layout"]      = new Dictionary<string, object> { ["Umbraco.BlockList"] = layoutItems },
-                ["contentData"] = contentData,
-                ["settingsData"] = new List<object>(),
-            };
-
-            return JsonSerializer.Serialize(blockListValue);
+            return BlockValueBuilder.ToJson(BlockValueBuilder.BuildList(blocks, BlockFormat, Guid.NewGuid));
         }
 
         /// <summary>
         /// Builds the Umbraco Single Block JSON value from a YAML mapping with a <c>$type</c> key.
-        /// The layout uses an object (not an array) keyed by <c>Umbraco.SingleBlock</c>.
         /// </summary>
         private string BuildSingleBlockJson(Dictionary<string, object> item)
         {
-            if (!item.TryGetValue("$type", out var rawAlias) || rawAlias == null)
+            var block = ToBlockItem(item, "Single block");
+            if (block == null)
                 return JsonSerializer.Serialize(NormaliseForJson(item));
+
+            return BlockValueBuilder.ToJson(BlockValueBuilder.BuildSingle(block, BlockFormat, Guid.NewGuid));
+        }
+
+        /// <summary>
+        /// One YAML block mapping as a block: its element type's key and each value coerced for
+        /// the element property it names. Null when the element type does not exist.
+        /// </summary>
+        private BlockItemInput? ToBlockItem(Dictionary<string, object> dict, string kind)
+        {
+            if (!dict.TryGetValue("$type", out var rawAlias) || rawAlias == null)
+                return null;
 
             var alias = rawAlias.ToString()!;
             var contentType = _contentTypeService.Get(alias);
             if (contentType == null)
             {
-                _logger?.LogWarning("Single block element type '{Alias}' not found. Block skipped.", alias);
-                return JsonSerializer.Serialize(NormaliseForJson(item));
+                _logger?.LogWarning("{Kind} element type '{Alias}' not found. Block skipped.", kind, alias);
+                return null;
             }
 
-            var udi = $"umb://element/{Guid.NewGuid():N}";
+            var propertyTypes = (contentType.CompositionPropertyTypes ?? Enumerable.Empty<IPropertyType>())
+                .Where(p => !string.IsNullOrEmpty(p.Alias))
+                .GroupBy(p => p.Alias, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
-            var blockEntry = new Dictionary<string, object?>
-            {
-                ["contentTypeKey"] = contentType.Key.ToString(),
-                ["udi"]            = udi,
-            };
-
-            foreach (var kvp in item)
+            var values = new List<BlockPropertyInput>();
+            foreach (var kvp in dict)
             {
                 if (kvp.Key == "$type") continue;
-                blockEntry[kvp.Key] = kvp.Value;
+                if (!propertyTypes.TryGetValue(kvp.Key, out var propertyType))
+                {
+                    _logger?.LogWarning(
+                        "{Kind} element type '{Type}' has no property '{Alias}'. Value skipped.", kind, alias, kvp.Key);
+                    continue;
+                }
+
+                var value = kvp.Value == null ? null : CoerceValue(kvp.Value, propertyType, owner: null);
+                if (ReferenceEquals(value, NoValue))
+                    continue;
+                values.Add(new BlockPropertyInput(propertyType.Alias, value, propertyType.PropertyEditorAlias));
             }
 
-            var singleBlockValue = new Dictionary<string, object>
-            {
-                ["layout"]       = new Dictionary<string, object>
-                {
-                    ["Umbraco.SingleBlock"] = new Dictionary<string, object?> { ["contentUdi"] = udi }
-                },
-                ["contentData"]  = new List<Dictionary<string, object?>> { blockEntry },
-                ["settingsData"] = new List<object>(),
-            };
-
-            return JsonSerializer.Serialize(singleBlockValue);
+            return new BlockItemInput(contentType.Key, values);
         }
 
         // ── Generic JSON helpers ──────────────────────────────────────────────────────

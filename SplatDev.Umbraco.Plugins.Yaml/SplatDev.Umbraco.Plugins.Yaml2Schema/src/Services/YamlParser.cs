@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using Microsoft.Extensions.Logging;
 using YamlDotNet.Core;
 using YamlDotNet.RepresentationModel;
 using YamlDotNet.Serialization;
@@ -10,6 +11,13 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
 {
     public class YamlParser
     {
+        private readonly ILogger<YamlParser>? _logger;
+
+        public YamlParser(ILogger<YamlParser>? logger = null)
+        {
+            _logger = logger;
+        }
+
         public YamlRoot ParseYaml(string filePath)
         {
             if (!File.Exists(filePath))
@@ -28,7 +36,20 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
 
                 var umbraco = deserializer.Deserialize<UmbracoConfig>(fileContents) ?? new UmbracoConfig();
 
-                TypeDataTypeConfigs(fileContents, umbraco);
+                try
+                {
+                    TypeDataTypeConfigs(fileContents, umbraco);
+                }
+                catch (Exception ex)
+                {
+                    // The node-tree load is stricter than the deserializer: a duplicate key, which
+                    // the deserializer accepted (the last one wins), throws here. Keep the file and
+                    // its configs as deserialized, untyped, rather than failing the whole parse.
+                    _logger?.LogWarning(ex,
+                        "YAML file '{Path}': data-type configs could not be typed ({Message}); they are used as plain values. "
+                        + "Check the file for a duplicate key.",
+                        filePath, ex.Message);
+                }
 
                 return new YamlRoot { Umbraco = umbraco };
             }
