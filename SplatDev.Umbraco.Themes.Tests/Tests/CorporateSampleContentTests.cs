@@ -183,6 +183,7 @@ public sealed class CorporateSampleContentTests : IDisposable
         options.InstallSampleContent.Should().BeFalse(because: "sample content is installed only when configured");
         CorporateKit.InstallSampleContent(new ConfigurationBuilder().Build()).Should().BeFalse();
         options.SampleContentResource.Should().Be(ContentResource);
+        options.SampleRootTypeAlias.Should().Be("corpRoot", because: "a site that already has a Corporate home gets no second sample tree");
         CorporateAssembly.GetManifestResourceNames().Should().Contain(ContentResource);
     }
 
@@ -384,6 +385,37 @@ public sealed class CorporateSampleContentTests : IDisposable
                 DateTime.TryParseExact(value?.ToString(), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
                     System.Globalization.DateTimeStyles.None, out _).Should().BeTrue(because: $"{alias} is a date");
         }
+    }
+
+    [Fact]
+    public void Links_point_at_sample_pages_by_alias_not_at_fixed_paths()
+    {
+        // A fixed /contacto/ answered 404 once the culture domains put the Spanish pages under
+        // /es/. A content: link is stored as a document link and gets the right URL per language.
+        var nodes = Walk(ParseContent().Content).Select(n => n.Node).ToList();
+        var aliases = nodes.Select(n => n.Alias).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var schema = LoadSchema();
+        var links = 0;
+
+        foreach (var node in nodes)
+        {
+            var properties = schema.PropertiesOf(node.Type);
+            foreach (var (culture, alias, value) in Values(node))
+            {
+                if (!properties.TryGetValue(alias, out var property)
+                    || !schema.DataTypes.TryGetValue(property.Property.DataType, out var dataType)
+                    || dataType.Editor != "Umbraco.MultiUrlPicker")
+                    continue;
+
+                var link = value.Should().BeAssignableTo<IDictionary>($"{node.Alias}.{alias} ({culture}) is a link").Subject;
+                link.Contains("url").Should().BeFalse(because: $"{node.Alias}.{alias} ({culture}) must not be a fixed path");
+                aliases.Should().Contain(link["content"]?.ToString(),
+                    because: $"{node.Alias}.{alias} ({culture}) must name a page in the sample");
+                links++;
+            }
+        }
+
+        links.Should().Be(18, because: "the hero, secondary and call-to-action links in three languages");
     }
 
     [Fact]

@@ -80,4 +80,33 @@ describe("kit.css", () => {
     expect(ratio(d["--sd-color-surface"], d["--sd-color-ink"])).toBeGreaterThanOrEqual(4.5); // hero outline on ink; CTA button
     expect(ratio(d["--sd-color-primary"], d["--sd-color-surface"])).toBeGreaterThanOrEqual(4.5); // sd-section links
   });
+
+  it("focus rings are a surface ring with an ink halo, 3:1 on every background they meet", () => {
+    // The accent ring was ~1.7:1 against the primary buttons and the CTA's primary panel. A
+    // two-tone ring always has one tone at 3:1 or more next to whatever is behind it.
+    const code = source.replace(/\/\*[\s\S]*?\*\//g, "");
+    const focus = rules(code).filter((r) => /a\[slot="actions"\]:focus-visible/.test(r.selector));
+    expect(focus.length).toBe(2);
+    for (const r of focus) {
+      expect(r.body).not.toMatch(/--sd-color-accent/);
+      expect(r.body).toMatch(/outline:\s*2px solid var\(--sd-color-surface,\s*#ffffff\)/);
+      expect(r.body).toMatch(/box-shadow:\s*0 0 0 6px var\(--sd-color-ink,\s*#0a0a0a\)/);
+    }
+    const lum = (hex: string) => {
+      const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+        .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    };
+    const ratio = (a: string, b: string) => {
+      const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+      return (x + 0.05) / (y + 0.05);
+    };
+    const d = DEFAULTS;
+    const ring = [d["--sd-color-surface"], d["--sd-color-ink"]];
+    // Primary button and CTA panel, white CTA button and page, ink hero.
+    for (const behind of [d["--sd-color-primary"], d["--sd-color-surface"], d["--sd-color-ink"]]) {
+      expect(Math.max(...ring.map((tone) => ratio(tone, behind)))).toBeGreaterThanOrEqual(3);
+    }
+    expect(ratio(d["--sd-color-ink"], d["--sd-color-primary"])).toBeGreaterThanOrEqual(3); // halo on primary
+  });
 });

@@ -12,9 +12,9 @@ dataTypes:
 
   # Free brand colour for sdBrandSettings: colorPicker above only offers fixed swatches,
   # so a kit's own brand hex could not be entered. Stores a plain hex string.
-  # No config on purpose: showAlpha/showPalette default to false, and Yaml2Schema passes
-  # YAML scalars through as strings, so "false" would arrive truthy and switch alpha ON
-  # (an 8-digit #rrggbbaa, which BrandTokens rejects).
+  # No config on purpose: showAlpha/showPalette default to false, which is what a brand hex
+  # needs (alpha on would store an 8-digit #rrggbbaa, which BrandTokens rejects). Before
+  # Yaml2Schema 1.3.0 a written "false" would also have arrived as a truthy string.
   - alias: sdBrandColor
     name: Brand Colour
     editorUiAlias: Umbraco.ColorPicker.EyeDropper

@@ -14,20 +14,17 @@
 #
 # fresh:   ConnectionStrings__umbracoDbDSN points at a new SQLite file in the scratch root and the
 #          appsettings' unattended install creates the site; SD_CORE_FIXTURE and
-#          GRAPHQL_SMOKE_FIXTURE are unset. Three boots on that database:
-#            0. settle: config/themes/kit.lock holds a placeholder owner, so Corporate is refused
-#               and writes nothing while Umbraco's install, the baseline's ~60 plugin migrations
-#               and the 1.x themes' schema installs run. Then the site is stopped.
-#            1. kit: kit.lock is removed and SplatDev:Themes:Corporate:SampleContent is true; the
-#               kit must log Installed. tools/corp-kit-smoke.sh and
-#               capture-dashboards/corp-kit-check.mjs run against it.
+#          GRAPHQL_SMOKE_FIXTURE are unset. Two boots on that database:
+#            1. kit: SplatDev:Themes:Corporate:SampleContent is true, on the same boot as Umbraco's
+#               install, the baseline's ~60 plugin migrations and the 1.x themes' schema installs.
+#               The kit must log Installed and assign the culture domains. tools/corp-kit-smoke.sh
+#               and capture-dashboards/corp-kit-check.mjs run against it.
 #            2. restart: the kit must log AlreadyInstalled and the home page still answer 200.
-#          Boot 0 exists because the baseline is not a real Corporate site: on a single-boot run
-#          the kit's sample content was written while the baseline's other startup writers were
-#          active on the same SQLite file, a ContentService.Save waited ~10 minutes and failed
-#          with "SQLite Error 5: database is locked", and the sample (attempted only once) was
-#          left half-built. The database is still new to Corporate: the kit writes nothing to it
-#          before boot 1.
+#          CORP_KIT_SETTLE=1 adds a boot 0 first ("settle"): config/themes/kit.lock holds a
+#          placeholder owner, so Corporate is refused and writes nothing while the rest of the
+#          baseline installs. It is off by default because a real site installs in one boot: the
+#          sample used to be left half-built by "SQLite Error 5: database is locked" there, which
+#          the installer now survives (one scope, retried), and the default run proves it.
 # upgrade: copies the baseline's umbraco/Data/Umbraco.sqlite.db (and its -wal/-shm), config/themes
 #          and Views (a site with the 1.x themes installed), starts it, and reports whether the Corporate
 #          kit was RefusedOtherKit or Installed. Either way the site must start and /umbraco
@@ -42,6 +39,10 @@ DLL="$B/bin/Release/net10.0/Umbraco17.Baseline.dll"
 PORT="${CORP_KIT_PORT:-5000}"
 BASE_URL="http://127.0.0.1:$PORT"
 S="${CORP_KIT_ROOT:-${TMPDIR:-/tmp}/corp-kit-$MODE}"
+# The scratch root is deleted below: refuse anything that is not plainly a scratch folder.
+case "$S" in
+  ""|"/"|"$HOME"|"$HOME/"|"$R"|"$R/"|"$B"|"$B/") echo "refusing CORP_KIT_ROOT='$S'"; exit 2 ;;
+esac
 unset HTTP_PROXY HTTPS_PROXY http_proxy https_proxy ALL_PROXY all_proxy NO_PROXY no_proxy
 unset SD_CORE_FIXTURE GRAPHQL_SMOKE_FIXTURE
 
@@ -108,16 +109,18 @@ stop_site() {
 trap stop_site EXIT
 
 if [ "$MODE" = fresh ]; then
-  mkdir -p "$S/config/themes"
-  printf 'harness-hold' > "$S/config/themes/kit.lock"
-  unset SplatDev__Themes__Corporate__SampleContent
-  start_site settle || exit 1
-  [ "$RESULT" = RefusedOtherKit ] && pass "settle boot: Corporate held back (RefusedOtherKit)" \
-    || fail "settle boot: Corporate held back (RefusedOtherKit)" "result ${RESULT:-none}"
-  sleep 20
-  stop_site
-  rm -f "$S/config/themes/kit.lock"
-  [ -d "$S/config/themes/corporate" ] && fail "settle boot wrote nothing for Corporate" "config/themes/corporate exists"
+  if [ "${CORP_KIT_SETTLE:-0}" = 1 ]; then
+    mkdir -p "$S/config/themes"
+    printf 'harness-hold' > "$S/config/themes/kit.lock"
+    unset SplatDev__Themes__Corporate__SampleContent
+    start_site settle || exit 1
+    [ "$RESULT" = RefusedOtherKit ] && pass "settle boot: Corporate held back (RefusedOtherKit)" \
+      || fail "settle boot: Corporate held back (RefusedOtherKit)" "result ${RESULT:-none}"
+    sleep 20
+    stop_site
+    rm -f "$S/config/themes/kit.lock"
+    [ -d "$S/config/themes/corporate" ] && fail "settle boot wrote nothing for Corporate" "config/themes/corporate exists"
+  fi
 
   export SplatDev__Themes__Corporate__SampleContent=true
   start_site kit || exit 1
@@ -127,6 +130,10 @@ if [ "$MODE" = fresh ]; then
   else
     fail "sample culture domains assigned"
   fi
+  [ -f "$S/config/themes/corporate/content.attempted" ] && pass "sample marked attempted (content.attempted)" \
+    || fail "sample marked attempted (content.attempted)"
+  [ -f "$S/config/themes/corporate/domains.done" ] && pass "domains recorded (domains.done)" \
+    || fail "domains recorded (domains.done)"
   code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/umbraco")
   [ "$code" = 200 ] && pass "/umbraco is 200" || fail "/umbraco is 200" "HTTP $code"
   "$R/tools/corp-kit-smoke.sh" "$BASE_URL" || FAILS=$((FAILS + 1))

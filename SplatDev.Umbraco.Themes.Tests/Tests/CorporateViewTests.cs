@@ -440,4 +440,18 @@ public sealed class CorporateViewTests : IDisposable
     {
         CorpListing.IsoDate(new DateTime(2026, 3, 7, 15, 4, 0)).Should().Be("2026-03-07");
     }
+
+    [Fact]
+    public void Home_filter_buttons_come_from_every_case_study_not_only_the_first_six()
+    {
+        // The home page shows six cards, but corp-work filters through GraphQL over all of them,
+        // so an industry that only a seventh case study has must still get a button.
+        var home = Page("Home");
+
+        var industryLine = home.Split('\n').Single(l => l.Contains("CorpListing.IndustryValues("));
+        industryLine.Should().NotContain("cases.Select", because: "cases holds only the first WorkFirst items");
+        var source = Regex.Match(industryLine, @"IndustryValues\((\w+)\.").Groups[1].Value;
+        home.Should().MatchRegex($@"var {source} = workList\.ChildrenOfType\(KitContentTypes\.CaseStudy\)(?!\.Take)",
+            because: "the filter values are read from every case study under the work list");
+    }
 }

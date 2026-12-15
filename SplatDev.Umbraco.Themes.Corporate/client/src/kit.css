@@ -100,9 +100,16 @@
   line-height: 1.2;
   text-decoration: none;
 }
+/*
+  Focus ring: a surface ring with an ink halo either side. One tone is always at least 3:1
+  against what is next to it: ink on the primary button and the CTA panel 3.9:1, surface on the
+  ink hero 19.8:1, ink on the white CTA button and page 19.8:1. (The accent ring was 1.5:1 on
+  primary.)
+*/
 :where(corp-hero, corp-cta) > a[slot="actions"]:focus-visible {
-  outline: 2px solid var(--sd-color-accent, #9d7be0);
-  outline-offset: 3px;
+  outline: 2px solid var(--sd-color-surface, #ffffff);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px var(--sd-color-ink, #0a0a0a);
 }
 :where(corp-hero) > a[slot="actions"] {
   background: var(--sd-color-primary, #8056D1);
@@ -125,6 +132,7 @@
   text-underline-offset: 0.2em;
 }
 :where(sd-section) > a[slot="actions"]:focus-visible {
-  outline: 2px solid var(--sd-color-accent, #9d7be0);
-  outline-offset: 3px;
+  outline: 2px solid var(--sd-color-surface, #ffffff);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px var(--sd-color-ink, #0a0a0a);
 }

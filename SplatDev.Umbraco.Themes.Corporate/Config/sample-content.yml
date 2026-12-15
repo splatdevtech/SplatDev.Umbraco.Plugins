@@ -1,7 +1,8 @@
 # SplatDev.Umbraco.Themes.Corporate – optional sample content
 # Version: 2.0.0
-# Installed at most once, after the schema (Config/umbraco.yml), by Base's KitInstaller, and only
-# when SplatDev:Themes:Corporate:SampleContent is true. Off by default.
+# Installed once, after the schema (Config/umbraco.yml), by Base's KitInstaller, and only when
+# SplatDev:Themes:Corporate:SampleContent is true. Off by default. Never installed on a site that
+# already has a corpRoot page at the root.
 #
 # Rules this file keeps (CorporateSampleContentTests checks each one):
 # - The tree is one corpRoot (the home page) with About, Services, Team, Contact, a Privacy page,
@@ -13,7 +14,8 @@
 #   [...] except in dates. Values starting with [ are quoted, or YAML reads them as lists.
 # - Images are left empty: there are no media items. Logos without an image do not render; add
 #   one to each in the backoffice. Brand settings are left empty, so the kit's defaults apply.
-# - Links are fixed paths per culture; edit them once the site has its domains and URLs.
+# - Links point at the page they open by its alias: (content: corpSampleContact), not at a fixed
+#   path, so each language links to its own URL (/es/contacto/) once the culture domains exist.
 
 content:
   - alias: corpSampleRoot
@@ -42,10 +44,10 @@ content:
           heroTitle: We build software that moves your business forward
           heroLead: "[Company] designs, builds and looks after custom software, websites and mobile apps for teams that need them to work."
           heroPrimaryLink:
-            url: /contact/
+            content: corpSampleContact
             title: Start a project
           heroSecondaryLink:
-            url: /work/
+            content: corpSampleWork
             title: See our work
           heroBadge: "[00]+ projects delivered"
           servicesTitle: What we do
@@ -84,7 +86,7 @@ content:
           ctaTitle: Have a project in mind?
           ctaText: Tell us what you are building. We will reply within a working day with next steps.
           ctaLink:
-            url: /contact/
+            content: corpSampleContact
             title: Get in touch
       es-ES:
         name: Inicio
@@ -95,10 +97,10 @@ content:
           heroTitle: Creamos software que impulsa tu negocio
           heroLead: "[Company] diseña, desarrolla y mantiene software a medida, sitios web y aplicaciones móviles para equipos que necesitan que funcionen."
           heroPrimaryLink:
-            url: /contacto/
+            content: corpSampleContact
             title: Empezar un proyecto
           heroSecondaryLink:
-            url: /trabajos/
+            content: corpSampleWork
             title: Ver nuestros trabajos
           heroBadge: "[00]+ proyectos entregados"
           servicesTitle: Qué hacemos
@@ -137,7 +139,7 @@ content:
           ctaTitle: ¿Tienes un proyecto en mente?
           ctaText: Cuéntanos qué estás construyendo. Te responderemos en un día laborable con los siguientes pasos.
           ctaLink:
-            url: /contacto/
+            content: corpSampleContact
             title: Contáctanos
       pt-BR:
         name: Início
@@ -148,10 +150,10 @@ content:
           heroTitle: Criamos software que faz seu negócio avançar
           heroLead: "[Company] projeta, desenvolve e mantém software sob medida, sites e aplicativos móveis para equipes que precisam que eles funcionem."
           heroPrimaryLink:
-            url: /contato/
+            content: corpSampleContact
             title: Começar um projeto
           heroSecondaryLink:
-            url: /trabalhos/
+            content: corpSampleWork
             title: Ver nossos trabalhos
           heroBadge: "[00]+ projetos entregues"
           servicesTitle: O que fazemos
@@ -190,7 +192,7 @@ content:
           ctaTitle: Tem um projeto em mente?
           ctaText: Conte o que você está construindo. Responderemos em até um dia útil com os próximos passos.
           ctaLink:
-            url: /contato/
+            content: corpSampleContact
             title: Fale conosco
     children:
 
@@ -216,7 +218,7 @@ content:
               ctaTitle: Want to work with us?
               ctaText: We are always happy to talk about a new project.
               ctaLink:
-                url: /contact/
+                content: corpSampleContact
                 title: Get in touch
           es-ES:
             name: Nosotros
@@ -234,14 +236,14 @@ content:
               ctaTitle: ¿Quieres trabajar con nosotros?
               ctaText: Siempre nos alegra hablar de un nuevo proyecto.
               ctaLink:
-                url: /contacto/
+                content: corpSampleContact
                 title: Contáctanos
           pt-BR:
             name: Sobre
             properties:
-              heading: "Sobre a [Company]"
+              heading: "Sobre [Company]"
               lead: Somos uma pequena equipe de designers e engenheiros que cria software para durar.
-              body: "<p>A [Company] nasceu de uma ideia simples: software deve ser construído em torno das pessoas que o usam. Trabalhamos lado a lado com cada cliente, entregamos em pequenos passos e continuamos presentes depois do lançamento.</p><p>Substitua este texto pela sua própria história.</p>"
+              body: "<p>[Company] nasceu de uma ideia simples: software deve ser construído em torno das pessoas que o usam. Trabalhamos lado a lado com cada cliente, entregamos em pequenos passos e continuamos presentes depois do lançamento.</p><p>Substitua este texto pela sua própria história.</p>"
               stats:
                 - $type: corpStatItem
                   value: "[00]+"
@@ -252,7 +254,7 @@ content:
               ctaTitle: Quer trabalhar com a gente?
               ctaText: Sempre gostamos de conversar sobre um novo projeto.
               ctaLink:
-                url: /contato/
+                content: corpSampleContact
                 title: Fale conosco
 
       # ── Services ──────────────────────────
@@ -288,7 +290,7 @@ content:
               ctaTitle: Not sure what you need?
               ctaText: Tell us about the problem and we will suggest where to start.
               ctaLink:
-                url: /contact/
+                content: corpSampleContact
                 title: Talk to us
           es-ES:
             name: Servicios
@@ -317,7 +319,7 @@ content:
               ctaTitle: ¿No sabes qué necesitas?
               ctaText: Cuéntanos el problema y te diremos por dónde empezar.
               ctaLink:
-                url: /contacto/
+                content: corpSampleContact
                 title: Hablemos
           pt-BR:
             name: Serviços
@@ -346,7 +348,7 @@ content:
               ctaTitle: Não sabe do que precisa?
               ctaText: Conte qual é o problema e sugerimos por onde começar.
               ctaLink:
-                url: /contato/
+                content: corpSampleContact
                 title: Converse com a gente
 
       # ── Team ──────────────────────────────
@@ -376,7 +378,7 @@ content:
               ctaTitle: Join the team
               ctaText: We are always glad to hear from good people.
               ctaLink:
-                url: /contact/
+                content: corpSampleContact
                 title: Get in touch
           es-ES:
             name: Equipo
@@ -386,20 +388,20 @@ content:
               members:
                 - $type: corpTeamMember
                   fullName: "[Nombre del integrante]"
-                  role: Fundador e ingeniero principal
+                  role: Fundación e ingeniería
                   bio: "[Biografía breve]"
                 - $type: corpTeamMember
                   fullName: "[Nombre del integrante]"
-                  role: Diseñadora de producto
+                  role: Diseño de producto
                   bio: "[Biografía breve]"
                 - $type: corpTeamMember
                   fullName: "[Nombre del integrante]"
-                  role: Jefe de proyecto
+                  role: Gestión de proyectos
                   bio: "[Biografía breve]"
               ctaTitle: Únete al equipo
               ctaText: Siempre nos alegra conocer a buenos profesionales.
               ctaLink:
-                url: /contacto/
+                content: corpSampleContact
                 title: Contáctanos
           pt-BR:
             name: Equipe
@@ -422,7 +424,7 @@ content:
               ctaTitle: Faça parte da equipe
               ctaText: Sempre gostamos de conhecer gente boa.
               ctaLink:
-                url: /contato/
+                content: corpSampleContact
                 title: Fale conosco
 
       # ── Contact ───────────────────────────
@@ -477,7 +479,7 @@ content:
             name: Privacidade
             properties:
               heading: Política de privacidade
-              lead: Como a [Company] coleta, usa e protege seus dados pessoais.
+              lead: Como [Company] coleta, usa e protege seus dados pessoais.
               body: "<p>Este é um texto de exemplo. Substitua-o por uma política de privacidade escrita para sua empresa e as leis que se aplicam a ela.</p><h2>Quais dados coletamos</h2><p>[Descreva os dados que você coleta e por quê.]</p><h2>Como falar com a gente</h2><p>[Explique como as pessoas podem consultar ou excluir seus dados.]</p>"
 
       # ── Work ──────────────────────────────
@@ -656,7 +658,7 @@ content:
               pt-BR:
                 name: Por que o suporte importa depois do lançamento
                 properties:
-                  summary: O software continua mudando depois da entrada no ar. Planeje-se.
+                  summary: O software continua mudando depois do lançamento. Planeje-se.
                   body: "<p>[Escreva o artigo aqui.]</p>"
 
       # ── Testimonials ──────────────────────
@@ -682,7 +684,7 @@ content:
           pt-BR:
             name: "Depoimento – [Client A]"
             properties:
-              quote: "A [Company] entendeu o que precisávamos desde a primeira reunião e entregou exatamente isso."
+              quote: "[Company] entendeu o que precisávamos desde a primeira reunião e entregou exatamente isso."
               authorName: "[Nome do cliente]"
               authorRole: "[Cargo], [Client A]"
       - alias: corpSampleTestimonialB

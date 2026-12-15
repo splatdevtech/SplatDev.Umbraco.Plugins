@@ -42,10 +42,13 @@
     var plainLogos = logos.Where(l => l.Url == null).ToList();
 
     var workList = Model.FirstChildOfType(CorpListing.CorpWorkList);
-    var cases = workList.ChildrenOfType(KitContentTypes.CaseStudy).Take(WorkFirst)
+    // The cards show the first WorkFirst; the filter offers every case study's industry, since
+    // corp-work filters through GraphQL over all of them.
+    var allCases = workList.ChildrenOfType(KitContentTypes.CaseStudy).ToList();
+    var cases = allCases.Take(WorkFirst)
         .Select(c => (Url: c.Url(), Name: c.Name, Image: c.Media("image").MediaUrl(), Industry: c.Text("industry"), Summary: c.Text("summary")))
         .ToList();
-    var industryValues = CorpListing.IndustryValues(cases.Select(c => c.Industry));
+    var industryValues = CorpListing.IndustryValues(allCases.Select(c => c.Text("industry")));
     var industries = CorpListing.Industries(industryValues);
     var industryLabels = CorpListing.IndustryLabels(industryValues, dict.Industry);
 

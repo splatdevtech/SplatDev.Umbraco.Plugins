@@ -57,7 +57,7 @@ declare -A TXT=(
   [en.home]="We build software that moves your business forward"
   [es.home]="Creamos software que impulsa tu negocio"
   [pt.home]="Criamos software que faz seu negócio avançar"
-  [en.about]="About [Company]"            [es.about]="Sobre [Company]"            [pt.about]="Sobre a [Company]"
+  [en.about]="About [Company]"            [es.about]="Sobre [Company]"            [pt.about]="Sobre [Company]"   
   [en.services]="Custom software"         [es.services]="Servicios"               [pt.services]="Serviços"
   [en.team]="Our team"                    [es.team]="Nuestro equipo"              [pt.team]="Nossa equipe"
   [en.contact]="Get in touch"             [es.contact]="Contáctanos"              [pt.contact]="Fale conosco"
@@ -110,7 +110,7 @@ else
     "$(grep -o '<html[^>]*>' "$TMP/es.home" | head -1)"
 fi
 
-# Block List sections (pre-v15 JSON written by Yaml2Schema) render on Umbraco 17.
+# Block List sections (written by Yaml2Schema in the current Umbraco 15+ format) render on Umbraco 17.
 count() { grep -oE -- "$2" "$1" | wc -l | tr -d ' '; }
 n=$(count "$TMP/en.home" '<corp-card slot="items"'); [ "$n" = 6 ] && pass "home: 6 service cards from the services block list" || fail "home: 6 service cards from the services block list" "got $n"
 n=$(count "$TMP/en.home" '<div data-stat>'); [ "$n" = 4 ] && pass "home: 4 stats from the stats block list" || fail "home: 4 stats from the stats block list" "got $n"
@@ -129,6 +129,17 @@ done
 grep -q '<a slot="actions" href="/contact/">Start a project</a>' "$TMP/en.home" \
   && pass "en home: hero primary link is the editor's /contact/ 'Start a project'" \
   || fail "en home: hero primary link is the editor's /contact/ 'Start a project'" "$(grep -o '<a slot="actions"[^<]*' "$TMP/en.home" | head -4 | tr '\n' ' ')"
+
+# The sample's buttons are document links, so each language's button opens that language's page.
+for pair in es:/es/contacto/ es:/es/trabajos/ pt:/pt/contato/ pt:/pt/trabalhos/; do
+  c=${pair%%:*}; l=${pair#*:}
+  if grep -q "<a slot=\"actions\" href=\"$l\"" "$TMP/$c.home"; then
+    s=$(curl -s -o /dev/null -w '%{http_code}' "$BASE$l")
+    [ "$s" = 200 ] && pass "$c home links to $l, which answers 200" || fail "$c home links to $l, which answers 200" "HTTP $s"
+  else
+    fail "$c home links to $l" "$(grep -o '<a slot="actions"[^<]*' "$TMP/$c.home" | head -4 | tr '\n' ' ')"
+  fi
+done
 
 # Testimonials are data: never linked, never routable.
 if cat "${PAGES[@]}" | grep -qiE 'href="[^"]*(testimonial|testimonio|depoimento)'; then
@@ -182,7 +193,7 @@ fi
 ext=$(cat "${PAGES[@]}" | grep -oE '<(script|img|link|source|iframe)[^>]+(src|href)="(https?:)?//[^"]+"' | sort -u)
 [ -z "$ext" ] && pass "no page loads a resource from another host" || fail "no page loads a resource from another host" "$(echo "$ext" | head -3)"
 
-# Same-site links that 404 (expected for the sample's fixed per-culture link paths; see README).
+# Same-site links that do not answer 200 (reported, not failed).
 LINKS=$(cat "${PAGES[@]}" | grep -oE 'href="/[^"/][^"]*"' | sed -E 's/href="([^"]*)"/\1/' | grep -v '^/App_Plugins/' | sort -u)
 broken=0
 for l in $LINKS; do

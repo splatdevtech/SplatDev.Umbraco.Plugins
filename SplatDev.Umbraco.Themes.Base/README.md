@@ -33,7 +33,7 @@ Foundation theme package for Umbraco 17. Provides reusable document types, data 
 |-----------------|-------------|-----------------|
 | 17.x            | net10.0     | 2.1.0           |
 
-**NuGet dependency:** `SplatDev.Umbraco.Plugins.Yaml2Schema` 1.2.2+
+**NuGet dependency:** `SplatDev.Umbraco.Plugins.Yaml2Schema` 1.3.0+
 
 ---
 
@@ -326,11 +326,12 @@ The SplatDev startup kits (Corporate, Clinic, SaaS) install their schema through
 ```csharp
 var result = await kitInstaller.InstallAsync(new KitInstallOptions(
     KitName: "corporate",
-    ResourceAssembly: typeof(CorporateKitComposer).Assembly,
-    SchemaResource: "SplatDev.Umbraco.Themes.Corporate.Config.schema.yml",
-    SampleContentResource: "SplatDev.Umbraco.Themes.Corporate.Config.content.yml",
+    ResourceAssembly: typeof(CorporateKit).Assembly,
+    SchemaResource: "SplatDev.Umbraco.Themes.Corporate.Config.umbraco.yml",
+    SampleContentResource: "SplatDev.Umbraco.Themes.Corporate.Config.sample-content.yml",
     InstallSampleContent: true,
-    SchemaVersion: "2.0.0"), cancellationToken);
+    SchemaVersion: "2.0.0",
+    SampleRootTypeAlias: "corpRoot"), cancellationToken);
 ```
 
 It installs, in this order: languages, data types, document types, templates, the template links on each document type, Block List element types, dictionary items, and then the sample content if it was asked for and everything before it succeeded. A property can name any of Base's data types by alias (`textString`, `textStringShort`, `sdBrandColor`, …) without redefining it.
@@ -338,7 +339,8 @@ It installs, in this order: languages, data types, document types, templates, th
 - **One kit per site.** The first kit to start installing writes its name to `config/themes/kit.lock`, before it creates anything, and keeps it even if its install fails, so no other kit is installed over a half-installed one. Any other kit is refused: it installs nothing, returns `RefusedOtherKit` and logs one error naming both kits. The same kit goes ahead, whether retrying a failed install or installing a newer version.
 - **Languages.** Languages the kit lists that the site lacks are added. The site's existing default language is never changed, and existing languages are never updated or removed.
 - **Versioned guard.** A successful install writes `config/themes/<kit>/kit-<SchemaVersion>.done`, so each version installs once, and a new version installs over an older one.
-- **Sample content is tried once.** Before creating it, the installer writes `config/themes/<kit>/content-<SchemaVersion>.attempted`, and it never creates the content again while that file exists. If the content step fails partway, the pages created before the failure stay, the error is in the log, and a restart does not create them a second time. Delete the file to try again after removing those pages.
+- **Sample content is created in one go, once.** The whole sample is created inside one database scope, so a failure part-way rolls back every page it had created. If the database was locked by something else starting at the same time (SQLite's "database is locked"), the step waits 1, 2 and then 4 seconds and tries again. Once the sample has been created, or has failed for any other reason, the installer writes `config/themes/<kit>/content.attempted` and never creates the sample again, whatever the schema version. A lock that outlasts the retries writes nothing, so the next start tries again. An older `content-<version>.attempted` file counts too. The sample is also skipped, and the file written, when the site already has a root page of the kit's type (`SampleRootTypeAlias`), so a kit upgrade never adds a second sample site.
+- **Removing a kit.** `kit.lock` stays after you uninstall a kit's package, and it would refuse any other kit. Delete `config/themes/kit.lock` when you remove a kit.
 - **Never throws.** A failure is logged and returned as `Failed`; no guard is written, so the next start tries again. The site keeps running either way.
 
 ### Notes
@@ -368,7 +370,9 @@ Other UmbracoCms themes depend on this package and override or extend:
 
 Sites upgraded from 1.x now get the brand settings automatically. `sdBrandColor` and `sdBrandSettings` have moved into their own file with its own install guard, so they install on the first start after the upgrade; there is no longer any need to delete `umbraco.yml.done` by hand. The rest of the schema is still skipped on upgraded sites, and your templates are never overwritten.
 
-Adds `KitInstaller`, the shared installer the SplatDev startup kits use. It installs a kit's languages, types, templates, dictionary and optional sample content in a fixed order, adds missing languages without changing your default language, and allows only one kit per site: a second kit is refused with an error in the log and installs nothing, even when the first kit's install failed. Sample content is created at most once, so a failed attempt never leaves duplicate pages behind. A failed install is logged and retried on the next start instead of stopping the site. See "Kit installer" above.
+Adds `KitInstaller`, the shared installer the SplatDev startup kits use. It installs a kit's languages, types, templates, dictionary and optional sample content in a fixed order, adds missing languages without changing your default language, and allows only one kit per site: a second kit is refused with an error in the log and installs nothing, even when the first kit's install failed. A failed install is logged and retried on the next start instead of stopping the site. See "Kit installer" above.
+
+The sample content is created all at once or not at all. It runs in one database scope, so a failure part-way leaves no half-built sample behind, and a "database is locked" error from another plugin starting at the same moment is retried three times before giving up until the next start. Once created it is never created again, even after a kit release that changes its schema version, and it is skipped on a site that already has the kit's home page.
 
 The kit layout's navigation and footer now leave out pages that have no template. A kit can keep data items such as testimonials directly under the site root, and they no longer appear as menu links that lead nowhere.
 
