@@ -1,9 +1,11 @@
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Moq;
 using SplatDev.Umbraco.Plugins.Yaml2Schema.Models;
 using SplatDev.Umbraco.Plugins.Yaml2Schema.Services;
 using SplatDev.Umbraco.Themes.Base.Kits;
+using Umbraco.Cms.Core.Scoping;
 
 namespace SplatDev.Umbraco.Themes.Tests.Tests;
 
@@ -40,19 +42,66 @@ public sealed class KitInstallerTests : IDisposable
         try { Directory.Delete(_root, recursive: true); } catch (IOException) { }
     }
 
-    private KitInstaller CreateInstaller()
+    private readonly List<TimeSpan> _delays = new();
+
+    private KitInstaller CreateInstaller(ICoreScopeProvider? scopes = null)
     {
         var env = new Mock<IHostEnvironment>();
         env.SetupGet(e => e.ContentRootPath).Returns(_root);
-        return new KitInstaller(new YamlParser(), _steps.Object, env.Object, _logger.Object);
+        return new KitInstaller(new YamlParser(), _steps.Object, env.Object, _logger.Object, scopes)
+        {
+            Delay = (delay, _) =>
+            {
+                _delays.Add(delay);
+                return Task.CompletedTask;
+            },
+        };
     }
 
     private static KitInstallOptions Options(
         string kit = "corporate",
         string? content = ContentResource,
         bool installContent = true,
-        string version = "2.0.0") =>
-        new(kit, typeof(KitInstallerTests).Assembly, SchemaResource, content, installContent, version);
+        string version = "2.0.0",
+        string? rootType = null) =>
+        new(kit, typeof(KitInstallerTests).Assembly, SchemaResource, content, installContent, version, rootType);
+
+    private string ContentMarker => Path.Combine(ThemesDir, "corporate", "content.attempted");
+
+    /// <summary>A scope provider whose scopes record Complete and Dispose.</summary>
+    private sealed class Scopes
+    {
+        public Mock<ICoreScopeProvider> Provider { get; } = new();
+        public int Created { get; private set; }
+        public int Completed { get; private set; }
+        public int Disposed { get; private set; }
+        public Queue<Exception?> DisposeThrows { get; } = new();
+
+        public Scopes()
+        {
+            Provider
+                .Setup(p => p.CreateCoreScope(
+                    It.IsAny<System.Data.IsolationLevel>(), It.IsAny<RepositoryCacheMode>(),
+                    It.IsAny<global::Umbraco.Cms.Core.Events.IEventDispatcher?>(),
+                    It.IsAny<global::Umbraco.Cms.Core.Events.IScopedNotificationPublisher?>(),
+                    It.IsAny<bool?>(), It.IsAny<bool>(), It.IsAny<bool>()))
+                .Returns(() =>
+                {
+                    Created++;
+                    var scope = new Mock<ICoreScope>();
+                    scope.Setup(s => s.Complete()).Returns(() => { Completed++; return true; });
+                    scope.Setup(s => s.Dispose()).Callback(() =>
+                    {
+                        Disposed++;
+                        if (DisposeThrows.Count > 0 && DisposeThrows.Dequeue() is { } ex)
+                            throw ex;
+                    });
+                    return scope.Object;
+                });
+        }
+    }
+
+    private static SqliteException Locked(int code = 5) => new("SQLite Error 5: 'database is locked'.", code);
 
     private string ThemesDir => Path.Combine(_root, "config", "themes");
 
@@ -185,13 +234,150 @@ public sealed class KitInstallerTests : IDisposable
 
         (await CreateInstaller().InstallAsync(Options(), CancellationToken.None))
             .Should().Be(KitInstallResult.Failed);
-        File.Exists(Path.Combine(ThemesDir, "corporate", "content-2.0.0.attempted")).Should().BeTrue();
+        File.Exists(ContentMarker).Should().BeTrue();
 
         var second = await CreateInstaller().InstallAsync(Options(), CancellationToken.None);
 
         contentCalls.Should().Be(1, because: "retrying would publish the pages created before the failure again");
         second.Should().Be(KitInstallResult.Installed);
         File.Exists(Path.Combine(ThemesDir, "corporate", "kit-2.0.0.done")).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Sample_marker_does_not_depend_on_the_schema_version()
+    {
+        // A 2.0.x that bumps its schema version must not create a second sample tree.
+        (await CreateInstaller().InstallAsync(Options(version: "2.0.0"), CancellationToken.None))
+            .Should().Be(KitInstallResult.Installed);
+        File.Exists(ContentMarker).Should().BeTrue();
+        _calls.Clear();
+
+        (await CreateInstaller().InstallAsync(Options(version: "2.0.1"), CancellationToken.None))
+            .Should().Be(KitInstallResult.Installed);
+
+        _calls.Should().Contain("documentTypes").And.NotContain("content");
+    }
+
+    [Fact]
+    public async Task A_versioned_marker_from_an_earlier_release_counts_as_attempted()
+    {
+        var kitDir = Path.Combine(ThemesDir, "corporate");
+        Directory.CreateDirectory(kitDir);
+        File.WriteAllText(Path.Combine(kitDir, "content-2.0.0.attempted"), "");
+
+        var result = await CreateInstaller().InstallAsync(Options(version: "2.0.1"), CancellationToken.None);
+
+        result.Should().Be(KitInstallResult.Installed);
+        _calls.Should().NotContain("content");
+    }
+
+    [Fact]
+    public async Task Sample_is_skipped_when_a_root_of_the_kit_type_exists()
+    {
+        _steps.Setup(s => s.HasRootContentOfType("corpRoot")).Returns(true);
+
+        var result = await CreateInstaller().InstallAsync(Options(rootType: "corpRoot"), CancellationToken.None);
+
+        result.Should().Be(KitInstallResult.Installed);
+        _calls.Should().NotContain("content");
+        File.Exists(ContentMarker).Should().BeTrue(because: "the site already has the kit's root, so the sample is never added later");
+    }
+
+    [Fact]
+    public async Task Sample_runs_in_one_scope_completed_on_success()
+    {
+        var scopes = new Scopes();
+
+        var result = await CreateInstaller(scopes.Provider.Object).InstallAsync(Options(), CancellationToken.None);
+
+        result.Should().Be(KitInstallResult.Installed);
+        _calls.Should().Contain("content");
+        scopes.Created.Should().Be(1);
+        scopes.Completed.Should().Be(1);
+        scopes.Disposed.Should().Be(1);
+        File.Exists(ContentMarker).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task A_failed_sample_is_not_completed_so_it_rolls_back()
+    {
+        var scopes = new Scopes();
+        _steps.Setup(s => s.CreateContent(It.IsAny<List<YamlContent>>())).Throws(new InvalidOperationException("boom"));
+
+        var result = await CreateInstaller(scopes.Provider.Object).InstallAsync(Options(), CancellationToken.None);
+
+        result.Should().Be(KitInstallResult.Failed);
+        scopes.Completed.Should().Be(0);
+        scopes.Disposed.Should().Be(1);
+        _delays.Should().BeEmpty(because: "only a database lock is retried");
+        File.Exists(ContentMarker).Should().BeTrue(because: "a failure that is not a lock would fail the same way on every start");
+    }
+
+    [Fact]
+    public async Task A_database_lock_is_retried_in_a_new_scope()
+    {
+        var scopes = new Scopes();
+        var attempts = 0;
+        _steps.Setup(s => s.CreateContent(It.IsAny<List<YamlContent>>()))
+            .Callback(() => { if (++attempts == 1) throw new InvalidOperationException("save failed", Locked()); });
+
+        var result = await CreateInstaller(scopes.Provider.Object).InstallAsync(Options(), CancellationToken.None);
+
+        result.Should().Be(KitInstallResult.Installed);
+        attempts.Should().Be(2);
+        scopes.Created.Should().Be(2);
+        scopes.Completed.Should().Be(1);
+        _delays.Should().Equal(TimeSpan.FromSeconds(1));
+        File.Exists(ContentMarker).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task A_lock_thrown_while_committing_is_retried()
+    {
+        var scopes = new Scopes();
+        scopes.DisposeThrows.Enqueue(Locked(6));
+
+        var result = await CreateInstaller(scopes.Provider.Object).InstallAsync(Options(), CancellationToken.None);
+
+        result.Should().Be(KitInstallResult.Installed);
+        _calls.Count(c => c == "content").Should().Be(2);
+        _delays.Should().Equal(TimeSpan.FromSeconds(1));
+    }
+
+    [Fact]
+    public async Task A_lock_that_outlasts_the_retries_leaves_no_marker_so_the_next_start_tries_again()
+    {
+        var scopes = new Scopes();
+        var attempts = 0;
+        _steps.Setup(s => s.CreateContent(It.IsAny<List<YamlContent>>()))
+            .Callback(() => attempts++)
+            .Throws(Locked());
+
+        var result = await CreateInstaller(scopes.Provider.Object).InstallAsync(Options(), CancellationToken.None);
+
+        result.Should().Be(KitInstallResult.Failed);
+        attempts.Should().Be(4);
+        _delays.Should().Equal(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(4));
+        scopes.Completed.Should().Be(0);
+        File.Exists(ContentMarker).Should().BeFalse();
+        File.Exists(Path.Combine(ThemesDir, "corporate", "kit-2.0.0.done")).Should().BeFalse();
+
+        _steps.Setup(s => s.CreateContent(It.IsAny<List<YamlContent>>())).Callback(() => attempts++);
+        (await CreateInstaller(scopes.Provider.Object).InstallAsync(Options(), CancellationToken.None))
+            .Should().Be(KitInstallResult.Installed);
+        attempts.Should().Be(5);
+    }
+
+    [Fact]
+    public async Task Other_sqlite_errors_are_not_retried()
+    {
+        _steps.Setup(s => s.CreateContent(It.IsAny<List<YamlContent>>())).Throws(Locked(code: 19)); // constraint
+
+        var result = await CreateInstaller(new Scopes().Provider.Object).InstallAsync(Options(), CancellationToken.None);
+
+        result.Should().Be(KitInstallResult.Failed);
+        _delays.Should().BeEmpty();
+        File.Exists(ContentMarker).Should().BeTrue();
     }
 
     [Theory]

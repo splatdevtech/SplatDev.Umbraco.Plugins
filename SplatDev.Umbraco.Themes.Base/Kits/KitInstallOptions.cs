@@ -21,10 +21,15 @@ namespace SplatDev.Umbraco.Themes.Base.Kits;
 /// <c>config/themes/&lt;kit&gt;/kit-&lt;SchemaVersion&gt;.done</c>, so a new version installs
 /// over an older one.
 /// </param>
+/// <param name="SampleRootTypeAlias">
+/// The document type of the sample's root node, e.g. <c>corpRoot</c>. When a root node of that
+/// type already exists the sample content is not installed; null to skip that check.
+/// </param>
 public sealed record KitInstallOptions(
     string KitName,
     Assembly ResourceAssembly,
     string SchemaResource,
     string? SampleContentResource,
     bool InstallSampleContent,
-    string SchemaVersion);
+    string SchemaVersion,
+    string? SampleRootTypeAlias = null);

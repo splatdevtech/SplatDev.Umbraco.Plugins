@@ -10,7 +10,20 @@ namespace SplatDev.Umbraco.Themes.Corporate.Composers;
 /// </summary>
 public interface ICorporateSampleDomains
 {
-    Task AssignAsync(CancellationToken cancellationToken);
+    Task<SampleDomainsOutcome> AssignAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>What <see cref="ICorporateSampleDomains.AssignAsync"/> did.</summary>
+public enum SampleDomainsOutcome
+{
+    /// <summary>Nothing was assigned and it may be tried again on the next start.</summary>
+    NotDone = 0,
+
+    /// <summary>The sample's culture domains were assigned.</summary>
+    Assigned,
+
+    /// <summary>The site already had domains, so none were assigned, and none will be.</summary>
+    SiteHasDomains,
 }
 
 /// <summary>
@@ -19,9 +32,9 @@ public interface ICorporateSampleDomains
 /// default language stays at <c>/</c>.
 /// </summary>
 /// <remarks>
-/// Runs only right after the kit installed its sample content, and changes nothing on a site that
-/// already has any domain, on a site with more than one <c>corpRoot</c> at the root, or for a
-/// language the site does not have.
+/// Runs on startup while the sample content is on and <c>domains.done</c> is absent. Changes
+/// nothing on a site that already has any domain, on a site without exactly one <c>corpRoot</c>
+/// at the root, or for a language the site does not have.
 /// </remarks>
 internal sealed class CorporateSampleDomains : ICorporateSampleDomains
 {
@@ -52,25 +65,26 @@ internal sealed class CorporateSampleDomains : ICorporateSampleDomains
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
-    public async Task AssignAsync(CancellationToken cancellationToken)
+    public async Task<SampleDomainsOutcome> AssignAsync(CancellationToken cancellationToken)
     {
         try
         {
-            await AssignCoreAsync();
+            return await AssignCoreAsync();
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             // Runs at startup: never let a domain problem take the site down.
             _logger.LogError(ex, "Corporate kit: could not assign sample culture domains; add them under Culture and Hostnames on the home page.");
+            return SampleDomainsOutcome.NotDone;
         }
     }
 
-    private async Task AssignCoreAsync()
+    private async Task<SampleDomainsOutcome> AssignCoreAsync()
     {
         if ((await _domainService.GetAllAsync(includeWildcards: true)).Any())
         {
             _logger.LogInformation("Corporate kit: the site already has domains; sample culture domains not assigned.");
-            return;
+            return SampleDomainsOutcome.SiteHasDomains;
         }
 
         var roots = _contentService.GetRootContent()
@@ -81,7 +95,7 @@ internal sealed class CorporateSampleDomains : ICorporateSampleDomains
             _logger.LogInformation(
                 "Corporate kit: found {Count} {Alias} root nodes, expected one; sample culture domains not assigned.",
                 roots.Count, RootTypeAlias);
-            return;
+            return SampleDomainsOutcome.NotDone;
         }
 
         var defaultIso = await _languageService.GetDefaultIsoCodeAsync();
@@ -91,7 +105,7 @@ internal sealed class CorporateSampleDomains : ICorporateSampleDomains
             .Select(p => new DomainModel { DomainName = p.Value, IsoCode = p.Key })
             .ToList();
         if (domains.Count == 0)
-            return;
+            return SampleDomainsOutcome.NotDone;
 
         var result = await _domainService.UpdateDomainsAsync(roots[0].Key, new DomainsUpdateModel
         {
@@ -104,12 +118,13 @@ internal sealed class CorporateSampleDomains : ICorporateSampleDomains
             _logger.LogInformation(
                 "Corporate kit: assigned sample culture domains {Domains} to '{Root}'.",
                 string.Join(", ", domains.Select(d => $"{d.DomainName}={d.IsoCode}")), roots[0].Name);
+            return SampleDomainsOutcome.Assigned;
         }
-        else
-        {
-            _logger.LogWarning(
-                "Corporate kit: could not assign sample culture domains ({Status}); add them under Culture and Hostnames on the home page.",
-                result.Status);
-        }
+
+        _logger.LogWarning(
+            "Corporate kit: could not assign sample culture domains ({Status}); it will be tried again on the next start, "
+            + "or add them under Culture and Hostnames on the home page.",
+            result.Status);
+        return SampleDomainsOutcome.NotDone;
     }
 }

@@ -558,7 +558,7 @@ public sealed class CorporateSchemaTests : IDisposable
         runtime.SetupGet(r => r.Level).Returns(level);
         var handler = new CorporateKitStartupHandler(
             installer, runtime.Object, new ConfigurationBuilder().Build(), Mock.Of<ICorporateSampleDomains>(),
-            NullLogger<CorporateKitStartupHandler>.Instance);
+            env.Object, NullLogger<CorporateKitStartupHandler>.Instance);
         return (handler, steps);
     }
 

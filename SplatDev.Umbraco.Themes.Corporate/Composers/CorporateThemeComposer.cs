@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SplatDev.Umbraco.Themes.Base.Composers;
 using SplatDev.Umbraco.Themes.Base.Kits;
@@ -42,10 +43,20 @@ public static class CorporateKit
 
     /// <summary>
     /// Embedded sample content (<c>Config/sample-content.yml</c>): a corpRoot home page with its
-    /// pages, case studies, articles and testimonials in en-US, es-ES and pt-BR. Installed at most
-    /// once, and only when <see cref="SampleContentSetting"/> is true.
+    /// pages, case studies, articles and testimonials in en-US, es-ES and pt-BR. Installed once,
+    /// only when <see cref="SampleContentSetting"/> is true, and never on a site that already has
+    /// a <see cref="SampleRootTypeAlias"/> page at the root.
     /// </summary>
     public const string SampleContentResource = "SplatDev.Umbraco.Themes.Corporate.Config.sample-content.yml";
+
+    /// <summary>The document type of the sample's root, its home page.</summary>
+    public const string SampleRootTypeAlias = "corpRoot";
+
+    /// <summary>
+    /// Written to the kit's folder once the sample's culture domains were assigned, or found
+    /// unnecessary because the site already had domains, so later starts leave domains alone.
+    /// </summary>
+    public const string DomainsMarker = "domains.done";
 
     /// <summary>Set to <c>true</c> to install the sample content. Off when unset.</summary>
     public const string SampleContentSetting = "SplatDev:Themes:Corporate:SampleContent";
@@ -63,14 +74,17 @@ public static class CorporateKit
         SchemaResource,
         SampleContentResource,
         InstallSampleContent(configuration),
-        SchemaVersion);
+        SchemaVersion,
+        SampleRootTypeAlias);
 }
 
 /// <summary>
 /// Installs the Corporate kit on <see cref="UmbracoApplicationStartedNotification"/>.
 /// <see cref="KitInstaller"/> never throws, so a failed install leaves the site running and is
-/// retried on the next start. When the install created the sample content, the sample root gets
-/// culture domains so its es-ES and pt-BR pages have URLs (<see cref="ICorporateSampleDomains"/>).
+/// retried on the next start. With the sample content on, the sample root gets culture domains so
+/// its es-ES and pt-BR pages have URLs (<see cref="ICorporateSampleDomains"/>), on the start that
+/// installed it or on a later one, until <c>config/themes/corporate/domains.done</c> records that
+/// they were assigned or that the site already had domains.
 /// </summary>
 internal sealed class CorporateKitStartupHandler : INotificationAsyncHandler<UmbracoApplicationStartedNotification>
 {
@@ -78,6 +92,7 @@ internal sealed class CorporateKitStartupHandler : INotificationAsyncHandler<Umb
     private readonly IRuntimeState _runtimeState;
     private readonly IConfiguration _configuration;
     private readonly ICorporateSampleDomains _sampleDomains;
+    private readonly IHostEnvironment _hostEnvironment;
     private readonly ILogger<CorporateKitStartupHandler> _logger;
 
     public CorporateKitStartupHandler(
@@ -85,12 +100,14 @@ internal sealed class CorporateKitStartupHandler : INotificationAsyncHandler<Umb
         IRuntimeState runtimeState,
         IConfiguration configuration,
         ICorporateSampleDomains sampleDomains,
+        IHostEnvironment hostEnvironment,
         ILogger<CorporateKitStartupHandler> logger)
     {
         _installer = installer ?? throw new ArgumentNullException(nameof(installer));
         _runtimeState = runtimeState ?? throw new ArgumentNullException(nameof(runtimeState));
         _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
         _sampleDomains = sampleDomains ?? throw new ArgumentNullException(nameof(sampleDomains));
+        _hostEnvironment = hostEnvironment ?? throw new ArgumentNullException(nameof(hostEnvironment));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -111,10 +128,24 @@ internal sealed class CorporateKitStartupHandler : INotificationAsyncHandler<Umb
             _logger.LogInformation("Corporate kit: install result {Result}.", result);
 
             // Without domains Umbraco routes only the default language, so the sample's other
-            // languages would have no URL. Only on the install that created the sample; the
-            // assigner leaves a site that already has any domain alone.
-            if (result == KitInstallResult.Installed && options.InstallSampleContent)
-                await _sampleDomains.AssignAsync(cancellationToken);
+            // languages would have no URL. Retried on later starts (AlreadyInstalled) until the
+            // marker records an outcome; the assigner leaves a site that already has any domain
+            // alone, and the marker keeps domains a user removed from coming back.
+            if (result is KitInstallResult.Installed or KitInstallResult.AlreadyInstalled
+                && options.InstallSampleContent)
+            {
+                var marker = Path.Combine(
+                    _hostEnvironment.ContentRootPath, "config", "themes", CorporateKit.KitName, CorporateKit.DomainsMarker);
+                if (!File.Exists(marker))
+                {
+                    var outcome = await _sampleDomains.AssignAsync(cancellationToken);
+                    if (outcome is SampleDomainsOutcome.Assigned or SampleDomainsOutcome.SiteHasDomains)
+                    {
+                        Directory.CreateDirectory(Path.GetDirectoryName(marker)!);
+                        File.WriteAllText(marker, $"{outcome} {DateTimeOffset.UtcNow:O}");
+                    }
+                }
+            }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

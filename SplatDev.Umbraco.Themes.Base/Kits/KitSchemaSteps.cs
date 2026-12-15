@@ -29,6 +29,9 @@ public interface IKitSchemaSteps
     void CreateDictionaryItems(List<YamlDictionaryItem> items);
 
     void CreateContent(List<YamlContent> content);
+
+    /// <summary>Whether a node of the given document type exists at the content root.</summary>
+    bool HasRootContentOfType(string contentTypeAlias);
 }
 
 /// <summary>Delegates each step to the Yaml2Schema creator that performs it.</summary>
@@ -41,6 +44,7 @@ internal sealed class YamlKitSchemaSteps : IKitSchemaSteps
     private readonly DictionaryCreator _dictionary;
     private readonly ContentCreator _content;
     private readonly ILanguageService _languageService;
+    private readonly IContentService _contentService;
 
     public YamlKitSchemaSteps(
         LanguageCreator languages,
@@ -49,7 +53,8 @@ internal sealed class YamlKitSchemaSteps : IKitSchemaSteps
         TemplateCreator templates,
         DictionaryCreator dictionary,
         ContentCreator content,
-        ILanguageService languageService)
+        ILanguageService languageService,
+        IContentService contentService)
     {
         _languages = languages;
         _dataTypes = dataTypes;
@@ -58,6 +63,7 @@ internal sealed class YamlKitSchemaSteps : IKitSchemaSteps
         _dictionary = dictionary;
         _content = content;
         _languageService = languageService;
+        _contentService = contentService;
     }
 
     public IReadOnlyCollection<string> GetSiteLanguageIsoCodes() =>
@@ -81,4 +87,8 @@ internal sealed class YamlKitSchemaSteps : IKitSchemaSteps
     public void CreateDictionaryItems(List<YamlDictionaryItem> items) => _dictionary.CreateDictionaryItems(items);
 
     public void CreateContent(List<YamlContent> content) => _content.CreateContent(content);
+
+    public bool HasRootContentOfType(string contentTypeAlias) =>
+        _contentService.GetRootContent().Any(c =>
+            string.Equals(c.ContentType.Alias, contentTypeAlias, StringComparison.OrdinalIgnoreCase));
 }

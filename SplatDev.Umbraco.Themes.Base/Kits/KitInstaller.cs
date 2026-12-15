@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SplatDev.Umbraco.Plugins.Yaml2Schema.Services;
+using Umbraco.Cms.Core.Scoping;
 
 namespace SplatDev.Umbraco.Themes.Base.Kits;
 
@@ -29,6 +30,13 @@ public enum KitInstallResult
 /// Never throws. It runs at application start, where an exception takes the whole site down,
 /// so every failure is logged and reported as <see cref="KitInstallResult.Failed"/>, and no
 /// guard is written so the next start tries again.
+/// <para>
+/// The sample content is created inside one <see cref="ICoreScopeProvider"/> scope, so it is
+/// committed whole or rolled back whole. A SQLite "database is locked" (busy or locked) error
+/// is retried after 1, 2 and 4 seconds. The sample is marked as attempted
+/// (<c>config/themes/&lt;kit&gt;/content.attempted</c>) once it is committed or has failed for
+/// any other reason, never after a lock that outlasted the retries.
+/// </para>
 /// </remarks>
 public sealed class KitInstaller
 {
@@ -36,18 +44,30 @@ public sealed class KitInstaller
     private readonly IKitSchemaSteps _steps;
     private readonly IHostEnvironment _hostEnvironment;
     private readonly ILogger<KitInstaller> _logger;
+    private readonly ICoreScopeProvider? _scopeProvider;
 
     public KitInstaller(
         YamlParser parser,
         IKitSchemaSteps steps,
         IHostEnvironment hostEnvironment,
-        ILogger<KitInstaller> logger)
+        ILogger<KitInstaller> logger,
+        ICoreScopeProvider? scopeProvider = null)
     {
         _parser = parser ?? throw new ArgumentNullException(nameof(parser));
         _steps = steps ?? throw new ArgumentNullException(nameof(steps));
         _hostEnvironment = hostEnvironment ?? throw new ArgumentNullException(nameof(hostEnvironment));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _scopeProvider = scopeProvider;
     }
+
+    /// <summary>Waits between retries of the sample content; replaced in tests.</summary>
+    internal Func<TimeSpan, CancellationToken, Task> Delay { get; init; } = Task.Delay;
+
+    /// <summary>The waits before each retry of a sample that hit a database lock.</summary>
+    private static readonly TimeSpan[] LockRetryDelays =
+        { TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(4) };
+
+    private const string ContentMarkerName = "content.attempted";
 
     public async Task<KitInstallResult> InstallAsync(KitInstallOptions options, CancellationToken ct)
     {
@@ -98,28 +118,8 @@ public sealed class KitInstaller
                 _parser, options.ResourceAssembly, options.SchemaResource, schemaPath, ct);
             SchemaInstall.Run(_steps, schema, _logger);
 
-            // Sample content is attempted at most once per schema version. Yaml2Schema creates
-            // content without looking for existing nodes, so retrying a step that failed
-            // partway would publish the pages it had already created a second time.
-            var contentMarker = Path.Combine(kitDir, $"content-{options.SchemaVersion}.attempted");
-            if (options.InstallSampleContent && options.SampleContentResource is not null && File.Exists(contentMarker))
-            {
-                _logger.LogInformation(
-                    "Kit '{Kit}' sample content was already attempted ('{Marker}'); not creating it again.",
-                    options.KitName, contentMarker);
-            }
-            else if (options.InstallSampleContent && options.SampleContentResource is not null)
-            {
-                var contentPath = Path.Combine(kitDir, "content.yml");
-                var content = await SchemaInstall.ParseResourceAsync(
-                    _parser, options.ResourceAssembly, options.SampleContentResource, contentPath, ct);
-                if (content.Content?.Count > 0)
-                {
-                    _logger.LogInformation("Creating kit '{Kit}' sample content.", options.KitName);
-                    File.WriteAllText(contentMarker, DateTimeOffset.UtcNow.ToString("O"));
-                    _steps.CreateContent(content.Content);
-                }
-            }
+            if (options.InstallSampleContent && options.SampleContentResource is not null)
+                await InstallSampleContentAsync(options, kitDir, ct);
 
             // The installed schema becomes the guard only once everything above has
             // succeeded, so a failed install is retried on the next start.
@@ -141,5 +141,114 @@ public sealed class KitInstaller
                 options?.KitName);
             return KitInstallResult.Failed;
         }
+    }
+
+    /// <summary>
+    /// Creates the sample content once per site. Yaml2Schema creates content without looking for
+    /// existing nodes, so a second run would publish a second copy of every page: hence the
+    /// marker, which does not depend on the schema version, and the check for an existing root.
+    /// </summary>
+    private async Task InstallSampleContentAsync(KitInstallOptions options, string kitDir, CancellationToken ct)
+    {
+        var marker = Path.Combine(kitDir, ContentMarkerName);
+        var earlier = Directory.EnumerateFiles(kitDir, "content-*.attempted").FirstOrDefault();
+        if (File.Exists(marker) || earlier is not null)
+        {
+            _logger.LogWarning(
+                "Kit '{Kit}' sample content was already attempted ('{Marker}'); not creating it again.",
+                options.KitName, File.Exists(marker) ? marker : earlier);
+            return;
+        }
+
+        if (options.SampleRootTypeAlias is { Length: > 0 } rootType && _steps.HasRootContentOfType(rootType))
+        {
+            _logger.LogWarning(
+                "Kit '{Kit}' sample content was not created: the site already has a '{RootType}' page at the root.",
+                options.KitName, rootType);
+            WriteMarker(marker);
+            return;
+        }
+
+        var contentPath = Path.Combine(kitDir, "content.yml");
+        var content = await SchemaInstall.ParseResourceAsync(
+            _parser, options.ResourceAssembly, options.SampleContentResource!, contentPath, ct);
+        if (!(content.Content?.Count > 0))
+            return;
+
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                _logger.LogInformation("Creating kit '{Kit}' sample content.", options.KitName);
+                CreateContentInScope(content.Content);
+                WriteMarker(marker);
+                return;
+            }
+            catch (Exception ex) when (IsDatabaseLock(ex) && attempt < LockRetryDelays.Length)
+            {
+                _logger.LogWarning(
+                    "Kit '{Kit}' sample content hit a database lock ({Message}); nothing was kept. Retrying in {Delay}.",
+                    options.KitName, ex.Message, LockRetryDelays[attempt]);
+                await Delay(LockRetryDelays[attempt], ct);
+            }
+            catch (Exception ex) when (IsDatabaseLock(ex))
+            {
+                // Rolled back and no marker: the next start tries again from scratch.
+                _logger.LogWarning(
+                    "Kit '{Kit}' sample content hit a database lock {Attempts} times; nothing was kept. It will be tried again on the next start.",
+                    options.KitName, attempt + 1);
+                throw;
+            }
+            catch
+            {
+                // A failure that is not a lock would fail the same way on every start.
+                WriteMarker(marker);
+                _logger.LogWarning(
+                    "Kit '{Kit}' sample content failed and was rolled back; it will not be tried again ('{Marker}').",
+                    options.KitName, marker);
+                throw;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Runs the content step in one scope, completed only when every node was created. Disposing
+    /// the scope is what commits, and a lock can surface there too, so the caller's catch wraps
+    /// the disposal as well.
+    /// </summary>
+    private void CreateContentInScope(List<SplatDev.Umbraco.Plugins.Yaml2Schema.Models.YamlContent> content)
+    {
+        if (_scopeProvider is null)
+        {
+            _steps.CreateContent(content);
+            return;
+        }
+
+        using var scope = _scopeProvider.CreateCoreScope();
+        _steps.CreateContent(content);
+        scope.Complete();
+    }
+
+    private static void WriteMarker(string path) =>
+        File.WriteAllText(path, DateTimeOffset.UtcNow.ToString("O"));
+
+    /// <summary>
+    /// A SQLite busy (5) or locked (6) error anywhere in the exception chain. Matched by type name
+    /// so Base takes no dependency on Microsoft.Data.Sqlite. The code is read from
+    /// <c>SqliteErrorCode</c>: SqliteException builds its <c>DbException</c> from the message
+    /// alone, so <c>DbException.ErrorCode</c> does not carry it.
+    /// </summary>
+    internal static bool IsDatabaseLock(Exception? exception)
+    {
+        for (var ex = exception; ex is not null; ex = ex.InnerException)
+        {
+            if (ex is not System.Data.Common.DbException
+                || ex.GetType().FullName != "Microsoft.Data.Sqlite.SqliteException")
+                continue;
+            if (ex.GetType().GetProperty("SqliteErrorCode")?.GetValue(ex) is int code && code is 5 or 6)
+                return true;
+        }
+
+        return false;
     }
 }

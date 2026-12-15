@@ -74,7 +74,7 @@ public sealed class CorporateSampleDomainsTests : IDisposable
     {
         var f = new Fixture();
 
-        await f.Create().AssignAsync(CancellationToken.None);
+        (await f.Create().AssignAsync(CancellationToken.None)).Should().Be(SampleDomainsOutcome.Assigned);
 
         f.UpdatedKey.Should().Be(f.RootKey);
         f.Assigned.Should().BeEquivalentTo("/es=es-ES", "/pt=pt-BR");
@@ -107,7 +107,7 @@ public sealed class CorporateSampleDomainsTests : IDisposable
     {
         var f = new Fixture(existingDomains: 1);
 
-        await f.Create().AssignAsync(CancellationToken.None);
+        (await f.Create().AssignAsync(CancellationToken.None)).Should().Be(SampleDomainsOutcome.SiteHasDomains);
 
         f.Domains.Verify(d => d.UpdateDomainsAsync(It.IsAny<Guid>(), It.IsAny<DomainsUpdateModel>()), Times.Never);
     }
@@ -120,7 +120,7 @@ public sealed class CorporateSampleDomainsTests : IDisposable
     {
         var f = new Fixture(rootTypes: rootTypes.Split(',', StringSplitOptions.RemoveEmptyEntries));
 
-        await f.Create().AssignAsync(CancellationToken.None);
+        (await f.Create().AssignAsync(CancellationToken.None)).Should().Be(SampleDomainsOutcome.NotDone);
 
         f.Domains.Verify(d => d.UpdateDomainsAsync(It.IsAny<Guid>(), It.IsAny<DomainsUpdateModel>()), Times.Never);
     }
@@ -133,10 +133,25 @@ public sealed class CorporateSampleDomainsTests : IDisposable
 
         var act = () => f.Create().AssignAsync(CancellationToken.None);
 
-        await act.Should().NotThrowAsync();
+        (await act.Should().NotThrowAsync()).Which.Should().Be(SampleDomainsOutcome.NotDone);
     }
 
-    private (CorporateKitStartupHandler Handler, Mock<ICorporateSampleDomains> Domains, Mock<IKitSchemaSteps> Steps) CreateHandler(bool sampleContent)
+    [Fact]
+    public async Task A_failed_update_is_not_done_and_does_not_throw()
+    {
+        var f = new Fixture();
+        f.Domains.Setup(d => d.UpdateDomainsAsync(It.IsAny<Guid>(), It.IsAny<DomainsUpdateModel>()))
+            .ReturnsAsync(Attempt.FailWithStatus(DomainOperationStatus.DuplicateDomainName, new DomainUpdateResult()));
+
+        var outcome = await f.Create().AssignAsync(CancellationToken.None);
+
+        outcome.Should().Be(SampleDomainsOutcome.NotDone, because: "a failed attempt is tried again on the next start");
+    }
+
+    private string DomainsMarker => Path.Combine(_root, "config", "themes", "corporate", "domains.done");
+
+    private (CorporateKitStartupHandler Handler, Mock<ICorporateSampleDomains> Domains, Mock<IKitSchemaSteps> Steps) CreateHandler(
+        bool sampleContent, params SampleDomainsOutcome[] outcomes)
     {
         var steps = new Mock<IKitSchemaSteps>();
         steps.Setup(s => s.GetSiteLanguageIsoCodes()).Returns(new[] { "en-US" });
@@ -149,19 +164,70 @@ public sealed class CorporateSampleDomainsTests : IDisposable
             .AddInMemoryCollection(new Dictionary<string, string?> { [CorporateKit.SampleContentSetting] = sampleContent ? "true" : "false" })
             .Build();
         var domains = new Mock<ICorporateSampleDomains>();
-        var handler = new CorporateKitStartupHandler(installer, runtime.Object, config, domains.Object, NullLogger<CorporateKitStartupHandler>.Instance);
+        var sequence = domains.SetupSequence(d => d.AssignAsync(It.IsAny<CancellationToken>()));
+        foreach (var outcome in outcomes)
+            sequence = sequence.ReturnsAsync(outcome);
+        var handler = new CorporateKitStartupHandler(
+            installer, runtime.Object, config, domains.Object, env.Object, NullLogger<CorporateKitStartupHandler>.Instance);
         return (handler, domains, steps);
     }
+
+    private static Task Start(CorporateKitStartupHandler handler) =>
+        handler.HandleAsync(new UmbracoApplicationStartedNotification(false), CancellationToken.None);
 
     [Fact]
     public async Task Handler_assigns_domains_once_after_installing_sample_content()
     {
-        var (handler, domains, steps) = CreateHandler(sampleContent: true);
+        var (handler, domains, steps) = CreateHandler(sampleContent: true, SampleDomainsOutcome.Assigned);
 
-        await handler.HandleAsync(new UmbracoApplicationStartedNotification(false), CancellationToken.None);
-        await handler.HandleAsync(new UmbracoApplicationStartedNotification(false), CancellationToken.None);
+        await Start(handler);
+        await Start(handler);
 
         steps.Verify(s => s.CreateContent(It.IsAny<List<YamlContent>>()), Times.Once);
+        domains.Verify(d => d.AssignAsync(It.IsAny<CancellationToken>()), Times.Once);
+        System.IO.File.Exists(DomainsMarker).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Handler_retries_domains_on_a_later_start_until_they_are_done()
+    {
+        // The second start reports AlreadyInstalled; the domains still have to be assigned.
+        var (handler, domains, _) = CreateHandler(sampleContent: true, SampleDomainsOutcome.NotDone, SampleDomainsOutcome.Assigned);
+
+        await Start(handler);
+        System.IO.File.Exists(DomainsMarker).Should().BeFalse();
+        await Start(handler);
+        await Start(handler);
+
+        domains.Verify(d => d.AssignAsync(It.IsAny<CancellationToken>()), Times.Exactly(2));
+        System.IO.File.Exists(DomainsMarker).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Handler_records_a_site_that_already_has_domains_and_never_asks_again()
+    {
+        // A user who removes the sample domains does not get them back on the next start.
+        var (handler, domains, _) = CreateHandler(sampleContent: true, SampleDomainsOutcome.SiteHasDomains, SampleDomainsOutcome.Assigned);
+
+        await Start(handler);
+        await Start(handler);
+
+        domains.Verify(d => d.AssignAsync(It.IsAny<CancellationToken>()), Times.Once);
+        System.IO.File.Exists(DomainsMarker).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Handler_assigns_domains_on_a_site_installed_before_the_marker_existed()
+    {
+        var kitDir = Path.Combine(_root, "config", "themes", "corporate");
+        Directory.CreateDirectory(kitDir);
+        System.IO.File.WriteAllText(Path.Combine(_root, "config", "themes", "kit.lock"), "corporate");
+        System.IO.File.WriteAllText(Path.Combine(kitDir, $"kit-{CorporateKit.SchemaVersion}.done"), "");
+        var (handler, domains, steps) = CreateHandler(sampleContent: true, SampleDomainsOutcome.Assigned);
+
+        await Start(handler);
+
+        steps.Verify(s => s.CreateContent(It.IsAny<List<YamlContent>>()), Times.Never);
         domains.Verify(d => d.AssignAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
