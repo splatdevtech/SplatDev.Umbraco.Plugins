@@ -222,7 +222,7 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
         /// Writes each <c>{ content: alias }</c> link queued during the run, then saves each node
         /// that got one and re-publishes exactly the cultures it had published (on Umbraco 17
         /// <c>Publish</c> does not save). An alias no node of the run had is warned about and the
-        /// property is left empty.
+        /// property is not written (empty on a new page, unchanged on an existing one).
         /// </summary>
         private void WritePendingLinks()
         {
@@ -238,7 +238,7 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
                     if (!_aliasKeys.TryGetValue(link.TargetAlias, out var key))
                     {
                         _logger?.LogWarning(
-                            "Content '{Name}': property '{Alias}' links to content alias '{Target}', which this file did not create or update. The link is left empty.",
+                            "Content '{Name}': property '{Alias}' links to content alias '{Target}', which this file did not create or update. The link is not written: a new page has no value, and an existing page keeps the value it had.",
                             content.Name, link.PropertyAlias, link.TargetAlias);
                         continue;
                     }

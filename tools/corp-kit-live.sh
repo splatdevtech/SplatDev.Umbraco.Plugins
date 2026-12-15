@@ -40,9 +40,14 @@ PORT="${CORP_KIT_PORT:-5000}"
 BASE_URL="http://127.0.0.1:$PORT"
 S="${CORP_KIT_ROOT:-${TMPDIR:-/tmp}/corp-kit-$MODE}"
 # The scratch root is deleted below: refuse anything that is not plainly a scratch folder.
-case "$S" in
-  ""|"/"|"$HOME"|"$HOME/"|"$R"|"$R/"|"$B"|"$B/") echo "refusing CORP_KIT_ROOT='$S'"; exit 2 ;;
+# Compared after realpath -m, so "/tmp/..", "$HOME/." or a trailing slash cannot slip past.
+SN=""
+[ -n "$S" ] && SN="$(realpath -m -- "$S")"
+case "$SN" in
+  ""|"/"|"$(realpath -m -- "$HOME")"|"$(realpath -m -- "$R")"|"$(realpath -m -- "$B")")
+    echo "refusing CORP_KIT_ROOT='$S'${SN:+ (resolves to $SN)}"; exit 2 ;;
 esac
+S="$SN"
 unset HTTP_PROXY HTTPS_PROXY http_proxy https_proxy ALL_PROXY all_proxy NO_PROXY no_proxy
 unset SD_CORE_FIXTURE GRAPHQL_SMOKE_FIXTURE
 

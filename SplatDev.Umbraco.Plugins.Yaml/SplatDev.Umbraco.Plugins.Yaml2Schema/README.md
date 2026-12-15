@@ -135,7 +135,7 @@ content:
         documentType: page
 ```
 
-The links are written after every node in the file exists, so a page can link to a page further down. The page is then saved again and re-published in the languages that were published. An alias that no node in the file has is logged as a warning and the property is left empty. Only page properties are resolved. A `content:` link inside a block-list item is logged as a warning and left out. Fixed `url:` links still work as before.
+The links are written after every node in the file exists, so a page can link to a page further down. The page is then saved again and re-published in the languages that were published. An alias that no node in the file has is logged as a warning and the property is not written: it stays empty on a page the file creates, and keeps its current value on a page the file updates. Only page properties are resolved. A `content:` link inside a block-list item is logged as a warning and left out. Fixed `url:` links still work as before.
 
 ## Block lists
 

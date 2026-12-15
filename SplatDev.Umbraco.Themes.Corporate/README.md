@@ -122,6 +122,7 @@ The 1.x themes, Corporate 1.x included, write no `kit.lock`, so on a site that a
 ## Known limitations
 
 - **Site settings are single-language.** The site root's tagline, copyright line and header call to action come from Base's `siteRoot`, which does not vary by culture, so they show the same text in every language. Keep them language-neutral (the sample uses `[Tagline]` and `© [Company]`). This will change in a later Base release.
+- **The retry after a database lock is not yet proven on a live site.** The whole sample is rolled back and created again, but the retry runs against Umbraco's global repository cache, and that path has not yet been verified with a live run that forces a lock. If a retried sample looks wrong, delete it and `config/themes/corporate/content.attempted`, then restart.
 - **The sample's links are not resolved inside block lists.** The hero and call-to-action buttons link to the sample's pages by reference. A link inside a block (a service card, a team member or a logo) would not be, so the sample leaves those empty; pick them in the backoffice.
 
 ## Changelog

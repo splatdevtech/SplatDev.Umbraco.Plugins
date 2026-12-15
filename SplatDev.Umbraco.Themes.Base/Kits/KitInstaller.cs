@@ -184,6 +184,14 @@ public sealed class KitInstaller
                 WriteMarker(marker);
                 return;
             }
+            catch (ScopeNotCompletedException)
+            {
+                // Rolled back by Umbraco; nothing was kept, so no marker and the next start tries again.
+                _logger.LogWarning(
+                    "Kit '{Kit}' sample content could not be completed (a nested scope was not completed); it was rolled back and will be tried again on the next start.",
+                    options.KitName);
+                throw;
+            }
             catch (Exception ex) when (IsDatabaseLock(ex) && attempt < LockRetryDelays.Length)
             {
                 _logger.LogWarning(
@@ -226,14 +234,26 @@ public sealed class KitInstaller
 
         using var scope = _scopeProvider.CreateCoreScope();
         _steps.CreateContent(content);
-        scope.Complete();
+        if (!scope.Complete())
+            throw new ScopeNotCompletedException();
+    }
+
+    /// <summary>The content scope refused to complete, so Umbraco rolls it back on dispose.</summary>
+    private sealed class ScopeNotCompletedException : Exception
+    {
+        public ScopeNotCompletedException()
+            : base("The sample content scope could not be completed.") { }
     }
 
     private static void WriteMarker(string path) =>
         File.WriteAllText(path, DateTimeOffset.UtcNow.ToString("O"));
 
     /// <summary>
-    /// A SQLite busy (5) or locked (6) error anywhere in the exception chain. Matched by type name
+    /// A database lock anywhere in the exception chain: Umbraco's
+    /// <see cref="global::Umbraco.Cms.Core.DistributedLocking.Exceptions.DistributedLockingTimeoutException"/>
+    /// (read or write; the SQLite locking mechanism turns SQLITE_BUSY/LOCKED on a lock such as the
+    /// content write lock -333 into one, with no inner exception), or a SQLite busy (5) or locked (6)
+    /// error. The SQLite exception is matched by type name
     /// so Base takes no dependency on Microsoft.Data.Sqlite. The code is read from
     /// <c>SqliteErrorCode</c>: SqliteException builds its <c>DbException</c> from the message
     /// alone, so <c>DbException.ErrorCode</c> does not carry it.
@@ -242,6 +262,8 @@ public sealed class KitInstaller
     {
         for (var ex = exception; ex is not null; ex = ex.InnerException)
         {
+            if (ex is global::Umbraco.Cms.Core.DistributedLocking.Exceptions.DistributedLockingTimeoutException)
+                return true;
             if (ex is not System.Data.Common.DbException
                 || ex.GetType().FullName != "Microsoft.Data.Sqlite.SqliteException")
                 continue;

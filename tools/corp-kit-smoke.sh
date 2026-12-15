@@ -57,7 +57,7 @@ declare -A TXT=(
   [en.home]="We build software that moves your business forward"
   [es.home]="Creamos software que impulsa tu negocio"
   [pt.home]="Criamos software que faz seu negócio avançar"
-  [en.about]="About [Company]"            [es.about]="Sobre [Company]"            [pt.about]="Sobre [Company]"   
+  [en.about]="About [Company]"            [es.about]="Sobre [Company]"            [pt.about]="Sobre [Company]"
   [en.services]="Custom software"         [es.services]="Servicios"               [pt.services]="Serviços"
   [en.team]="Our team"                    [es.team]="Nuestro equipo"              [pt.team]="Nossa equipe"
   [en.contact]="Get in touch"             [es.contact]="Contáctanos"              [pt.contact]="Fale conosco"

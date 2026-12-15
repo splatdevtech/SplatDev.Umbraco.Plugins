@@ -76,6 +76,7 @@ public sealed class KitInstallerTests : IDisposable
         public int Completed { get; private set; }
         public int Disposed { get; private set; }
         public Queue<Exception?> DisposeThrows { get; } = new();
+        public bool CompleteReturns { get; set; } = true;
 
         public Scopes()
         {
@@ -89,7 +90,7 @@ public sealed class KitInstallerTests : IDisposable
                 {
                     Created++;
                     var scope = new Mock<ICoreScope>();
-                    scope.Setup(s => s.Complete()).Returns(() => { Completed++; return true; });
+                    scope.Setup(s => s.Complete()).Returns(() => { Completed++; return CompleteReturns; });
                     scope.Setup(s => s.Dispose()).Callback(() =>
                     {
                         Disposed++;
@@ -366,6 +367,56 @@ public sealed class KitInstallerTests : IDisposable
         (await CreateInstaller(scopes.Provider.Object).InstallAsync(Options(), CancellationToken.None))
             .Should().Be(KitInstallResult.Installed);
         attempts.Should().Be(5);
+    }
+
+    public static TheoryData<string> LockTimeouts => new() { "read", "write", "base" };
+
+    private static Exception LockTimeout(string kind) => kind switch
+    {
+        "read" => new global::Umbraco.Cms.Core.DistributedLocking.Exceptions.DistributedReadLockTimeoutException(-333),
+        "write" => new global::Umbraco.Cms.Core.DistributedLocking.Exceptions.DistributedWriteLockTimeoutException(-333),
+        _ => new InvalidOperationException("save failed",
+            new global::Umbraco.Cms.Core.DistributedLocking.Exceptions.DistributedWriteLockTimeoutException(-333)),
+    };
+
+    [Theory]
+    [MemberData(nameof(LockTimeouts))]
+    public async Task A_distributed_lock_timeout_is_retried_and_marked_only_after_the_commit(string kind)
+    {
+        // Umbraco's SQLite locking mechanism turns SQLITE_BUSY/LOCKED on the content write lock
+        // into a DistributedLockingTimeoutException with no inner SqliteException.
+        var scopes = new Scopes();
+        var attempts = 0;
+        var markerSeenBeforeCommit = false;
+        _steps.Setup(s => s.CreateContent(It.IsAny<List<YamlContent>>()))
+            .Callback(() =>
+            {
+                markerSeenBeforeCommit |= File.Exists(ContentMarker);
+                if (++attempts == 1) throw LockTimeout(kind);
+            });
+
+        var result = await CreateInstaller(scopes.Provider.Object).InstallAsync(Options(), CancellationToken.None);
+
+        result.Should().Be(KitInstallResult.Installed);
+        attempts.Should().Be(2);
+        markerSeenBeforeCommit.Should().BeFalse();
+        _delays.Should().Equal(TimeSpan.FromSeconds(1));
+        File.Exists(ContentMarker).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task A_scope_that_cannot_complete_is_a_failure_without_a_marker()
+    {
+        var scopes = new Scopes { CompleteReturns = false };
+
+        var result = await CreateInstaller(scopes.Provider.Object).InstallAsync(Options(), CancellationToken.None);
+
+        result.Should().Be(KitInstallResult.Failed);
+        _delays.Should().BeEmpty();
+        File.Exists(ContentMarker).Should().BeFalse();
+        _logger.Invocations.Any(i => i.Method.Name == nameof(ILogger.Log)
+            && (LogLevel)i.Arguments[0] == LogLevel.Warning
+            && i.Arguments[2].ToString()!.Contains("could not be completed")).Should().BeTrue();
     }
 
     [Fact]
