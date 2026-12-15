@@ -138,6 +138,17 @@ public class KitLayoutTests
     }
 
     [Fact]
+    public void Layout_Navigation_SkipsPagesWithoutATemplate()
+    {
+        // Kits keep routable data nodes under the root (Corporate's kitTestimonial): they have a
+        // URL but no template, so they must not become menu or footer links.
+        var src = LayoutSource();
+
+        src.Should().Contain(".Where(c => c.IsVisible() && !IsHiddenFromMenu(c) && HasTemplate(c))");
+        src.Should().Contain("bool HasTemplate(IPublishedContent child) => child.TemplateId is > 0;");
+    }
+
+    [Fact]
     public void Layout_HtmlRaw_OnlyForBrandTokens()
     {
         var raws = Regex.Matches(LayoutSource(), @"Html\.Raw\(([^)]*)\)").Select(m => m.Groups[1].Value).ToArray();
@@ -148,7 +159,7 @@ public class KitLayoutTests
     [Fact]
     public void Yaml_DeclaresSdBrandSettings()
     {
-        using var stream = BaseAssembly.GetManifestResourceStream("SplatDev.Umbraco.Themes.Base.Config.umbraco.yml")!;
+        using var stream = BaseAssembly.GetManifestResourceStream("SplatDev.Umbraco.Themes.Base.Config.brand.yml")!;
         using var reader = new StreamReader(stream);
         var root = new DeserializerBuilder()
             .WithNamingConvention(CamelCaseNamingConvention.Instance)
@@ -184,5 +195,15 @@ public class KitLayoutTests
         props["fontDisplay"].Should().Be("textStringShort");
         props["fontBody"].Should().Be("textStringShort");
         props["radius"].Should().Be("textStringShort");
+    }
+
+    // A picker with no item limit returns IEnumerable<Link> for one link; Value<Link> would be
+    // null and the header call to action and social links would silently disappear.
+    [Fact]
+    public void Layout_ReadsLinksUntyped()
+    {
+        var source = LayoutSource();
+        source.Should().NotContain("Value<Link>");
+        source.Should().Contain("IEnumerable<Link> ls => ls.FirstOrDefault()");
     }
 }

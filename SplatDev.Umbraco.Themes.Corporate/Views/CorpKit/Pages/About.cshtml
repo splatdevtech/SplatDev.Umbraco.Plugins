@@ -1,0 +1,42 @@
+@inherits UmbracoViewPage
+@* corpAbout: heading, lead and image in the hero, then the story, the figures and the call to action. *@
+@{
+    var heading = Model.Text("heading") ?? Model.Name;
+    var lead = Model.Text("lead");
+    var image = Model.Media("image");
+    var body = Model.Html("body");
+    var stats = Model.Blocks("stats")
+        .Select(s => (Value: s.Text("value"), Label: s.Text("label")))
+        .Where(s => s.Value != null)
+        .ToList();
+}
+<corp-hero>
+    <h1 slot="title">@heading</h1>
+    @if (lead != null)
+    {
+        <p slot="lead">@lead</p>
+    }
+    @if (image != null)
+    {
+        <img slot="media" src="@SdPage.SafeHref(image.MediaUrl())" alt="@image.Name" />
+    }
+</corp-hero>
+
+@if (body != null)
+{
+    <sd-section>
+        <div>@body</div>
+    </sd-section>
+}
+
+@if (stats.Count != 0)
+{
+    <corp-stats>
+        @foreach (var stat in stats)
+        {
+            <div data-stat><strong>@stat.Value</strong><span>@stat.Label</span></div>
+        }
+    </corp-stats>
+}
+
+@await Html.PartialAsync("/Views/CorpKit/Partials/Cta.cshtml")

@@ -1,0 +1,39 @@
+@inherits UmbracoViewPage
+@* kitArticle: date, name, summary and image in the hero, then the body and a link back to the insights list. *@
+@{
+    var dict = DictionaryFactory.CreateDictionary();
+    var date = Model.Date("publishDate");
+    var summary = Model.Text("summary");
+    var image = Model.Media("image");
+    var body = Model.Html("body");
+    var parent = Model.Parent();
+}
+<corp-hero>
+    @if (date != null)
+    {
+        <time slot="eyebrow" datetime="@CorpListing.IsoDate(date.Value)">@CorpListing.DisplayDate(date.Value, CultureInfo.CurrentCulture)</time>
+    }
+    <h1 slot="title">@Model.Name</h1>
+    @if (summary != null)
+    {
+        <p slot="lead">@summary</p>
+    }
+    @if (image != null)
+    {
+        <img slot="media" src="@SdPage.SafeHref(image.MediaUrl())" alt="@image.Name" />
+    }
+</corp-hero>
+
+@if (body != null)
+{
+    <sd-section>
+        <div>@body</div>
+    </sd-section>
+}
+
+@if (parent != null)
+{
+    <sd-section>
+        <a slot="actions" href="@SdPage.SafeHref(parent.Url())">@dict.T("Corp.SeeAllInsights", "See all insights")</a>
+    </sd-section>
+}

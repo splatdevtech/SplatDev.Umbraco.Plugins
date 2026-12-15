@@ -1,0 +1,25 @@
+@inherits UmbracoViewPage
+@*
+    The call to action at the foot of a page: ctaTitle, ctaText and ctaLink of the current page.
+    Rendered only when there is a title; the button only when its link has a label.
+*@
+@{
+    var ctaTitle = Model.Text("ctaTitle");
+    var ctaText = Model.Text("ctaText");
+    var ctaLink = Model.LinkValue("ctaLink");
+    var ctaLabel = ctaLink.Label(ContentQuery);
+}
+@if (ctaTitle != null)
+{
+    <corp-cta>
+        <h2 slot="title">@ctaTitle</h2>
+        @if (ctaText != null)
+        {
+            <p>@ctaText</p>
+        }
+        @if (ctaLink != null && ctaLabel != null)
+        {
+            <a slot="actions" href="@SdPage.SafeHref(ctaLink.Url)">@ctaLabel</a>
+        }
+    </corp-cta>
+}

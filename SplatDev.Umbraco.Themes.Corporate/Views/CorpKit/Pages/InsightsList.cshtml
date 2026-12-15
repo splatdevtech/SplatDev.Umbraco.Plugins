@@ -1,0 +1,40 @@
+@inherits UmbracoViewPage
+@*
+    corpInsightsList: every published article under this page, newest first (as the GraphQL
+    articles query orders them), server-rendered as corp-insights rows. ListFirst is the
+    GraphQL page size limit (KitQuery.MaxPage).
+*@
+@{
+    const int ListFirst = 100;
+    var dict = DictionaryFactory.CreateDictionary();
+    var heading = Model.Text("heading") ?? Model.Name;
+    var lead = Model.Text("lead");
+    var articles = Model.ChildrenOfType(KitContentTypes.Article).NewestFirst("publishDate").Take(ListFirst)
+        .Select(a => (Url: a.Url(), Name: a.Name, Date: a.Date("publishDate"), Summary: a.Text("summary")))
+        .ToList();
+}
+<corp-hero>
+    <h1 slot="title">@heading</h1>
+    @if (lead != null)
+    {
+        <p slot="lead">@lead</p>
+    }
+</corp-hero>
+
+<corp-insights first="@ListFirst" error-label="@dict.T("Corp.Error.LoadFailed", "The latest items could not be loaded. Showing the saved ones.")">
+    <h2 slot="title">@dict.T("Corp.Insights.Title", "Latest insights")</h2>
+    @foreach (var article in articles)
+    {
+        <a data-article slot="items" href="@SdPage.SafeHref(article.Url)">
+            @if (article.Date != null)
+            {
+                <time datetime="@CorpListing.IsoDate(article.Date.Value)">@CorpListing.DisplayDate(article.Date.Value, CultureInfo.CurrentCulture)</time>
+            }
+            <h3>@article.Name</h3>
+            @if (article.Summary != null)
+            {
+                <p>@article.Summary</p>
+            }
+        </a>
+    }
+</corp-insights>

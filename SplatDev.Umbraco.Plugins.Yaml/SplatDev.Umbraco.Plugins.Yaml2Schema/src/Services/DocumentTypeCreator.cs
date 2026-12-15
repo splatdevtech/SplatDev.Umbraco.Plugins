@@ -6,6 +6,7 @@ using Umbraco.Cms.Core.Services;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Strings;
 using Microsoft.Extensions.Logging;
+using Umbraco.Extensions;
 using SplatDev.Umbraco.Plugins.Yaml2Schema.Models;
 
 // ITemplateService is a Umbraco 14+ API. Umbraco 13 uses IFileService for templates.
@@ -139,7 +140,10 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
                         Icon = yamlDocType.Icon ?? "icon-document",
                         Description = yamlDocType.Description ?? string.Empty,
                         AllowedAsRoot = yamlDocType.AllowAsRoot,
-                        IsElement = yamlDocType.IsElement
+                        IsElement = yamlDocType.IsElement,
+                        Variations = yamlDocType.VariesByCulture == true
+                            ? ContentVariation.Culture
+                            : ContentVariation.Nothing
                     };
 
                     // Track property aliases to detect intra-document-type duplicates.
@@ -217,6 +221,7 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
                                 ValidationRegExp = property.ValidationRegExp ?? string.Empty
                             };
 
+                            ApplyPropertyVariation(contentProp, property, contentType.VariesByCulture(), yamlDocType.Alias);
                             contentTab.PropertyTypes!.Add(contentProp);
                             seenPropertyAliases.Add(property.Alias);
                         }
@@ -361,6 +366,37 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
             existing.AllowedAsRoot = yaml.AllowAsRoot;
             existing.IsElement = yaml.IsElement;
 
+            // Variation changes only when the YAML says so: a file written before
+            // variesByCulture existed must not reset a type that varies.
+            if (yaml.VariesByCulture.HasValue)
+            {
+                existing.Variations = yaml.VariesByCulture.Value
+                    ? ContentVariation.Culture
+                    : ContentVariation.Nothing;
+            }
+
+            // Properties already on the type are otherwise left alone on update, but an
+            // explicit variesByCulture is applied so a re-run can make them vary.
+            var typeVaries = existing.VariesByCulture();
+            var yamlProperties = (yaml.Tabs ?? [])
+                .SelectMany(t => t.Properties ?? [])
+                .Where(p => !string.IsNullOrEmpty(p.Alias))
+                .GroupBy(p => p.Alias, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+            foreach (var ownProperty in existing.PropertyTypes ?? [])
+            {
+                if (yamlProperties.TryGetValue(ownProperty.Alias, out var yamlProperty)
+                    && yamlProperty.VariesByCulture.HasValue)
+                {
+                    ApplyPropertyVariation(ownProperty, yamlProperty, typeVaries, existing.Alias);
+                }
+                else if (!typeVaries && ownProperty.VariesByCulture())
+                {
+                    // A type made invariant cannot keep culture-varying properties.
+                    ownProperty.Variations = ContentVariation.Nothing;
+                }
+            }
+
             // Merge tabs and properties — additive only, existing properties are never removed.
             // An alias already on the type is skipped whichever tab it is on, and
             // whether the YAML tab is new or not: two themes that both define a
@@ -420,7 +456,7 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
                                 property.DataType, property.Alias);
                             continue;
                         }
-                        newTab.PropertyTypes!.Add(new PropertyType(_shortStringHelper, dataType)
+                        var newProp = new PropertyType(_shortStringHelper, dataType)
                         {
                             Alias = property.Alias,
                             Name = property.Name,
@@ -428,7 +464,9 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
                             Description = property.Description,
                             SortOrder = property.SortOrder,
                             ValidationRegExp = property.ValidationRegExp ?? string.Empty
-                        });
+                        };
+                        ApplyPropertyVariation(newProp, property, existing.VariesByCulture(), existing.Alias);
+                        newTab.PropertyTypes!.Add(newProp);
                         seen.Add(property.Alias);
                     }
                     // A tab whose every property was already on the type would
@@ -458,7 +496,7 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
                                 property.DataType, property.Alias);
                             continue;
                         }
-                        existingTab.PropertyTypes!.Add(new PropertyType(_shortStringHelper, dataType)
+                        var addedProp = new PropertyType(_shortStringHelper, dataType)
                         {
                             Alias = property.Alias,
                             Name = property.Name,
@@ -466,7 +504,9 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
                             Description = property.Description,
                             SortOrder = property.SortOrder,
                             ValidationRegExp = property.ValidationRegExp ?? string.Empty
-                        });
+                        };
+                        ApplyPropertyVariation(addedProp, property, existing.VariesByCulture(), existing.Alias);
+                        existingTab.PropertyTypes!.Add(addedProp);
                         seen.Add(property.Alias);
                     }
                 }
@@ -488,6 +528,26 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
 #endif
                     .ToList();
             }
+        }
+
+        /// <summary>
+        /// Sets a property's culture variation from YAML. A property can only vary when its type
+        /// does; <c>variesByCulture: true</c> on an invariant type is ignored with a warning.
+        /// </summary>
+        private void ApplyPropertyVariation(IPropertyType propertyType, YamlProperty yaml, bool typeVaries, string docTypeAlias)
+        {
+            if (yaml.VariesByCulture == true && !typeVaries)
+            {
+                _logger?.LogWarning(
+                    "Property '{PropertyAlias}' on DocumentType '{DocTypeAlias}' sets variesByCulture, but the type does not vary by culture. Ignored.",
+                    yaml.Alias, docTypeAlias);
+                propertyType.Variations = ContentVariation.Nothing;
+                return;
+            }
+
+            propertyType.Variations = yaml.VariesByCulture == true
+                ? ContentVariation.Culture
+                : ContentVariation.Nothing;
         }
     }
 }

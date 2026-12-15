@@ -1,0 +1,41 @@
+@inherits UmbracoViewPage
+@* corpServices: heading and lead in the hero, one card per service, then the call to action. *@
+@{
+    var dict = DictionaryFactory.CreateDictionary();
+    var heading = Model.Text("heading") ?? Model.Name;
+    var lead = Model.Text("lead");
+    var services = Model.Blocks("services")
+        .Select((s, i) => (Index: (i + 1).ToString("00", CultureInfo.InvariantCulture), Title: s.Text("title"), Text: s.Text("text"), Link: s.LinkValue("link")))
+        .Where(s => s.Title != null)
+        .ToList();
+}
+<corp-hero>
+    <h1 slot="title">@heading</h1>
+    @if (lead != null)
+    {
+        <p slot="lead">@lead</p>
+    }
+</corp-hero>
+
+@if (services.Count != 0)
+{
+    <sd-section>
+        @foreach (var service in services)
+        {
+            <corp-card slot="items" href="@SdPage.SafeHref(service.Link?.Url)">
+                <span slot="index">@service.Index</span>
+                <h2 slot="title">@service.Title</h2>
+                @if (service.Text != null)
+                {
+                    <p>@service.Text</p>
+                }
+                @if (service.Link != null)
+                {
+                    <a slot="link" href="@SdPage.SafeHref(service.Link.Url)">@dict.T("Corp.LearnMore", "Learn more")</a>
+                }
+            </corp-card>
+        }
+    </sd-section>
+}
+
+@await Html.PartialAsync("/Views/CorpKit/Partials/Cta.cshtml")

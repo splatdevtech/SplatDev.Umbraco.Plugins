@@ -248,6 +248,12 @@ canvas) behind a setting, off by default in production, so a fresh install shows
   `SplatKit<Name>`, URLs are absolute in the requested culture (rich-text links excepted). See the
   package README.
 
+- **Corporate 2.0 aliases are prefixed `corp*`** (decided 2026-12-12), not the 1.x names: Base already
+  owns `homePage`/`standardPage` and the `home`/`standardPage` templates, and Yaml2Schema silently skips an
+  existing alias, so reusing them would render Base's view. Case studies, articles and testimonials use the
+  GraphQL contract's `kitCaseStudy`/`kitArticle`/`kitTestimonial`. No upgrade path exists, so nothing is lost.
+- **Yaml2Schema gains culture variation and typed config** (1.3.0) before any kit uses them, per the YAML rule above.
+
 ## Left to the builder
 
 - Exact GraphQL type names and field shapes beyond the queries listed.

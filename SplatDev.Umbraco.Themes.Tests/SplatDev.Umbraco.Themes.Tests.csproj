@@ -17,6 +17,9 @@
     <PackageReference Include="FluentAssertions" Version="7.0.0" />
     <PackageReference Include="Moq" Version="4.20.72" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Fixtures\Kits\*.yml" />
+  </ItemGroup>
   <!-- Project references to each theme -->
   <ItemGroup>
     <ProjectReference Include="..\SplatDev.Umbraco.Themes.Base\SplatDev.Umbraco.Themes.Base.csproj" />
@@ -24,6 +27,7 @@
     <ProjectReference Include="..\SplatDev.Umbraco.Themes.Commerce\SplatDev.Umbraco.Themes.Commerce.csproj" />
     <ProjectReference Include="..\SplatDev.Umbraco.Themes.Conference\SplatDev.Umbraco.Themes.Conference.csproj" />
     <ProjectReference Include="..\SplatDev.Umbraco.Themes.Corporate\SplatDev.Umbraco.Themes.Corporate.csproj" />
+    <ProjectReference Include="..\SplatDev.Umbraco.Headless.GraphQL\SplatDev.Umbraco.Headless.GraphQL.csproj" />
     <ProjectReference Include="..\SplatDev.Umbraco.Themes.Forum\SplatDev.Umbraco.Themes.Forum.csproj" />
     <ProjectReference Include="..\SplatDev.Umbraco.Themes.Hotel\SplatDev.Umbraco.Themes.Hotel.csproj" />
     <ProjectReference Include="..\SplatDev.Umbraco.Themes.Landing\SplatDev.Umbraco.Themes.Landing.csproj" />

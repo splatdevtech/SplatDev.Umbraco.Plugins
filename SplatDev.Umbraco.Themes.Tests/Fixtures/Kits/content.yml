@@ -1,0 +1,6 @@
+# Test fixture for KitInstallerTests: sample content only.
+content:
+  - alias: kitHome
+    name: Home
+    documentType: kitPage
+    isPublished: true
