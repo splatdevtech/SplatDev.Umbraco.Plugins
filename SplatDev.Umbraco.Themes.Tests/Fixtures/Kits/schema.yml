@@ -1,0 +1,34 @@
+# Test fixture for KitInstallerTests: one of everything the kit schema step installs.
+languages:
+  - isoCode: en-US
+    isDefault: true
+  - isoCode: pt-BR
+  - isoCode: es-ES
+
+dataTypes:
+  - alias: kitText
+    name: Kit Text
+    editorUiAlias: Umbraco.TextBox
+
+documentTypes:
+  - alias: kitPage
+    name: Kit Page
+    allowAsRoot: true
+    tabs:
+      - name: Content
+        properties:
+          - alias: heading
+            name: Heading
+            dataType: kitText
+          - alias: summary
+            name: Summary
+            dataType: textStringShort
+
+templates:
+  - alias: kitPage
+    name: Kit Page
+
+dictionaryItems:
+  - key: Kit.Hello
+    translations:
+      en-US: Hello

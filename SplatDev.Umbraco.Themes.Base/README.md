@@ -31,9 +31,9 @@ Foundation theme package for Umbraco 17. Provides reusable document types, data 
 
 | Umbraco Version | .NET Target | Package Version |
 |-----------------|-------------|-----------------|
-| 17.x            | net10.0     | 2.0.0           |
+| 17.x            | net10.0     | 2.1.0           |
 
-**NuGet dependency:** `SplatDev.Umbraco.Plugins.Yaml2Schema` 1.2.2+
+**NuGet dependency:** `SplatDev.Umbraco.Plugins.Yaml2Schema` 1.3.0+
 
 ---
 
@@ -319,13 +319,37 @@ The four colours use `sdBrandColor`, an eye-dropper picker that stores a plain h
 
 Every value is validated before it is written into the page: colours must be 3- or 6-digit hex, font names may contain only letters, digits, spaces and hyphens (up to 48 characters), and the radius must be a number of `px` or `rem` with up to two whole digits and three decimals (`8px`, `0.5rem`, `1.125rem`). A value that fails is dropped, and the component fallback applies instead.
 
+### Kit installer
+
+The SplatDev startup kits (Corporate, Clinic, SaaS) install their schema through `KitInstaller`, which this package registers in DI. A kit calls it from its own `UmbracoApplicationStartedNotification` handler:
+
+```csharp
+var result = await kitInstaller.InstallAsync(new KitInstallOptions(
+    KitName: "corporate",
+    ResourceAssembly: typeof(CorporateKit).Assembly,
+    SchemaResource: "SplatDev.Umbraco.Themes.Corporate.Config.umbraco.yml",
+    SampleContentResource: "SplatDev.Umbraco.Themes.Corporate.Config.sample-content.yml",
+    InstallSampleContent: true,
+    SchemaVersion: "2.0.0",
+    SampleRootTypeAlias: "corpRoot"), cancellationToken);
+```
+
+It installs, in this order: languages, data types, document types, templates, the template links on each document type, Block List element types, dictionary items, and then the sample content if it was asked for and everything before it succeeded. A property can name any of Base's data types by alias (`textString`, `textStringShort`, `sdBrandColor`, …) without redefining it.
+
+- **One kit per site.** The first kit to start installing writes its name to `config/themes/kit.lock`, before it creates anything, and keeps it even if its install fails, so no other kit is installed over a half-installed one. Any other kit is refused: it installs nothing, returns `RefusedOtherKit` and logs one error naming both kits. The same kit goes ahead, whether retrying a failed install or installing a newer version.
+- **Languages.** Languages the kit lists that the site lacks are added. The site's existing default language is never changed, and existing languages are never updated or removed.
+- **Versioned guard.** A successful install writes `config/themes/<kit>/kit-<SchemaVersion>.done`, so each version installs once, and a new version installs over an older one.
+- **Sample content is created in one go, once.** The whole sample is created inside one database scope, so a failure part-way rolls back every page it had created. If the database was locked by something else starting at the same time (SQLite's "database is locked"), the step waits 1, 2 and then 4 seconds and tries again. Once the sample has been created, or has failed for any other reason, the installer writes `config/themes/<kit>/content.attempted` and never creates the sample again, whatever the schema version. A lock that outlasts the retries writes nothing, so the next start tries again. An older `content-<version>.attempted` file counts too. The sample is also skipped, and the file written, when the site already has a root page of the kit's type (`SampleRootTypeAlias`), so a kit upgrade never adds a second sample site.
+- **Removing a kit.** `kit.lock` stays after you uninstall a kit's package, and it would refuse any other kit. Delete `config/themes/kit.lock` when you remove a kit.
+- **Never throws.** A failure is logged and returned as `Failed`; no guard is written, so the next start tries again. The site keeps running either way.
+
 ### Notes
 
 - **Fonts are emitted by name only.** The layout writes the font name into the token; it does not load the font. Load any web font yourself, through the `head` section.
 - **Content Security Policy.** The brand `<style>` is inline and carries no nonce, so a site with a strict CSP must allow inline styles (`style-src 'unsafe-inline'`, or a hash). `sd-marquee` (its animation speed) and `sd-before-after` (the slider position) also set inline `style=` attributes, which a hash cannot cover, so those two need `style-src 'unsafe-inline'` as well. Scripts need nothing extra: the layout loads only a same-origin module file, which `script-src 'self'` covers.
 - **Caching.** `core.js` and `lit.js` keep the same URL across versions, so they are served with `Cache-Control: no-cache` and the browser revalidates them on every load; an upgrade is picked up at once. The files under `chunks/` keep the default caching, since their names carry a content hash.
 - **Marquee clones.** `sd-marquee` repeats its items by cloning them into its own light DOM with `slot="copy"`, `aria-hidden`, `inert` and `data-sd-clone`. A selector such as `sd-marquee > *` therefore matches the clones too; add `:not([data-sd-clone])` where that matters.
-- **Upgrading from 1.x.** The schema installs once, guarded by `config/themes/base/umbraco.yml.done`. A site that installed Base 1.x keeps that file, so `sdBrandColor` and `sdBrandSettings` are not added on upgrade; only new sites get them. To install them on an existing site, delete `config/themes/base/umbraco.yml.done` and restart. The existing types are updated in place, not recreated.
+- **Upgrading from 1.x.** The schema is installed from two files, each under its own guard in `config/themes/base/`. `umbraco.yml` (the data types, document types and templates 1.x already had) keeps its `umbraco.yml.done` guard, so a site upgraded from 1.x skips it, and its templates are never overwritten. `brand.yml` (`sdBrandColor` and `sdBrandSettings`) is guarded by `brand-2.1.0.done`, which no 1.x site has, so it installs on the first start after the upgrade. Nothing needs deleting.
 
 ---
 
@@ -341,6 +365,18 @@ Other UmbracoCms themes depend on this package and override or extend:
 ---
 
 ## Changelog
+
+### 2.1.0 — 2026-12-13
+
+Sites upgraded from 1.x now get the brand settings automatically. `sdBrandColor` and `sdBrandSettings` have moved into their own file with its own install guard, so they install on the first start after the upgrade; there is no longer any need to delete `umbraco.yml.done` by hand. The rest of the schema is still skipped on upgraded sites, and your templates are never overwritten.
+
+Adds `KitInstaller`, the shared installer the SplatDev startup kits use. It installs a kit's languages, types, templates, dictionary and optional sample content in a fixed order, adds missing languages without changing your default language, and allows only one kit per site: a second kit is refused with an error in the log and installs nothing, even when the first kit's install failed. A failed install is logged and retried on the next start instead of stopping the site. See "Kit installer" above.
+
+The sample content is created all at once or not at all. It runs in one database scope, so a failure part-way leaves no half-built sample behind, and a "database is locked" error from another plugin starting at the same moment is retried three times before giving up until the next start. Once created it is never created again, even after a kit release that changes its schema version, and it is skipped on a site that already has the kit's home page.
+
+The kit layout's navigation and footer now leave out pages that have no template. A kit can keep data items such as testimonials directly under the site root, and they no longer appear as menu links that lead nowhere.
+
+The header call to action and the social links now render on Umbraco 17. The `urlPicker` and `multiUrlPicker` data types were created with the setting `maxNumberOfItems`, which Umbraco 17 does not read, so they had no item limit; a picker without a limit returns a list, and the layout, which expected a single link, showed nothing. New installs now use `maxNumber`, and the layout reads either shape. An existing site keeps its data types as they are: to restore the one-link limit there, set Maximum number of items to 1 on the URL Picker data type in the backoffice.
 
 ### 2.0.0 — 2026-12-11
 

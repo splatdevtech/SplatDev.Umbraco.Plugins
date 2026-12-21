@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk.Razor">
   <PropertyGroup>
     <PackageIcon>icon.png</PackageIcon>
     <TargetFramework>net10.0</TargetFramework>
@@ -6,16 +6,28 @@
     <Nullable>enable</Nullable>
     <PackageId>SplatDev.Umbraco.Themes.Corporate</PackageId>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <Version>2.0.0-preview.1</Version>
+    <Version>2.0.0</Version>
     <Authors>SplatDev</Authors>
-    <Description>Professional corporate theme for Umbraco - home, about, services, team, contact pages</Description>
+    <Description>Company and agency startup kit for Umbraco 17: home, about, services, team, contact, case studies and articles in English, Spanish and Portuguese, built on Lit web components with a GraphQL work filter. For new sites.</Description>
     <PackageTags>umbraco umbraco-marketplace theme corporate business</PackageTags>
     <Company>SplatDev Ltda</Company>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/splatdevtech/SplatDev.Umbraco.Plugins</PackageProjectUrl>
     <RepositoryUrl>https://github.com/splatdevtech/SplatDev.Umbraco.Plugins</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
+    <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
+    <!-- Razor SDK: only Views/CorpKit/** is compiled into the assembly (see the Content item below). -->
+    <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
+    <!-- App_Plugins is embedded and served by EmbeddedAppPluginsComposer, not as static web assets. -->
+    <StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>
+    <!-- The Razor SDK would otherwise turn **/*.json and every .cshtml into packed Content; the
+         only Content this project has is the explicit CorpKit item below. -->
+    <EnableDefaultContentItems>false</EnableDefaultContentItems>
   </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="SplatDev.Umbraco.Themes.Tests" />
+  </ItemGroup>
 
   <ItemGroup>
     <None Include="icon.png" Pack="true" PackagePath="\" />
@@ -28,6 +40,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" Version="10.0.12" />
     <PackageReference Include="Umbraco.Cms.Core" Version="17.8.2" />
     <PackageReference Include="Umbraco.Cms.Infrastructure" Version="17.8.2" />
     <PackageReference Include="Umbraco.Cms.Web.Common" Version="17.8.2" />
@@ -36,15 +49,20 @@
   <ItemGroup>
     <ProjectReference Include="..\SplatDev.Umbraco.Plugins.Yaml\SplatDev.Umbraco.Plugins.Yaml2Schema\SplatDev.Umbraco.Plugins.Yaml2Schema.csproj" />
     <ProjectReference Include="..\SplatDev.Umbraco.Themes.Base\SplatDev.Umbraco.Themes.Base.csproj" />
+    <ProjectReference Include="..\SplatDev.Umbraco.Headless.GraphQL\SplatDev.Umbraco.Headless.GraphQL.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Config\umbraco.yml" />
-    <None Include="Views\**\*">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
-    <None Include="wwwroot\**\*">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
+    <EmbeddedResource Include="Config\*.yml" />
+    <EmbeddedResource Include="App_Plugins\**\*" />
+  </ItemGroup>
+
+  <!--
+    Razor compiles the .cshtml Content items into the assembly. Yaml2Schema never copies view
+    files to a site, so each Corporate template is a one-line wrapper around a compiled
+    /Views/CorpKit/Pages/<Name>.cshtml.
+  -->
+  <ItemGroup>
+    <Content Include="Views\CorpKit\**\*.cshtml" Pack="false" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
   </ItemGroup>
 </Project>

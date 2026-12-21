@@ -1,0 +1,39 @@
+@inherits UmbracoViewPage
+@* kitCaseStudy: industry, name, summary and image in the hero, then the body and a link back to the work list. *@
+@{
+    var dict = DictionaryFactory.CreateDictionary();
+    var industry = Model.Text("industry");
+    var summary = Model.Text("summary");
+    var image = Model.Media("image");
+    var body = Model.Html("body");
+    var parent = Model.Parent();
+}
+<corp-hero>
+    @if (industry != null)
+    {
+        <span slot="eyebrow">@dict.Industry(industry)</span>
+    }
+    <h1 slot="title">@Model.Name</h1>
+    @if (summary != null)
+    {
+        <p slot="lead">@summary</p>
+    }
+    @if (image != null)
+    {
+        <img slot="media" src="@SdPage.SafeHref(image.MediaUrl())" alt="@image.Name" />
+    }
+</corp-hero>
+
+@if (body != null)
+{
+    <sd-section>
+        <div>@body</div>
+    </sd-section>
+}
+
+@if (parent != null)
+{
+    <sd-section>
+        <a slot="actions" href="@SdPage.SafeHref(parent.Url())">@dict.T("Corp.SeeAllWork", "See all work")</a>
+    </sd-section>
+}

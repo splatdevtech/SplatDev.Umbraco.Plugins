@@ -1,36 +1,43 @@
-# UmbracoCms.Themes.Corporate – Umbraco Schema
-# Version: 1.0.0
-# Plugin: SplatDev.Umbraco.Plugins.Yaml2Schema
+# SplatDev.Umbraco.Themes.Corporate – kit schema
+# Version: 2.0.0
+# Plugin: SplatDev.Umbraco.Plugins.Yaml2Schema (1.3.0+), installed by Themes.Base's KitInstaller.
+#
+# Rules this file keeps (CorporateSchemaTests checks each one):
+# - Every Corporate type and template is prefixed corp*, so none collides with Base's homePage,
+#   standardPage, home or standardPage: Yaml2Schema skips an alias that already exists.
+#   Case studies, articles and testimonials use the GraphQL contract's kit* types.
+# - Types are listed children first and corpRoot last: allowedChildTypes and compositions are
+#   resolved when a type is created, and one that does not exist yet is silently dropped.
+# - Only corpRoot is allowed at root (allowAsRoot defaults to true, so every other type says false).
+# - corpRoot is the home page (template corpHome). It composes Base's siteRoot and sdBrandSettings plus
+#   corpHomeContent and corpSeo, and redefines none of their aliases.
+# - Content types vary by culture. Text, rich text, links and block lists vary; images, dates,
+#   toggles, logos and the GraphQL filter keys (industry, kind) stay invariant. Element types are
+#   invariant: they are translated through the varying block list that holds them.
+# - Base's data types (textString, textStringShort, textArea, richTextEditor, urlPicker, toggle, …)
+#   are used by alias without being redefined. imagePicker is repeated under Base's exact name, so
+#   it resolves to Base's data type rather than creating a second one.
+
+# ─────────────────────────────────────────────
+# LANGUAGES
+# ─────────────────────────────────────────────
+# cultureName is explicit: under invariant globalization the CultureInfo fallback may throw.
+# KitInstaller only adds the missing ones and never changes an existing site's default.
+languages:
+  - isoCode: en-US
+    cultureName: English (United States)
+    isDefault: true
+  - isoCode: es-ES
+    cultureName: Español (España)
+  - isoCode: pt-BR
+    cultureName: Português (Brasil)
 
 # ─────────────────────────────────────────────
 # DATA TYPES
 # ─────────────────────────────────────────────
 dataTypes:
 
-  # Text
-  - alias: textString
-    name: Text String
-    editorUiAlias: Umbraco.TextBox
-    config:
-      maxLength: 512
-
-  - alias: textStringShort
-    name: Text String (Short)
-    editorUiAlias: Umbraco.TextBox
-    config:
-      maxLength: 160
-
-  - alias: textArea
-    name: Text Area
-    editorUiAlias: Umbraco.TextArea
-    config:
-      maxChars: 2000
-
-  - alias: richTextEditor
-    name: Rich Text Editor
-    editorUiAlias: Umbraco.TinyMCE
-
-  # Media
+  # Same name and config as Base's: skipped by name when Base has created it.
   - alias: imagePicker
     name: Image Picker
     editorUiAlias: Umbraco.MediaPicker3
@@ -38,640 +45,799 @@ dataTypes:
       multiple: false
       onlyImages: true
 
-  - alias: multiImagePicker
-    name: Multi Image Picker
-    editorUiAlias: Umbraco.MediaPicker3
+  # Umbraco.DateTime: its value converter returns DateTime, which is what KitMapper reads.
+  - alias: corpDate
+    name: Corp Date Picker
+    editorUiAlias: Umbraco.DateTime
     config:
-      multiple: true
-      onlyImages: true
+      format: YYYY-MM-DD
 
-  # Link
-  - alias: urlPicker
-    name: URL Picker
-    editorUiAlias: Umbraco.MultiUrlPicker
-    config:
-      maxNumberOfItems: 1
-
-  # Toggle
-  - alias: toggle
-    name: Toggle
-    editorUiAlias: Umbraco.TrueFalse
-
-  # Numeric
-  - alias: integerField
-    name: Integer
-    editorUiAlias: Umbraco.Integer
-
-  # Corporate-specific dropdowns
-  - alias: serviceCategory
-    name: Service Category
-    editorUiAlias: Umbraco.DropDown.Flexible
-    config:
-      multiple: false
-      items:
-        - Consulting
-        - Technology
-        - Marketing
-        - Finance
-        - Legal
-        - HR
-
-  - alias: teamDepartment
-    name: Team Department
-    editorUiAlias: Umbraco.DropDown.Flexible
-    config:
-      multiple: false
-      items:
-        - Leadership
-        - Engineering
-        - Marketing
-        - Sales
-        - Operations
-
-  # Block Lists
-  - alias: serviceFeatureBlockList
-    name: Service Feature Block List
+  - alias: corpServices
+    name: Corp Services Block List
     editorUiAlias: Umbraco.BlockList
     valueType: NTEXT
     config:
       blocks:
-        - contentElementTypeAlias: serviceFeature
+        - contentElementTypeAlias: corpServiceItem
 
-  - alias: testimonialBlockList
-    name: Testimonial Block List
+  - alias: corpStats
+    name: Corp Stats Block List
     editorUiAlias: Umbraco.BlockList
     valueType: NTEXT
     config:
       blocks:
-        - contentElementTypeAlias: testimonialItem
+        - contentElementTypeAlias: corpStatItem
 
-  - alias: teamMemberBlockList
-    name: Team Member Block List
+  - alias: corpLogos
+    name: Corp Logos Block List
     editorUiAlias: Umbraco.BlockList
     valueType: NTEXT
     config:
       blocks:
-        - contentElementTypeAlias: teamMemberElement
+        - contentElementTypeAlias: corpLogoItem
 
-  - alias: statsBlockList
-    name: Stats Block List
+  - alias: corpTeam
+    name: Corp Team Block List
     editorUiAlias: Umbraco.BlockList
     valueType: NTEXT
     config:
       blocks:
-        - contentElementTypeAlias: statsItem
-
-  - alias: timelineBlockList
-    name: Timeline Block List
-    editorUiAlias: Umbraco.BlockList
-    valueType: NTEXT
-    config:
-      blocks:
-        - contentElementTypeAlias: timelineItem
-
-  - alias: serviceItemBlockList
-    name: Service Item Block List
-    editorUiAlias: Umbraco.BlockList
-    valueType: NTEXT
-    config:
-      blocks:
-        - contentElementTypeAlias: serviceItemElement
+        - contentElementTypeAlias: corpTeamMember
 
 # ─────────────────────────────────────────────
 # DOCUMENT TYPES
 # ─────────────────────────────────────────────
 documentTypes:
 
-  # ── Element Types ─────────────────────────
+  # ── Element types (block list items) ──────
 
-  - alias: serviceFeature
-    name: Service Feature
-    icon: icon-settings
+  - alias: corpServiceItem
+    name: Corp Service
+    icon: icon-briefcase
     isElement: true
+    allowAsRoot: false
     tabs:
       - name: Content
         properties:
           - alias: title
             name: Title
             dataType: textString
-          - alias: description
-            name: Description
+          - alias: text
+            name: Text
             dataType: textArea
-          - alias: icon
-            name: Icon
+          - alias: link
+            name: Link
+            dataType: urlPicker
+
+  - alias: corpStatItem
+    name: Corp Stat
+    icon: icon-chart
+    isElement: true
+    allowAsRoot: false
+    tabs:
+      - name: Content
+        properties:
+          - alias: value
+            name: Value
+            dataType: textStringShort
+            description: "The figure, e.g. [00]+"
+          - alias: label
+            name: Label
             dataType: textStringShort
 
-  - alias: testimonialItem
+  - alias: corpLogoItem
+    name: Corp Logo
+    icon: icon-picture
+    isElement: true
+    allowAsRoot: false
+    tabs:
+      - name: Content
+        properties:
+          - alias: title
+            name: Name
+            dataType: textStringShort
+            description: "Used as the logo's alternative text"
+          - alias: logo
+            name: Logo
+            dataType: imagePicker
+          - alias: link
+            name: Link
+            dataType: urlPicker
+
+  - alias: corpTeamMember
+    name: Corp Team Member
+    icon: icon-user
+    isElement: true
+    allowAsRoot: false
+    tabs:
+      - name: Content
+        properties:
+          - alias: fullName
+            name: Full Name
+            dataType: textString
+          - alias: role
+            name: Role
+            dataType: textStringShort
+          - alias: photo
+            name: Photo
+            dataType: imagePicker
+          - alias: bio
+            name: Bio
+            dataType: textArea
+          - alias: link
+            name: Profile Link
+            dataType: urlPicker
+
+  # ── Composition: what the kit layout reads from a page ─
+  # _SdLayout reads metaTitle, metaDescription, canonical and noIndex; its navigation reads
+  # menuTitle and hideFromMenu. Base's basePage has them too, but invariant, so it is not used.
+  - alias: corpSeo
+    name: Corp SEO and Navigation
+    icon: icon-search
+    allowAsRoot: false
+    variesByCulture: true
+    tabs:
+      - name: SEO
+        sortOrder: 90
+        properties:
+          - alias: metaTitle
+            name: Meta Title
+            dataType: textStringShort
+            variesByCulture: true
+            description: "Overrides the page name in the browser tab and search results"
+          - alias: metaDescription
+            name: Meta Description
+            dataType: textStringShort
+            variesByCulture: true
+            description: "Short description for search engines (max 160 characters)"
+          - alias: canonical
+            name: Canonical URL
+            dataType: textString
+            variesByCulture: true
+          - alias: noIndex
+            name: No Index
+            dataType: toggle
+            description: "Ask search engines not to index this page"
+      - name: Navigation
+        sortOrder: 91
+        properties:
+          - alias: menuTitle
+            name: Menu Title
+            dataType: textString
+            variesByCulture: true
+            description: "Label in the menus. Leave blank to use the page name."
+          - alias: hideFromMenu
+            name: Hide from Menu
+            dataType: toggle
+
+  # ── GraphQL contract types (SplatDev.Umbraco.Headless.GraphQL KitContentTypes) ─
+
+  - alias: kitTestimonial
     name: Testimonial
     icon: icon-quote
-    isElement: true
+    allowAsRoot: false
+    variesByCulture: true
     tabs:
       - name: Content
         properties:
           - alias: quote
             name: Quote
             dataType: textArea
-          - alias: author
+            variesByCulture: true
+          - alias: authorName
             name: Author Name
             dataType: textString
-          - alias: role
-            name: Role / Title
+            variesByCulture: true
+          - alias: authorRole
+            name: Author Role
             dataType: textStringShort
-          - alias: company
-            name: Company
+            variesByCulture: true
+          - alias: kind
+            name: Kind
             dataType: textStringShort
-          - alias: photo
-            name: Author Photo
-            dataType: imagePicker
-          - alias: rating
-            name: Rating (1–5)
-            dataType: integerField
-
-  - alias: teamMemberElement
-    name: Team Member
-    icon: icon-user
-    isElement: true
-    tabs:
-      - name: Content
-        properties:
-          - alias: name
-            name: Full Name
-            dataType: textString
-          - alias: role
-            name: Role / Title
-            dataType: textStringShort
+            description: "Optional grouping key, e.g. client. Not translated: it is matched as written."
           - alias: photo
             name: Photo
             dataType: imagePicker
-          - alias: linkedIn
-            name: LinkedIn URL
-            dataType: urlPicker
-          - alias: bio
-            name: Bio
-            dataType: textArea
 
-  - alias: statsItem
-    name: Stat Item
-    icon: icon-stats
-    isElement: true
+  - alias: kitCaseStudy
+    name: Case Study
+    icon: icon-folder
+    allowAsRoot: false
+    variesByCulture: true
+    allowedTemplates:
+      - corpCaseStudy
+    defaultTemplate: corpCaseStudy
+    compositions:
+      - corpSeo
     tabs:
       - name: Content
         properties:
-          - alias: value
-            name: Value
-            dataType: textString
-          - alias: label
-            name: Label
+          - alias: industry
+            name: Industry
             dataType: textStringShort
-          - alias: description
-            name: Description
-            dataType: textStringShort
-
-  - alias: timelineItem
-    name: Timeline Item
-    icon: icon-time
-    isElement: true
-    tabs:
-      - name: Content
-        properties:
-          - alias: year
-            name: Year
-            dataType: textStringShort
-          - alias: title
-            name: Title
-            dataType: textString
-          - alias: description
-            name: Description
+            description: "Filter key, in English (e.g. Retail). Its label comes from the Corp.Industry.<Value> dictionary item."
+          - alias: summary
+            name: Summary
             dataType: textArea
-
-  - alias: serviceItemElement
-    name: Service Item
-    icon: icon-briefcase
-    isElement: true
-    tabs:
-      - name: Content
-        properties:
-          - alias: serviceName
-            name: Service Name
-            dataType: textString
-          - alias: category
-            name: Category
-            dataType: serviceCategory
-          - alias: shortDescription
-            name: Short Description
-            dataType: textArea
-          - alias: fullDescription
-            name: Full Description
-            dataType: richTextEditor
-          - alias: icon
-            name: Icon
-            dataType: textStringShort
+            variesByCulture: true
           - alias: image
             name: Image
             dataType: imagePicker
-          - alias: features
-            name: Features
-            dataType: serviceFeatureBlockList
+          - alias: body
+            name: Body
+            dataType: richTextEditor
+            variesByCulture: true
 
-  # ── Base Page (Corporate extensions) ──────
-  # BaseTheme provides basePage with title, metaTitle, metaDescription,
-  # heroImage, hideFromMenu, menuTitle, canonical, and noIndex.
-  # CorporateTheme adds: ogImage and hideFromNavigation.
-  - alias: basePage
-    name: Base Page
-    icon: icon-document
+  - alias: kitArticle
+    name: Article
+    icon: icon-article
     allowAsRoot: false
-    allowedChildTypes: []
-    update: true
-    tabs:
-      - name: SEO
-        properties:
-          - alias: ogImage
-            name: OG Image
-            dataType: imagePicker
-          - alias: hideFromNavigation
-            name: Hide from Navigation
-            dataType: toggle
-
-  # ── Corporate Root ────────────────────────
-  - alias: corporateRoot
-    name: Corporate Root
-    icon: icon-building
-    allowAsRoot: true
-    allowedChildTypes:
-      - homePage
-      - aboutPage
-      - servicesPage
-      - teamPage
-      - contactPage
-      - standardPage
-    update: true
+    variesByCulture: true
     allowedTemplates:
-      - Home
-    defaultTemplate: Home
-    tabs:
-      - name: Site Settings
-        properties:
-          - alias: companyName
-            name: Company Name
-            dataType: textString
-            required: true
-          - alias: tagline
-            name: Tagline
-            dataType: textStringShort
-          - alias: logo
-            name: Logo
-            dataType: imagePicker
-          - alias: email
-            name: Contact Email
-            dataType: textString
-          - alias: phone
-            name: Phone Number
-            dataType: textStringShort
-          - alias: address
-            name: Address
-            dataType: textArea
-      - name: Social
-        properties:
-          - alias: linkedIn
-            name: LinkedIn URL
-            dataType: urlPicker
-          - alias: twitter
-            name: Twitter / X URL
-            dataType: urlPicker
-          - alias: facebook
-            name: Facebook URL
-            dataType: urlPicker
-          - alias: instagram
-            name: Instagram URL
-            dataType: urlPicker
-          - alias: youtube
-            name: YouTube URL
-            dataType: urlPicker
-      - name: Navigation
-        properties:
-          - alias: headerCtaText
-            name: Header CTA Button Text
-            dataType: textStringShort
-          - alias: headerCtaUrl
-            name: Header CTA Button URL
-            dataType: urlPicker
-
-  # ── Home Page ─────────────────────────────
-  - alias: homePage
-    name: Home Page
-    icon: icon-home
-    allowAsRoot: false
-    allowedChildTypes: []
-    update: true
-    allowedTemplates:
-      - Home
-    defaultTemplate: Home
+      - corpArticle
+    defaultTemplate: corpArticle
     compositions:
-      - basePage
+      - corpSeo
     tabs:
-      - name: Hero
+      - name: Content
         properties:
-          - alias: heroHeadline
-            name: Hero Headline
-            dataType: textString
-            required: true
-          - alias: heroSubtext
-            name: Hero Subtext
+          - alias: summary
+            name: Summary
             dataType: textArea
-          - alias: heroCtaText
-            name: Primary CTA Text
-            dataType: textStringShort
-          - alias: heroCtaUrl
-            name: Primary CTA URL
-            dataType: urlPicker
-          - alias: heroCtaSecondaryText
-            name: Secondary CTA Text
-            dataType: textStringShort
-          - alias: heroCtaSecondaryUrl
-            name: Secondary CTA URL
-            dataType: urlPicker
-      - name: About Preview
-        properties:
-          - alias: aboutTitle
-            name: About Section Title
-            dataType: textString
-          - alias: aboutText
-            name: About Text
-            dataType: textArea
-          - alias: aboutImage
-            name: About Image
+            variesByCulture: true
+          - alias: image
+            name: Image
             dataType: imagePicker
-          - alias: aboutCtaUrl
-            name: About CTA URL
-            dataType: urlPicker
-      - name: Services Preview
+          - alias: publishDate
+            name: Publish Date
+            dataType: corpDate
+          - alias: body
+            name: Body
+            dataType: richTextEditor
+            variesByCulture: true
+
+  # ── Listing pages ─────────────────────────
+
+  - alias: corpWorkList
+    name: Corp Work
+    icon: icon-folders
+    allowAsRoot: false
+    variesByCulture: true
+    allowedChildTypes:
+      - kitCaseStudy
+    allowedTemplates:
+      - corpWorkList
+    defaultTemplate: corpWorkList
+    compositions:
+      - corpSeo
+    tabs:
+      - name: Content
         properties:
-          - alias: servicesHeadline
-            name: Services Section Headline
+          - alias: heading
+            name: Heading
             dataType: textString
-          - alias: servicesIntro
-            name: Services Intro Text
+            variesByCulture: true
+          - alias: lead
+            name: Lead
             dataType: textArea
-      - name: Stats
+            variesByCulture: true
+
+  - alias: corpInsightsList
+    name: Corp Insights
+    icon: icon-newspaper
+    allowAsRoot: false
+    variesByCulture: true
+    allowedChildTypes:
+      - kitArticle
+    allowedTemplates:
+      - corpInsightsList
+    defaultTemplate: corpInsightsList
+    compositions:
+      - corpSeo
+    tabs:
+      - name: Content
         properties:
-          - alias: statsHeadline
-            name: Stats Section Headline
+          - alias: heading
+            name: Heading
             dataType: textString
-          - alias: statsList
-            name: Stats Items
-            dataType: statsBlockList
-      - name: Testimonials
+            variesByCulture: true
+          - alias: lead
+            name: Lead
+            dataType: textArea
+            variesByCulture: true
+
+  # ── Pages ─────────────────────────────────
+
+  - alias: corpAbout
+    name: Corp About
+    icon: icon-info
+    allowAsRoot: false
+    variesByCulture: true
+    allowedTemplates:
+      - corpAbout
+    defaultTemplate: corpAbout
+    compositions:
+      - corpSeo
+    tabs:
+      - name: Content
+        sortOrder: 1
         properties:
-          - alias: testimonialsHeadline
-            name: Testimonials Headline
+          - alias: heading
+            name: Heading
             dataType: textString
-          - alias: testimonialsList
-            name: Testimonials
-            dataType: testimonialBlockList
-      - name: CTA
+            variesByCulture: true
+          - alias: lead
+            name: Lead
+            dataType: textArea
+            variesByCulture: true
+          - alias: body
+            name: Body
+            dataType: richTextEditor
+            variesByCulture: true
+          - alias: image
+            name: Image
+            dataType: imagePicker
+          - alias: stats
+            name: Stats
+            dataType: corpStats
+            variesByCulture: true
+      - name: Call to Action
+        sortOrder: 2
         properties:
-          - alias: ctaHeadline
-            name: CTA Headline
+          - alias: ctaTitle
+            name: CTA Title
             dataType: textString
+            variesByCulture: true
           - alias: ctaText
             name: CTA Text
             dataType: textArea
-          - alias: ctaButtonText
-            name: CTA Button Text
-            dataType: textStringShort
-          - alias: ctaButtonUrl
-            name: CTA Button URL
+            variesByCulture: true
+          - alias: ctaLink
+            name: CTA Button
             dataType: urlPicker
+            variesByCulture: true
 
-  # ── About Page ────────────────────────────
-  - alias: aboutPage
-    name: About Page
-    icon: icon-info
-    allowAsRoot: false
-    allowedChildTypes: []
-    update: true
-    allowedTemplates:
-      - About
-    defaultTemplate: About
-    compositions:
-      - basePage
-    tabs:
-      - name: Content
-        properties:
-          - alias: heroHeadline
-            name: Hero Headline
-            dataType: textString
-          - alias: heroText
-            name: Hero Text
-            dataType: textArea
-      - name: Mission
-        properties:
-          - alias: missionTitle
-            name: Mission Title
-            dataType: textString
-          - alias: missionText
-            name: Mission Text
-            dataType: textArea
-          - alias: visionTitle
-            name: Vision Title
-            dataType: textString
-          - alias: visionText
-            name: Vision Text
-            dataType: textArea
-          - alias: valuesTitle
-            name: Values Title
-            dataType: textString
-      - name: History
-        properties:
-          - alias: historyTitle
-            name: History Section Title
-            dataType: textString
-          - alias: timelineItems
-            name: Timeline Items
-            dataType: timelineBlockList
-      - name: Leadership
-        properties:
-          - alias: leadershipTitle
-            name: Leadership Title
-            dataType: textString
-          - alias: leadershipText
-            name: Leadership Text
-            dataType: textArea
-
-  # ── Services Page ─────────────────────────
-  - alias: servicesPage
-    name: Services Page
+  - alias: corpServices
+    name: Corp Services
     icon: icon-briefcase
     allowAsRoot: false
-    allowedChildTypes: []
-    update: true
+    variesByCulture: true
     allowedTemplates:
-      - Services
-    defaultTemplate: Services
+      - corpServices
+    defaultTemplate: corpServices
     compositions:
-      - basePage
+      - corpSeo
     tabs:
       - name: Content
+        sortOrder: 1
         properties:
-          - alias: pageTitle
-            name: Page Title
+          - alias: heading
+            name: Heading
             dataType: textString
-          - alias: intro
-            name: Introduction Text
+            variesByCulture: true
+          - alias: lead
+            name: Lead
             dataType: textArea
-          - alias: servicesGrid
+            variesByCulture: true
+          - alias: services
             name: Services
-            dataType: serviceItemBlockList
+            dataType: corpServices
+            variesByCulture: true
+      - name: Call to Action
+        sortOrder: 2
+        properties:
+          - alias: ctaTitle
+            name: CTA Title
+            dataType: textString
+            variesByCulture: true
+          - alias: ctaText
+            name: CTA Text
+            dataType: textArea
+            variesByCulture: true
+          - alias: ctaLink
+            name: CTA Button
+            dataType: urlPicker
+            variesByCulture: true
 
-  # ── Team Page ─────────────────────────────
-  - alias: teamPage
-    name: Team Page
+  - alias: corpTeam
+    name: Corp Team
     icon: icon-users
     allowAsRoot: false
-    allowedChildTypes: []
-    update: true
+    variesByCulture: true
     allowedTemplates:
-      - Team
-    defaultTemplate: Team
+      - corpTeam
+    defaultTemplate: corpTeam
     compositions:
-      - basePage
+      - corpSeo
     tabs:
       - name: Content
+        sortOrder: 1
         properties:
-          - alias: pageTitle
-            name: Page Title
+          - alias: heading
+            name: Heading
             dataType: textString
-          - alias: intro
-            name: Introduction Text
+            variesByCulture: true
+          - alias: lead
+            name: Lead
             dataType: textArea
-          - alias: teamMembers
+            variesByCulture: true
+          - alias: members
             name: Team Members
-            dataType: teamMemberBlockList
+            dataType: corpTeam
+            variesByCulture: true
+      - name: Call to Action
+        sortOrder: 2
+        properties:
+          - alias: ctaTitle
+            name: CTA Title
+            dataType: textString
+            variesByCulture: true
+          - alias: ctaText
+            name: CTA Text
+            dataType: textArea
+            variesByCulture: true
+          - alias: ctaLink
+            name: CTA Button
+            dataType: urlPicker
+            variesByCulture: true
 
-  # ── Contact Page ──────────────────────────
-  - alias: contactPage
-    name: Contact Page
-    icon: icon-mail
+  - alias: corpContact
+    name: Corp Contact
+    icon: icon-message
     allowAsRoot: false
-    allowedChildTypes: []
-    update: true
+    variesByCulture: true
     allowedTemplates:
-      - Contact
-    defaultTemplate: Contact
+      - corpContact
+    defaultTemplate: corpContact
     compositions:
-      - basePage
+      - corpSeo
     tabs:
       - name: Content
         properties:
-          - alias: pageTitle
-            name: Page Title
+          - alias: heading
+            name: Heading
             dataType: textString
-          - alias: intro
-            name: Introduction Text
+            variesByCulture: true
+          - alias: lead
+            name: Lead
             dataType: textArea
-          - alias: email
-            name: Contact Email
+            variesByCulture: true
+          - alias: body
+            name: Body
+            dataType: richTextEditor
+            variesByCulture: true
+          - alias: contactEmail
+            name: Email
             dataType: textString
+            variesByCulture: true
           - alias: phone
-            name: Phone Number
+            name: Phone
             dataType: textStringShort
+            variesByCulture: true
           - alias: address
             name: Address
             dataType: textArea
-          - alias: mapEmbedCode
-            name: Map Embed Code
-            dataType: textArea
-      - name: Form
-        properties:
-          - alias: formHeadline
-            name: Form Headline
-            dataType: textString
-          - alias: successMessage
-            name: Success Message
-            dataType: textArea
+            variesByCulture: true
 
-  # ── Standard Page ─────────────────────────
-  - alias: standardPage
-    name: Standard Page
+  - alias: corpPage
+    name: Corp Page
     icon: icon-document
     allowAsRoot: false
-    allowedChildTypes:
-      - standardPage
-    update: true
+    variesByCulture: true
     allowedTemplates:
-      - StandardPage
-    defaultTemplate: StandardPage
+      - corpPage
+    defaultTemplate: corpPage
     compositions:
-      - basePage
+      - corpSeo
     tabs:
       - name: Content
         properties:
-          - alias: pageTitle
-            name: Page Title
+          - alias: heading
+            name: Heading
             dataType: textString
-          - alias: bodyContent
-            name: Body Content
-            dataType: richTextEditor
-
-  # ── RISIN Cadastro Listing ─────────────────
-  - alias: risinCadastroListing
-    name: Cadastro Listing
-    icon: icon-addressbook
-    allowAsRoot: false
-    allowedChildTypes: []
-    update: true
-    compositions:
-      - basePage
-    tabs:
-      - name: Content
-        properties:
-          - alias: nome
-            name: Nome
-            dataType: textString
-          - alias: cnpj
-            name: CNPJ
-            dataType: textStringShort
-          - alias: setor
-            name: Setor
-            dataType: textStringShort
-          - alias: segmento
-            name: Segmento
-            dataType: textStringShort
-          - alias: descricaoCurta
-            name: Descrição Curta
+            variesByCulture: true
+          - alias: lead
+            name: Lead
             dataType: textArea
-          - alias: linkLoja
-            name: Link da Loja
+            variesByCulture: true
+          - alias: body
+            name: Body
+            dataType: richTextEditor
+            variesByCulture: true
+
+  # ── Composition: the home page's content ─
+  # corpRoot is the home page (it renders with the corpHome template, as Base's siteRoot does
+  # with home), so the hero, sections and call to action are composed into it from here.
+  - alias: corpHomeContent
+    name: Corp Home Content
+    icon: icon-home
+    allowAsRoot: false
+    variesByCulture: true
+    tabs:
+      - name: Hero
+        sortOrder: 1
+        properties:
+          - alias: heroEyebrow
+            name: Eyebrow
+            dataType: textStringShort
+            variesByCulture: true
+          - alias: heroTitle
+            name: Title
+            dataType: textString
+            variesByCulture: true
+          - alias: heroLead
+            name: Lead
+            dataType: textArea
+            variesByCulture: true
+          - alias: heroPrimaryLink
+            name: Primary Button
             dataType: urlPicker
-          - alias: logo
-            name: Logo
+            variesByCulture: true
+          - alias: heroSecondaryLink
+            name: Secondary Button
+            dataType: urlPicker
+            variesByCulture: true
+          - alias: heroImage
+            name: Image
             dataType: imagePicker
+          - alias: heroBadge
+            name: Badge
+            dataType: textStringShort
+            variesByCulture: true
+      - name: Sections
+        sortOrder: 2
+        properties:
+          - alias: servicesTitle
+            name: Services Title
+            dataType: textString
+            variesByCulture: true
+          - alias: services
+            name: Services
+            dataType: corpServices
+            variesByCulture: true
+          - alias: stats
+            name: Stats
+            dataType: corpStats
+            variesByCulture: true
+          - alias: logos
+            name: Client Logos
+            dataType: corpLogos
+      - name: Call to Action
+        sortOrder: 3
+        properties:
+          - alias: ctaTitle
+            name: CTA Title
+            dataType: textString
+            variesByCulture: true
+          - alias: ctaText
+            name: CTA Text
+            dataType: textArea
+            variesByCulture: true
+          - alias: ctaLink
+            name: CTA Button
+            dataType: urlPicker
+            variesByCulture: true
+
+  # ── Root and home page (last: it composes and allows the types above) ─
+  # The root is the home page, rendered by the corpHome template. Site name, tagline, logo,
+  # email, copyright, social links and the header CTA come from siteRoot; colours, fonts and
+  # radius from sdBrandSettings; the home content from corpHomeContent; SEO from corpSeo.
+  # None of their aliases is redefined here. Testimonials live directly under the root.
+  - alias: corpRoot
+    name: Corp Site
+    icon: icon-globe
+    allowAsRoot: true
+    variesByCulture: true
+    allowedTemplates:
+      - corpHome
+    defaultTemplate: corpHome
+    compositions:
+      - siteRoot
+      - sdBrandSettings
+      - corpHomeContent
+      - corpSeo
+    allowedChildTypes:
+      - corpAbout
+      - corpServices
+      - corpTeam
+      - corpContact
+      - corpPage
+      - corpWorkList
+      - corpInsightsList
+      - kitTestimonial
 
 # ─────────────────────────────────────────────
 # TEMPLATES
 # ─────────────────────────────────────────────
+# Each template is a one-line wrapper around a view compiled into this assembly: Yaml2Schema
+# never copies view files to a site.
 templates:
-  - alias: Home
-    name: Home
-    path: ~/Views/Home.cshtml
 
-  - alias: About
-    name: About
-    path: ~/Views/About.cshtml
+  - alias: corpHome
+    name: Corp Home
+    content: |
+      @inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage
+      @{ Layout = "/Views/CorpKit/_CorpLayout.cshtml"; }
+      @await Html.PartialAsync("/Views/CorpKit/Pages/Home.cshtml")
 
-  - alias: Services
-    name: Services
-    path: ~/Views/Services.cshtml
+  - alias: corpAbout
+    name: Corp About
+    content: |
+      @inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage
+      @{ Layout = "/Views/CorpKit/_CorpLayout.cshtml"; }
+      @await Html.PartialAsync("/Views/CorpKit/Pages/About.cshtml")
 
-  - alias: Team
-    name: Team
-    path: ~/Views/Team.cshtml
+  - alias: corpServices
+    name: Corp Services
+    content: |
+      @inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage
+      @{ Layout = "/Views/CorpKit/_CorpLayout.cshtml"; }
+      @await Html.PartialAsync("/Views/CorpKit/Pages/Services.cshtml")
 
-  - alias: Contact
-    name: Contact
-    path: ~/Views/Contact.cshtml
+  - alias: corpTeam
+    name: Corp Team
+    content: |
+      @inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage
+      @{ Layout = "/Views/CorpKit/_CorpLayout.cshtml"; }
+      @await Html.PartialAsync("/Views/CorpKit/Pages/Team.cshtml")
 
-  - alias: StandardPage
-    name: Standard Page
-    path: ~/Views/StandardPage.cshtml
+  - alias: corpContact
+    name: Corp Contact
+    content: |
+      @inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage
+      @{ Layout = "/Views/CorpKit/_CorpLayout.cshtml"; }
+      @await Html.PartialAsync("/Views/CorpKit/Pages/Contact.cshtml")
+
+  - alias: corpPage
+    name: Corp Page
+    content: |
+      @inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage
+      @{ Layout = "/Views/CorpKit/_CorpLayout.cshtml"; }
+      @await Html.PartialAsync("/Views/CorpKit/Pages/Page.cshtml")
+
+  - alias: corpWorkList
+    name: Corp Work
+    content: |
+      @inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage
+      @{ Layout = "/Views/CorpKit/_CorpLayout.cshtml"; }
+      @await Html.PartialAsync("/Views/CorpKit/Pages/WorkList.cshtml")
+
+  - alias: corpCaseStudy
+    name: Corp Case Study
+    content: |
+      @inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage
+      @{ Layout = "/Views/CorpKit/_CorpLayout.cshtml"; }
+      @await Html.PartialAsync("/Views/CorpKit/Pages/CaseStudy.cshtml")
+
+  - alias: corpInsightsList
+    name: Corp Insights
+    content: |
+      @inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage
+      @{ Layout = "/Views/CorpKit/_CorpLayout.cshtml"; }
+      @await Html.PartialAsync("/Views/CorpKit/Pages/InsightsList.cshtml")
+
+  - alias: corpArticle
+    name: Corp Article
+    content: |
+      @inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage
+      @{ Layout = "/Views/CorpKit/_CorpLayout.cshtml"; }
+      @await Html.PartialAsync("/Views/CorpKit/Pages/Article.cshtml")
+
+# ─────────────────────────────────────────────
+# DICTIONARY
+# ─────────────────────────────────────────────
+# Every UI string the views and corp-* components show. Each key ships in all three languages.
+dictionaryItems:
+
+  # Links and buttons
+  - key: Corp.LearnMore
+    translations:
+      en-US: Learn more
+      es-ES: Más información
+      pt-BR: Saiba mais
+  - key: Corp.AllServices
+    translations:
+      en-US: All services
+      es-ES: Todos los servicios
+      pt-BR: Todos os serviços
+  - key: Corp.SeeAllWork
+    translations:
+      en-US: See all work
+      es-ES: Ver todos los proyectos
+      pt-BR: Ver todos os projetos
+  - key: Corp.SeeAllInsights
+    translations:
+      en-US: See all insights
+      es-ES: Ver todas las publicaciones
+      pt-BR: Ver todas as publicações
+  - key: Corp.ReadMore
+    translations:
+      en-US: Read more
+      es-ES: Leer más
+      pt-BR: Leia mais
+
+  # Work filter and errors
+  - key: Corp.Filter.All
+    translations:
+      en-US: All
+      es-ES: Todos
+      pt-BR: Todos
+  - key: Corp.Filter.Label
+    translations:
+      en-US: Filter by industry
+      es-ES: Filtrar por sector
+      pt-BR: Filtrar por setor
+  - key: Corp.Error.LoadFailed
+    translations:
+      en-US: The latest items could not be loaded. Showing the saved ones.
+      es-ES: No se pudieron cargar los elementos más recientes. Se muestran los guardados.
+      pt-BR: Não foi possível carregar os itens mais recentes. Exibindo os salvos.
+  - key: Corp.Work.Empty
+    translations:
+      en-US: No work matches this filter yet.
+      es-ES: Todavía no hay trabajos para este filtro.
+      pt-BR: Ainda não há trabalhos para este filtro.
+
+  # Section labels
+  - key: Corp.Insights.Title
+    translations:
+      en-US: Latest insights
+      es-ES: Últimas publicaciones
+      pt-BR: Últimas publicações
+  - key: Corp.Work.Title
+    translations:
+      en-US: Selected work
+      es-ES: Trabajos destacados
+      pt-BR: Trabalhos selecionados
+  - key: Corp.TrustedBy
+    translations:
+      en-US: Trusted by
+      es-ES: Confían en nosotros
+      pt-BR: Quem confia em nós
+
+  # Industry filter labels (the case studies' industry values are English filter keys)
+  - key: Corp.Industry.Retail
+    translations:
+      en-US: Retail
+      es-ES: Comercio minorista
+      pt-BR: Varejo
+  - key: Corp.Industry.Health
+    translations:
+      en-US: Health
+      es-ES: Salud
+      pt-BR: Saúde
+  - key: Corp.Industry.Finance
+    translations:
+      en-US: Finance
+      es-ES: Finanzas
+      pt-BR: Finanças
+
+  # Consent banner
+  - key: Corp.Consent.Message
+    translations:
+      en-US: We use cookies to keep this site working and, with your permission, to understand how it is used.
+      es-ES: Usamos cookies para que este sitio funcione y, con tu permiso, para entender cómo se usa.
+      pt-BR: Usamos cookies para manter este site funcionando e, com sua permissão, para entender como ele é usado.
+  - key: Corp.Consent.Accept
+    translations:
+      en-US: Accept all
+      es-ES: Aceptar todo
+      pt-BR: Aceitar todos
+  - key: Corp.Consent.Reject
+    translations:
+      en-US: Essential only
+      es-ES: Solo esenciales
+      pt-BR: Apenas essenciais
+  - key: Corp.Consent.Label
+    translations:
+      en-US: Cookie consent
+      es-ES: Consentimiento de cookies
+      pt-BR: Consentimento de cookies
+
+  # Footer
+  - key: Corp.Footer.Rights
+    translations:
+      en-US: All rights reserved.
+      es-ES: Todos los derechos reservados.
+      pt-BR: Todos os direitos reservados.

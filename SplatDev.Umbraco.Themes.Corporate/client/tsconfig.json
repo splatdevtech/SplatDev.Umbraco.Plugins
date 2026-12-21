@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ES2022",
+    "moduleResolution": "bundler",
+    "experimentalDecorators": true,
+    "useDefineForClassFields": false,
+    "strict": true,
+    "skipLibCheck": true,
+    "types": ["vite/client"],
+    "paths": {
+      "@splatdev/themes-core": ["../../SplatDev.Umbraco.Themes.Base/client/src/core.ts"],
+      "lit": ["./node_modules/lit"],
+      "lit/*": ["./node_modules/lit/*"]
+    }
+  },
+  "include": ["src/**/*.ts"]
+}

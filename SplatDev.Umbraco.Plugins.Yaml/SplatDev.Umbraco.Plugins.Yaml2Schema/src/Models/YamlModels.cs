@@ -143,6 +143,14 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Models
         [YamlMember(Alias = "defaultTemplate")]
         public string DefaultTemplate { get; set; }
 
+        /// <summary>
+        /// When true the type varies by culture (<c>ContentVariation.Culture</c>). Absent means
+        /// invariant on create; on <c>update: true</c> an absent key leaves the existing
+        /// variation untouched, so a YAML that predates this key never resets a varying type.
+        /// </summary>
+        [YamlMember(Alias = "variesByCulture")]
+        public bool? VariesByCulture { get; set; }
+
         [YamlMember(Alias = "remove")]
         public bool Remove { get; set; } = false;
 
@@ -184,6 +192,14 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Models
 
         [YamlMember(Alias = "validationRegExp")]
         public string? ValidationRegExp { get; set; }
+
+        /// <summary>
+        /// When true the property varies by culture. Only meaningful on a type that itself
+        /// varies by culture; on an invariant type it is ignored with a warning. On
+        /// <c>update: true</c> an absent key leaves an existing property's variation untouched.
+        /// </summary>
+        [YamlMember(Alias = "variesByCulture")]
+        public bool? VariesByCulture { get; set; }
     }
 
     public class YamlTemplate
@@ -289,11 +305,37 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Models
         [YamlMember(Alias = "children")]
         public List<YamlContent> Children { get; set; } = new();
 
+        /// <summary>
+        /// Per-culture names and values, keyed by ISO code (e.g. <c>en-US</c>). When set, the
+        /// top-level <c>name</c> and <c>properties</c> are the invariant ones. Cultures that are
+        /// not site languages are skipped with a warning. Ignored (with a warning) when the
+        /// document type does not vary by culture.
+        /// </summary>
+        [YamlMember(Alias = "cultures")]
+        public Dictionary<string, YamlContentCulture> Cultures { get; set; } = new();
+
         [YamlMember(Alias = "remove")]
         public bool Remove { get; set; } = false;
 
         [YamlMember(Alias = "update")]
         public bool Update { get; set; } = false;
+    }
+
+    /// <summary>One culture's name and culture-variant property values for a content node.</summary>
+    public class YamlContentCulture
+    {
+        [YamlMember(Alias = "name")]
+        public string? Name { get; set; }
+
+        [YamlMember(Alias = "properties")]
+        public Dictionary<string, object> Properties { get; set; } = new();
+
+        /// <summary>
+        /// Whether this culture is published when the node's own <c>isPublished</c> is true.
+        /// Set false to write the culture without publishing it.
+        /// </summary>
+        [YamlMember(Alias = "isPublished")]
+        public bool IsPublished { get; set; } = true;
     }
 
     // ── Media Type ────────────────────────────────────────────────────────────

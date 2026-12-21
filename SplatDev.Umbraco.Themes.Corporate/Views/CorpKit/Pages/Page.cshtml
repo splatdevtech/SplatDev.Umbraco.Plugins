@@ -1,0 +1,21 @@
+@inherits UmbracoViewPage
+@* corpPage: a general page, heading and lead in the hero, then the body. *@
+@{
+    var heading = Model.Text("heading") ?? Model.Name;
+    var lead = Model.Text("lead");
+    var body = Model.Html("body");
+}
+<corp-hero>
+    <h1 slot="title">@heading</h1>
+    @if (lead != null)
+    {
+        <p slot="lead">@lead</p>
+    }
+</corp-hero>
+
+@if (body != null)
+{
+    <sd-section>
+        <div>@body</div>
+    </sd-section>
+}

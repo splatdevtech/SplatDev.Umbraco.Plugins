@@ -1,6 +1,6 @@
 {
   "$schema": "https://marketplace.umbraco.com/umbraco-marketplace-schema.json",
-  "Description": "Professional corporate theme for Umbraco - home, about, services, team, contact pages",
+  "Description": "Company and agency startup kit for Umbraco 17: home, about, services, team, contact, case studies and articles in English, Spanish and Portuguese, built on Lit web components with a GraphQL work filter. For new sites.",
   "Category": "Themes & Starter Kits",
   "PackageType": "Package",
   "LicenseTypes": [

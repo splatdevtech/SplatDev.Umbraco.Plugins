@@ -358,4 +358,20 @@ public class YamlSchemaTests
         aliases.Should().Contain("ShopListing", because: "Commerce theme requires a ShopListing template");
         aliases.Should().Contain("Product", because: "Commerce theme requires a Product template");
     }
+
+    // Found live on Umbraco 17.8.2: MultiUrlPickerConfiguration reads "maxNumber"; the pre-v14
+    // "maxNumberOfItems" is ignored, the picker is unlimited and a one-link value reads as a list.
+    [Fact]
+    public void BaseTheme_UrlPickers_UseTheUmbraco17LimitKey()
+    {
+        var assembly = typeof(SplatDev.Umbraco.Themes.Base.Composers.BaseThemeComposer).Assembly;
+        var root = ParseYaml(LoadEmbeddedYaml(assembly, "SplatDev.Umbraco.Themes.Base.Config.umbraco.yml"));
+        var pickers = ((List<object>)root["dataTypes"]).Cast<Dictionary<object, object>>()
+            .Where(d => (string)d["editorUiAlias"] == "Umbraco.MultiUrlPicker")
+            .ToDictionary(d => (string)d["alias"], d => (Dictionary<object, object>)d["config"]);
+
+        pickers.Should().ContainKeys("urlPicker", "multiUrlPicker");
+        pickers["urlPicker"]["maxNumber"].ToString().Should().Be("1");
+        pickers.Values.Should().OnlyContain(c => !c.ContainsKey("maxNumberOfItems"));
+    }
 }

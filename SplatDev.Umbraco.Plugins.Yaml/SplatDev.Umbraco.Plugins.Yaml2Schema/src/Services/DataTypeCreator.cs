@@ -1,7 +1,9 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Models;
@@ -9,6 +11,8 @@ using Umbraco.Cms.Core.PropertyEditors;
 using Umbraco.Cms.Core.Serialization;
 using Umbraco.Cms.Core.Services;
 using SplatDev.Umbraco.Plugins.Yaml2Schema.Models;
+using ScalarStyle = YamlDotNet.Core.ScalarStyle;
+using YamlDotNet.RepresentationModel;
 
 namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
 {
@@ -442,6 +446,115 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
             return result;
         }
 
+        // ── Typed config ────────────────────────────────────────────────────────────
+
+        private static readonly Regex _intLiteral = new(@"^[-+]?[0-9]+$", RegexOptions.CultureInvariant);
+        private static readonly Regex _decimalLiteral = new(@"^[-+]?([0-9]+\.[0-9]*|\.[0-9]+)$", RegexOptions.CultureInvariant);
+
+        /// <summary>
+        /// Builds a data-type <c>config</c> dictionary from its YAML mapping, typing plain
+        /// scalars (see <see cref="CoerceConfigScalar"/>). Called by <see cref="YamlParser"/>,
+        /// which is the only place the quoted/plain distinction still exists.
+        /// </summary>
+        internal static Dictionary<string, object> BuildConfig(YamlMappingNode mapping)
+        {
+            var config = new Dictionary<string, object>();
+            foreach (var entry in mapping.Children)
+            {
+                var key = (entry.Key as YamlScalarNode)?.Value ?? entry.Key.ToString();
+                config[key] = CoerceConfigNode(entry.Value, key);
+            }
+            return config;
+        }
+
+        /// <summary>
+        /// Types a data-type config value parsed from YAML:
+        /// <list type="bullet">
+        ///   <item>a plain (unquoted) <c>true</c>/<c>false</c> becomes <see cref="bool"/>;</item>
+        ///   <item>a plain integer literal becomes <see cref="int"/>;</item>
+        ///   <item>a plain decimal literal becomes <see cref="decimal"/>;</item>
+        ///   <item>a plain <c>~</c>, <c>null</c> or empty value becomes <c>null</c>, as before;</item>
+        ///   <item>anything else (quoted, block, <c>1.2.3</c>, <c>1,000</c>) stays a string.</item>
+        /// </list>
+        /// Sequences become <c>List&lt;object&gt;</c> and mappings <c>Dictionary&lt;object,object&gt;</c>
+        /// (the shapes YamlDotNet produced before), coerced recursively. A scalar list under an
+        /// <c>items</c> key keeps its text, so <see cref="ApplyConfig"/> still turns it into the
+        /// <c>List&lt;string&gt;</c> Umbraco's value-list editors require.
+        ///
+        /// Only YAML nodes carry the quoted/plain distinction. Any other value — a CLR string
+        /// included — is returned unchanged, because "false" from code may have been quoted.
+        /// </summary>
+        internal static object CoerceConfigScalar(object? value) => CoerceConfigNode(value, null);
+
+        private static object CoerceConfigNode(object? value, string? key)
+        {
+            switch (value)
+            {
+                case YamlScalarNode scalar:
+                    return CoerceScalarNode(scalar)!;
+
+                case YamlSequenceNode sequence:
+                    if (string.Equals(key, "items", StringComparison.OrdinalIgnoreCase)
+                        && sequence.Children.All(c => c is YamlScalarNode))
+                    {
+                        return sequence.Children
+                            .Cast<YamlScalarNode>()
+                            .Select(s => IsPlain(s) && IsNullLiteral(s.Value) ? null! : (object)(s.Value ?? string.Empty))
+                            .ToList();
+                    }
+                    return sequence.Children.Select(c => CoerceConfigNode(c, null)).ToList();
+
+                case YamlMappingNode mapping:
+                    var dict = new Dictionary<object, object>();
+                    foreach (var entry in mapping.Children)
+                    {
+                        var childKey = (entry.Key as YamlScalarNode)?.Value ?? entry.Key.ToString();
+                        dict[childKey] = CoerceConfigNode(entry.Value, childKey);
+                    }
+                    return dict;
+
+                default:
+                    return value!;
+            }
+        }
+
+        private static bool IsPlain(YamlScalarNode scalar) =>
+            scalar.Style is ScalarStyle.Plain or ScalarStyle.Any;
+
+        private static bool IsNullLiteral(string? text) =>
+            text is null or "" or "~" or "null" or "Null" or "NULL";
+
+        private static object? CoerceScalarNode(YamlScalarNode scalar)
+        {
+            var text = scalar.Value ?? string.Empty;
+
+            // Quoted, literal (|) and folded (>) scalars are strings by the author's choice.
+            if (!IsPlain(scalar) || (!scalar.Tag.IsEmpty && scalar.Tag.Value == "tag:yaml.org,2002:str"))
+                return text;
+
+            if (IsNullLiteral(text))
+                return null;
+
+            switch (text)
+            {
+                case "true" or "True" or "TRUE":
+                    return true;
+                case "false" or "False" or "FALSE":
+                    return false;
+            }
+
+            if (_intLiteral.IsMatch(text)
+                && int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var i))
+                return i;
+
+            if (_decimalLiteral.IsMatch(text)
+                && decimal.TryParse(text, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
+                    CultureInfo.InvariantCulture, out var d))
+                return d;
+
+            return text;
+        }
+
         /// <summary>
         /// Normalises the config dict in-place before passing to SetConfigurationData.
         ///
@@ -455,7 +568,7 @@ namespace SplatDev.Umbraco.Plugins.Yaml2Schema.Services
         /// already dicts (not plain strings), so the conversion is skipped and their structure
         /// is left unchanged.
         /// </summary>
-        private static void ApplyConfig(Dictionary<string, object> config)
+        internal static void ApplyConfig(Dictionary<string, object> config)
         {
             if (!config.TryGetValue("items", out var raw)) return;
             if (raw is not List<object> items) return;
